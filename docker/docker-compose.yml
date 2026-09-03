@@ -1,0 +1,23 @@
+version: "3.8"
+
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: edupulse-postgres
+    restart: always
+
+    environment:
+      POSTGRES_USER: edupulse
+      POSTGRES_PASSWORD: edupulse_password
+      POSTGRES_DB: edupulse
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+
+volumes:
+  postgres_data:

@@ -1,0 +1,799 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import {
+  createTeacher,
+  getSchoolTeachers,
+} from "@/services/teachers.service";
+import { getSchoolClasses } from "@/services/classes.service";
+import { getSubjects } from "@/services/subjects.service";
+import { createTeachingAssignment } from "@/services/teaching-assignments.service";
+
+interface TeacherAssignment {
+  classId: string;
+  className: string;
+  subjectId: string;
+  subjectName: string;
+}
+
+interface Teacher {
+  id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  teachingAssignments: TeacherAssignment[];
+}
+
+function pairKey(classId: string, subjectId: string) {
+  return `${classId}::${subjectId}`;
+}
+
+function groupAssignmentsByClass(
+  assignments: TeacherAssignment[],
+) {
+  const groups: {
+    classId: string;
+    className: string;
+    subjects: { subjectId: string; subjectName: string }[];
+  }[] = [];
+
+  for (const assignment of assignments) {
+    let group = groups.find(
+      (g) => g.classId === assignment.classId,
+    );
+
+    if (!group) {
+      group = {
+        classId: assignment.classId,
+        className: assignment.className,
+        subjects: [],
+      };
+      groups.push(group);
+    }
+
+    group.subjects.push({
+      subjectId: assignment.subjectId,
+      subjectName: assignment.subjectName,
+    });
+  }
+
+  return groups;
+}
+
+interface SchoolClass {
+  id: string;
+  level: string;
+}
+
+interface Subject {
+  id: string;
+  name: string;
+}
+
+interface CreatedTeacherCredentials {
+  name: string;
+  email: string;
+  temporaryPassword: string;
+}
+
+export default function TeachersPage() {
+  const [teachers, setTeachers] =
+    useState<Teacher[]>([]);
+
+  const [classes, setClasses] =
+    useState<SchoolClass[]>([]);
+
+  const [subjects, setSubjects] =
+    useState<Subject[]>([]);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [loadError, setLoadError] =
+    useState("");
+
+  // Create teacher form
+  const [showCreateForm, setShowCreateForm] =
+    useState(false);
+
+  const [firstName, setFirstName] =
+    useState("");
+
+  const [lastName, setLastName] =
+    useState("");
+
+  const [email, setEmail] =
+    useState("");
+
+  const [creating, setCreating] =
+    useState(false);
+
+  const [createError, setCreateError] =
+    useState("");
+
+  const [createdCredentials, setCreatedCredentials] =
+    useState<CreatedTeacherCredentials | null>(null);
+
+  // Assign teacher form
+  const [showAssignForm, setShowAssignForm] =
+    useState(false);
+
+  const [assignTeacherId, setAssignTeacherId] =
+    useState("");
+
+  const [selectedPairs, setSelectedPairs] =
+    useState<Set<string>>(new Set());
+
+  const [assigning, setAssigning] =
+    useState(false);
+
+  const [assignError, setAssignError] =
+    useState("");
+
+  const [assignSuccess, setAssignSuccess] =
+    useState("");
+
+  async function loadAll() {
+    try {
+      const [teachersData, classesData, subjectsData] =
+        await Promise.all([
+          getSchoolTeachers(),
+          getSchoolClasses(),
+          getSubjects(),
+        ]);
+
+      setTeachers(teachersData);
+      setClasses(classesData);
+      setSubjects(subjectsData);
+    } catch (err: any) {
+      setLoadError(
+        err.response?.data?.message ||
+          "Failed to load teachers.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  async function handleCreateTeacher(
+    e: React.FormEvent,
+  ) {
+    e.preventDefault();
+
+    if (!firstName.trim()) {
+      setCreateError(
+        "Please enter the teacher's first name.",
+      );
+      return;
+    }
+
+    if (!lastName.trim()) {
+      setCreateError(
+        "Please enter the teacher's last name.",
+      );
+      return;
+    }
+
+    if (!email.trim()) {
+      setCreateError(
+        "Please enter the teacher's email.",
+      );
+      return;
+    }
+
+    setCreating(true);
+    setCreateError("");
+
+    try {
+      const data = await createTeacher({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+      });
+
+      setCreatedCredentials({
+        name: `${data.firstName} ${data.lastName}`,
+        email: data.email,
+        temporaryPassword: data.temporaryPassword,
+      });
+
+      setFirstName("");
+      setLastName("");
+      setEmail("");
+      setShowCreateForm(false);
+
+      await loadAll();
+    } catch (err: any) {
+      setCreateError(
+        err.response?.data?.message ||
+          "Failed to create teacher. Please try again.",
+      );
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  function togglePair(classId: string, subjectId: string) {
+    setSelectedPairs((prev) => {
+      const key = pairKey(classId, subjectId);
+      const next = new Set(prev);
+
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+
+      return next;
+    });
+  }
+
+  function handleSelectTeacher(teacherId: string) {
+    setAssignTeacherId(teacherId);
+    setSelectedPairs(new Set());
+    setAssignError("");
+    setAssignSuccess("");
+  }
+
+  async function handleAssignTeacher(
+    e: React.FormEvent,
+  ) {
+    e.preventDefault();
+
+    if (!assignTeacherId) {
+      setAssignError("Please select a teacher.");
+      return;
+    }
+
+    if (selectedPairs.size === 0) {
+      setAssignError(
+        "Please select at least one class-subject combination.",
+      );
+      return;
+    }
+
+    setAssigning(true);
+    setAssignError("");
+    setAssignSuccess("");
+
+    const combinations = [...selectedPairs].map((key) => {
+      const [classId, subjectId] = key.split("::");
+      return { classId, subjectId };
+    });
+
+    const results = await Promise.allSettled(
+      combinations.map((combo) =>
+        createTeachingAssignment({
+          teacherId: assignTeacherId,
+          classId: combo.classId,
+          subjectId: combo.subjectId,
+        }),
+      ),
+    );
+
+    let created = 0;
+    let alreadyExisted = 0;
+    let failed = 0;
+
+    results.forEach((result) => {
+      if (result.status === "fulfilled") {
+        created++;
+        return;
+      }
+
+      const status = result.reason?.response?.status;
+
+      if (status === 409) {
+        alreadyExisted++;
+      } else {
+        failed++;
+      }
+    });
+
+    if (created === 0 && alreadyExisted === 0 && failed > 0) {
+      setAssignError(
+        `Failed to create ${failed} assignment${
+          failed === 1 ? "" : "s"
+        }. Please try again.`,
+      );
+    } else {
+      const parts = [
+        `${created} assignment${created === 1 ? "" : "s"} created`,
+      ];
+
+      if (alreadyExisted > 0) {
+        parts.push(
+          `${alreadyExisted} already existed`,
+        );
+      }
+
+      if (failed > 0) {
+        parts.push(`${failed} failed`);
+      }
+
+      setAssignSuccess(parts.join(", "));
+    }
+
+    setAssignTeacherId("");
+    setSelectedPairs(new Set());
+
+    await loadAll();
+    setAssigning(false);
+  }
+
+  const selectedTeacher =
+    teachers.find(
+      (teacher) => teacher.id === assignTeacherId,
+    ) ?? null;
+
+  const existingPairKeys = new Set(
+    (selectedTeacher?.teachingAssignments ?? []).map(
+      (assignment) =>
+        pairKey(assignment.classId, assignment.subjectId),
+    ),
+  );
+
+  return (
+    <main className="p-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">
+            Teachers
+          </h1>
+
+          <p className="mt-1 text-gray-500">
+            Manage teachers in your school.
+          </p>
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={() => {
+              setShowAssignForm(true);
+              setAssignError("");
+              setAssignSuccess("");
+            }}
+            className="rounded-md border px-4 py-2"
+          >
+            Assign Teacher
+          </button>
+
+          <button
+            onClick={() => {
+              setShowCreateForm(true);
+              setCreateError("");
+              setCreatedCredentials(null);
+            }}
+            className="rounded-md bg-black px-4 py-2 text-white"
+          >
+            Add Teacher
+          </button>
+        </div>
+      </div>
+
+      {/* Create Teacher form */}
+      {showCreateForm && (
+        <div className="mt-6 rounded-lg border bg-white p-6">
+          <h2 className="text-xl font-semibold">
+            Add Teacher
+          </h2>
+
+          <p className="mt-1 text-sm text-gray-500">
+            A temporary password will be generated
+            automatically.
+          </p>
+
+          <form
+            onSubmit={handleCreateTeacher}
+            className="mt-5 space-y-4"
+          >
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                First Name
+              </label>
+
+              <input
+                type="text"
+                value={firstName}
+                onChange={(e) =>
+                  setFirstName(e.target.value)
+                }
+                placeholder="Enter first name"
+                className="w-full rounded-md border p-2"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                Last Name
+              </label>
+
+              <input
+                type="text"
+                value={lastName}
+                onChange={(e) =>
+                  setLastName(e.target.value)
+                }
+                placeholder="Enter last name"
+                className="w-full rounded-md border p-2"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                Email
+              </label>
+
+              <input
+                type="email"
+                value={email}
+                onChange={(e) =>
+                  setEmail(e.target.value)
+                }
+                placeholder="Enter email"
+                className="w-full rounded-md border p-2"
+              />
+            </div>
+
+            {createError && (
+              <p className="text-sm text-red-500">
+                {createError}
+              </p>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={creating}
+                className="rounded-md bg-black px-4 py-2 text-white disabled:opacity-50"
+              >
+                {creating
+                  ? "Creating..."
+                  : "Create Teacher"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCreateForm(false);
+                  setFirstName("");
+                  setLastName("");
+                  setEmail("");
+                  setCreateError("");
+                }}
+                className="rounded-md border px-4 py-2"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* One-time credentials panel */}
+      {createdCredentials && (
+        <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-6">
+          <h2 className="text-xl font-semibold">
+            Teacher Created Successfully
+          </h2>
+
+          <p className="mt-1 text-sm font-medium text-amber-800">
+            Save this password now — it will not be
+            shown again.
+          </p>
+
+          <div className="mt-4 space-y-2">
+            <p>
+              <strong>Name:</strong>{" "}
+              {createdCredentials.name}
+            </p>
+
+            <p>
+              <strong>Email:</strong>{" "}
+              {createdCredentials.email}
+            </p>
+
+            <p>
+              <strong>Temporary Password:</strong>{" "}
+              {createdCredentials.temporaryPassword}
+            </p>
+          </div>
+
+          <button
+            onClick={() => setCreatedCredentials(null)}
+            className="mt-4 rounded-md border px-4 py-2 text-sm"
+          >
+            I&apos;ve saved this — Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Assign Teacher form */}
+      {showAssignForm && (
+        <div className="mt-6 rounded-lg border bg-white p-6">
+          <h2 className="text-xl font-semibold">
+            Assign Teacher
+          </h2>
+
+          <p className="mt-1 text-sm text-gray-500">
+            Select a teacher, then check exactly which
+            subjects apply to each class. Only checked
+            combinations are assigned.
+          </p>
+
+          <form
+            onSubmit={handleAssignTeacher}
+            className="mt-5 space-y-4"
+          >
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                Teacher
+              </label>
+
+              {teachers.length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  No teachers have been added yet.
+                </p>
+              ) : (
+                <select
+                  value={assignTeacherId}
+                  onChange={(e) =>
+                    handleSelectTeacher(e.target.value)
+                  }
+                  className="w-full rounded-md border p-2"
+                >
+                  <option value="">
+                    Select a teacher
+                  </option>
+
+                  {teachers.map((teacher) => (
+                    <option
+                      key={teacher.id}
+                      value={teacher.id}
+                    >
+                      {teacher.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                Assignments
+              </label>
+
+              {classes.length === 0 ||
+              subjects.length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  {classes.length === 0
+                    ? "No classes have been created yet."
+                    : "No subjects have been created yet."}
+                </p>
+              ) : (
+                <div className="max-h-96 space-y-3 overflow-y-auto rounded-md border p-3">
+                  {classes.map((schoolClass) => (
+                    <div
+                      key={schoolClass.id}
+                      className="rounded-md border p-3"
+                    >
+                      <p className="text-sm font-semibold">
+                        {schoolClass.level}
+                      </p>
+
+                      <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+                        {subjects.map((subject) => {
+                          const alreadyAssigned =
+                            existingPairKeys.has(
+                              pairKey(
+                                schoolClass.id,
+                                subject.id,
+                              ),
+                            );
+
+                          const checked =
+                            alreadyAssigned ||
+                            selectedPairs.has(
+                              pairKey(
+                                schoolClass.id,
+                                subject.id,
+                              ),
+                            );
+
+                          return (
+                            <label
+                              key={subject.id}
+                              className={`flex items-center gap-2 text-sm ${
+                                alreadyAssigned
+                                  ? "text-gray-400"
+                                  : ""
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={alreadyAssigned}
+                                onChange={() =>
+                                  togglePair(
+                                    schoolClass.id,
+                                    subject.id,
+                                  )
+                                }
+                              />
+                              {subject.name}
+                              {alreadyAssigned
+                                ? " (assigned)"
+                                : ""}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {selectedPairs.size > 0 && (
+                <p className="mt-2 text-sm text-gray-600">
+                  {selectedPairs.size} new assignment
+                  {selectedPairs.size === 1 ? "" : "s"}{" "}
+                  selected.
+                </p>
+              )}
+            </div>
+
+            {assignError && (
+              <p className="text-sm text-red-500">
+                {assignError}
+              </p>
+            )}
+
+            {assignSuccess && (
+              <p className="text-sm text-green-600">
+                {assignSuccess}
+              </p>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={
+                  assigning ||
+                  !assignTeacherId ||
+                  selectedPairs.size === 0
+                }
+                className="rounded-md bg-black px-4 py-2 text-white disabled:opacity-50"
+              >
+                {assigning
+                  ? "Assigning..."
+                  : "Assign Selected"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAssignForm(false);
+                  setAssignTeacherId("");
+                  setSelectedPairs(new Set());
+                  setAssignError("");
+                  setAssignSuccess("");
+                }}
+                className="rounded-md border px-4 py-2"
+              >
+                Close
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Teacher list */}
+      <div className="mt-8 overflow-hidden rounded-lg border bg-white">
+        {loading ? (
+          <div className="p-6 text-gray-500">
+            Loading teachers...
+          </div>
+        ) : loadError ? (
+          <div className="p-6 text-red-500">
+            {loadError}
+          </div>
+        ) : teachers.length === 0 ? (
+          <div className="p-6 text-gray-500">
+            No teachers have been added yet.
+          </div>
+        ) : (
+          <table className="w-full">
+            <thead className="border-b bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left">
+                  Name
+                </th>
+
+                <th className="px-6 py-3 text-left">
+                  Email
+                </th>
+
+                <th className="px-6 py-3 text-left">
+                  Status
+                </th>
+
+                <th className="px-6 py-3 text-left">
+                  Assignments
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {teachers.map((teacher) => {
+                const assignmentGroups =
+                  groupAssignmentsByClass(
+                    teacher.teachingAssignments,
+                  );
+
+                return (
+                  <tr
+                    key={teacher.id}
+                    className="border-b last:border-b-0"
+                  >
+                    <td className="px-6 py-4 align-top">
+                      {teacher.name}
+                    </td>
+
+                    <td className="px-6 py-4 align-top">
+                      {teacher.email}
+                    </td>
+
+                    <td className="px-6 py-4 align-top">
+                      {teacher.isActive
+                        ? "Active"
+                        : "Inactive"}
+                    </td>
+
+                    <td className="px-6 py-4 align-top">
+                      {assignmentGroups.length === 0 ? (
+                        "Not assigned"
+                      ) : (
+                        <div className="space-y-2">
+                          {assignmentGroups.map(
+                            (group) => (
+                              <div key={group.classId}>
+                                <p className="text-sm font-medium">
+                                  {group.className}
+                                </p>
+
+                                <ul className="ml-4 list-inside list-disc text-sm text-gray-600">
+                                  {group.subjects.map(
+                                    (subject) => (
+                                      <li
+                                        key={
+                                          subject.subjectId
+                                        }
+                                      >
+                                        {
+                                          subject.subjectName
+                                        }
+                                      </li>
+                                    ),
+                                  )}
+                                </ul>
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </main>
+  );
+}

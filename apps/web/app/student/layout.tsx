@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  BookOpen,
+  ClipboardList,
+  FileCheck2,
+  TrendingUp,
+  AlertTriangle,
+  User,
+  Settings,
+} from "lucide-react";
+
+import { getToken } from "@/lib/auth";
+import { logout } from "@/services/auth.service";
+import { getStudentDashboard } from "@/services/students.service";
+
+import DashboardShell from "@/components/layout/dashboard-shell";
+import type { SidebarNavItem } from "@/components/layout/sidebar";
+
+const STUDENT_NAV: SidebarNavItem[] = [
+  { label: "Dashboard", href: "/student", icon: LayoutDashboard },
+  { label: "Subjects", href: "/student/subjects", icon: BookOpen },
+  { label: "Quizzes", href: "/student/quizzes", icon: ClipboardList },
+  { label: "Results", href: "/student/results", icon: FileCheck2 },
+  { label: "Performance", href: "/student/performance", icon: TrendingUp },
+  { label: "Weak Areas", href: "/student/weak-areas", icon: AlertTriangle },
+  { label: "Profile", href: "/student/profile", icon: User },
+  { label: "Settings", href: "/student/settings", icon: Settings },
+];
+
+interface StudentIdentity {
+  name: string;
+  studentId: string | null;
+  class: string | null;
+  schoolName: string | null;
+}
+
+export default function StudentLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const router = useRouter();
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+  const [forbidden, setForbidden] =
+    useState(false);
+
+  const [student, setStudent] =
+    useState<StudentIdentity | null>(null);
+
+  useEffect(() => {
+
+    if (!getToken()) {
+      router.push("/login");
+      return;
+    }
+
+    async function loadIdentity() {
+
+      try {
+
+        const dashboard =
+          await getStudentDashboard();
+
+        setStudent(dashboard.student);
+
+      } catch (err: any) {
+
+        if (err.response?.status === 403) {
+          setForbidden(true);
+        } else {
+          setError(
+            err.response?.data?.message ||
+              "Failed to load your account.",
+          );
+        }
+
+      } finally {
+        setLoading(false);
+      }
+
+    }
+
+    loadIdentity();
+
+  }, [router]);
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } finally {
+      router.push("/login");
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <p className="text-gray-500">
+          Loading...
+        </p>
+      </main>
+    );
+  }
+
+  if (forbidden) {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <p className="text-red-500">
+          You don&apos;t have access to this page.
+        </p>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <p className="text-red-500">
+          {error}
+        </p>
+      </main>
+    );
+  }
+
+  if (!student) {
+    return null;
+  }
+
+  return (
+    <DashboardShell
+      roleLabel="Student"
+      navItems={STUDENT_NAV}
+      onLogout={handleLogout}
+      header={
+        <div>
+          <h1 className="text-lg font-semibold">
+            {student.name}
+          </h1>
+
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-500">
+            <span>
+              Student ID: {student.studentId ?? "—"}
+            </span>
+
+            <span>
+              Class: {student.class ?? "—"}
+            </span>
+
+            {student.schoolName && (
+              <span>
+                School: {student.schoolName}
+              </span>
+            )}
+          </div>
+        </div>
+      }
+    >
+      {children}
+    </DashboardShell>
+  );
+}
