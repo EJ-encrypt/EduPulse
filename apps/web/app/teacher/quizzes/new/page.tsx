@@ -1,0 +1,992 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+
+import { getMyClasses } from "@/services/teacher-dashboard.service";
+import {
+  createQuiz,
+  createQuestion,
+  publishQuiz,
+  getMyQuizzes,
+} from "@/services/quiz.service";
+import { getSubjectTopics, type Topic } from "@/services/topics.service";
+
+interface ClassGroup {
+  id: string;
+  level: string;
+  subjects: { id: string; name: string }[];
+}
+
+interface LocalQuestion {
+  localId: string;
+  remoteId: string | null;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctAnswer: number;
+  topicId: string;
+  marks: number;
+}
+
+interface SavedQuizSummary {
+  id: string;
+  title: string;
+  className: string;
+  subjectName: string;
+  type: "PRACTICE" | "TEST";
+  durationMinutes: number | null;
+  totalMarks: number;
+  questionsCount: number;
+  isPublished: boolean;
+}
+
+const QUIZ_TYPES: { value: "PRACTICE" | "TEST"; label: string }[] = [
+  { value: "PRACTICE", label: "Practice" },
+  { value: "TEST", label: "Test" },
+];
+
+const ANSWER_OPTIONS: { value: number; label: string }[] = [
+  { value: 1, label: "A" },
+  { value: 2, label: "B" },
+  { value: 3, label: "C" },
+  { value: 4, label: "D" },
+];
+
+function makeEmptyQuestion(localId: string): LocalQuestion {
+  return {
+    localId,
+    remoteId: null,
+    question: "",
+    optionA: "",
+    optionB: "",
+    optionC: "",
+    optionD: "",
+    correctAnswer: 1,
+    topicId: "",
+    marks: 1,
+  };
+}
+
+export default function NewQuizPage() {
+  const nextLocalId = useRef(1);
+
+  const [classes, setClasses] =
+    useState<ClassGroup[]>([]);
+
+  const [loadingClasses, setLoadingClasses] =
+    useState(true);
+
+  const [loadError, setLoadError] =
+    useState("");
+
+  // Quiz detail fields
+  const [classId, setClassId] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [type, setType] = useState<"PRACTICE" | "TEST">("PRACTICE");
+  const [durationMinutes, setDurationMinutes] = useState("");
+
+  const [questions, setQuestions] =
+    useState<LocalQuestion[]>([]);
+
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [loadingTopics, setLoadingTopics] = useState(false);
+
+  const [quizId, setQuizId] = useState<string | null>(null);
+
+  const [view, setView] = useState<"build" | "review">("build");
+
+  const [savedQuiz, setSavedQuiz] =
+    useState<SavedQuizSummary | null>(null);
+
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveSuccess, setSaveSuccess] = useState("");
+
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState("");
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const data = await getMyClasses();
+        setClasses(data.classes);
+      } catch (err: any) {
+        setLoadError(
+          err.response?.data?.message ||
+            "Failed to load your assigned classes.",
+        );
+      } finally {
+        setLoadingClasses(false);
+      }
+    }
+
+    load();
+  }, []);
+
+  // Refresh the available Topic list whenever the subject changes, and
+  // never let a Topic belonging to the previous subject remain silently
+  // selected on a not-yet-saved question.
+  useEffect(() => {
+    setQuestions((prev) =>
+      prev.map((q) =>
+        q.remoteId === null ? { ...q, topicId: "" } : q,
+      ),
+    );
+
+    if (!subjectId) {
+      setTopics([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    setLoadingTopics(true);
+
+    getSubjectTopics(subjectId)
+      .then((data: Topic[]) => {
+        if (!cancelled) {
+          setTopics(data);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setTopics([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingTopics(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subjectId]);
+
+  const selectedClass =
+    classes.find((c) => c.id === classId) ?? null;
+
+  const detailsLocked = quizId !== null;
+
+  function handleClassChange(nextClassId: string) {
+    setClassId(nextClassId);
+
+    const nextClass = classes.find((c) => c.id === nextClassId);
+
+    setSubjectId(
+      nextClass && nextClass.subjects.length > 0
+        ? nextClass.subjects[0].id
+        : "",
+    );
+  }
+
+  function handleAddQuestion() {
+    const localId = `q-${nextLocalId.current++}`;
+    setQuestions((prev) => [...prev, makeEmptyQuestion(localId)]);
+  }
+
+  function handleRemoveQuestion(localId: string) {
+    setQuestions((prev) =>
+      prev.filter((q) => q.localId !== localId),
+    );
+  }
+
+  function updateQuestion(
+    localId: string,
+    patch: Partial<LocalQuestion>,
+  ) {
+    setQuestions((prev) =>
+      prev.map((q) =>
+        q.localId === localId ? { ...q, ...patch } : q,
+      ),
+    );
+  }
+
+  const totalMarks = questions.reduce(
+    (sum, q) => sum + (Number.isFinite(q.marks) ? q.marks : 0),
+    0,
+  );
+
+  function validateDetails(): string {
+    if (!title.trim()) {
+      return "Please enter a quiz title.";
+    }
+
+    if (!classId) {
+      return "Please select a class.";
+    }
+
+    if (!subjectId) {
+      return "Please select a subject.";
+    }
+
+    return "";
+  }
+
+  function validatePendingQuestions(): string {
+    const pending = questions.filter((q) => q.remoteId === null);
+
+    for (const q of pending) {
+      if (
+        !q.question.trim() ||
+        !q.optionA.trim() ||
+        !q.optionB.trim() ||
+        !q.optionC.trim() ||
+        !q.optionD.trim()
+      ) {
+        return "Please fill in every question and all four options before saving.";
+      }
+
+      if (!Number.isInteger(q.marks) || q.marks < 1) {
+        return "Marks must be a positive whole number for every question.";
+      }
+
+      if (!q.topicId) {
+        return "Please select a topic for every question before saving.";
+      }
+    }
+
+    return "";
+  }
+
+  async function persistDraft(): Promise<boolean> {
+    const detailsError = validateDetails();
+
+    if (detailsError) {
+      setSaveError(detailsError);
+      return false;
+    }
+
+    const questionsError = validatePendingQuestions();
+
+    if (questionsError) {
+      setSaveError(questionsError);
+      return false;
+    }
+
+    setSaving(true);
+    setSaveError("");
+    setSaveSuccess("");
+
+    try {
+      let activeQuizId = quizId;
+
+      if (!activeQuizId) {
+        const created = await createQuiz({
+          title: title.trim(),
+          description: description.trim() || undefined,
+          type,
+          durationMinutes: durationMinutes
+            ? Number(durationMinutes)
+            : undefined,
+          countsForLeaderboard: true,
+          classId,
+          subjectId,
+        });
+
+        activeQuizId = created.id;
+        setQuizId(created.id);
+      }
+
+      if (!activeQuizId) {
+        throw new Error("Failed to create quiz");
+      }
+
+      for (const q of questions) {
+        if (q.remoteId !== null) {
+          continue;
+        }
+
+        const created = await createQuestion(activeQuizId, {
+          question: q.question.trim(),
+          topicId: q.topicId,
+          optionA: q.optionA.trim(),
+          optionB: q.optionB.trim(),
+          optionC: q.optionC.trim(),
+          optionD: q.optionD.trim(),
+          correctAnswer: q.correctAnswer,
+          marks: q.marks,
+        });
+
+        setQuestions((prev) =>
+          prev.map((item) =>
+            item.localId === q.localId
+              ? { ...item, remoteId: created.id }
+              : item,
+          ),
+        );
+      }
+
+      const allQuizzes = await getMyQuizzes();
+      const fresh = allQuizzes.find(
+        (quiz: any) => quiz.id === activeQuizId,
+      );
+
+      if (fresh) {
+        setSavedQuiz({
+          id: fresh.id,
+          title: fresh.title,
+          className: fresh.class.level,
+          subjectName: fresh.subject.name,
+          type: fresh.type,
+          durationMinutes: fresh.durationMinutes,
+          totalMarks: fresh.totalMarks,
+          questionsCount: fresh.questions.length,
+          isPublished: fresh.isPublished,
+        });
+      }
+
+      setSaveSuccess("Draft saved.");
+      return true;
+    } catch (err: any) {
+      setSaveError(
+        err.response?.data?.message ||
+          "Failed to save this quiz. Please try again.",
+      );
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveDraft() {
+    await persistDraft();
+  }
+
+  async function handleReviewQuiz() {
+    const ok = await persistDraft();
+
+    if (ok) {
+      setView("review");
+    }
+  }
+
+  async function handlePublish() {
+    if (!quizId || !savedQuiz) {
+      return;
+    }
+
+    if (savedQuiz.questionsCount === 0) {
+      setPublishError(
+        "Add at least one question before publishing.",
+      );
+      return;
+    }
+
+    setPublishing(true);
+    setPublishError("");
+
+    try {
+      await publishQuiz(quizId);
+
+      setSavedQuiz({
+        ...savedQuiz,
+        isPublished: true,
+      });
+    } catch (err: any) {
+      setPublishError(
+        err.response?.data?.message ||
+          "Failed to publish this quiz. Please try again.",
+      );
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  if (loadingClasses) {
+    return (
+      <p className="text-gray-500">
+        Loading your classes...
+      </p>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <p className="text-red-500">
+        {loadError}
+      </p>
+    );
+  }
+
+  if (classes.length === 0) {
+    return (
+      <p className="text-sm text-gray-500">
+        You have no assigned classes yet. Contact your
+        school administrator.
+      </p>
+    );
+  }
+
+  if (view === "review") {
+    return (
+      <div>
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-bold">
+            Review Quiz
+          </h1>
+
+          <Link
+            href="/teacher/quizzes"
+            className="text-sm text-gray-500 hover:underline"
+          >
+            Back to Quizzes
+          </Link>
+        </div>
+
+        {savedQuiz && (
+          <div className="mt-6 rounded-lg border bg-white p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">
+                Quiz Summary
+              </h2>
+
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  savedQuiz.isPublished
+                    ? "bg-green-100 text-green-700"
+                    : "bg-gray-100 text-gray-600"
+                }`}
+              >
+                {savedQuiz.isPublished ? "Published" : "Draft"}
+              </span>
+            </div>
+
+            <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <dt className="text-sm text-gray-500">Title</dt>
+                <dd className="font-medium">{savedQuiz.title}</dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">Class</dt>
+                <dd className="font-medium">{savedQuiz.className}</dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">Subject</dt>
+                <dd className="font-medium">{savedQuiz.subjectName}</dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">Type</dt>
+                <dd className="font-medium">
+                  {savedQuiz.type === "PRACTICE" ? "Practice" : "Test"}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">Duration</dt>
+                <dd className="font-medium">
+                  {savedQuiz.durationMinutes
+                    ? `${savedQuiz.durationMinutes} min`
+                    : "Untimed"}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">
+                  Number of Questions
+                </dt>
+                <dd className="font-medium">
+                  {savedQuiz.questionsCount}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">Total Marks</dt>
+                <dd className="font-medium">{savedQuiz.totalMarks}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-6 border-t pt-6">
+              <h3 className="text-sm font-semibold">
+                Questions
+              </h3>
+
+              <div className="mt-3 space-y-4">
+                {questions.map((q, index) => (
+                  <div
+                    key={q.localId}
+                    className="rounded-md border p-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium">
+                        Question {index + 1}
+                      </p>
+
+                      <p className="text-sm text-gray-500">
+                        {q.marks} mark{q.marks === 1 ? "" : "s"}
+                      </p>
+                    </div>
+
+                    <p className="mt-2 text-sm">{q.question}</p>
+
+                    <ul className="mt-2 space-y-1 text-sm text-gray-600">
+                      {(
+                        [
+                          ["A", q.optionA],
+                          ["B", q.optionB],
+                          ["C", q.optionC],
+                          ["D", q.optionD],
+                        ] as [string, string][]
+                      ).map(([letter, text]) => (
+                        <li
+                          key={letter}
+                          className={
+                            q.correctAnswer ===
+                            ANSWER_OPTIONS.find(
+                              (a) => a.label === letter,
+                            )?.value
+                              ? "font-medium text-green-700"
+                              : ""
+                          }
+                        >
+                          {letter}. {text}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {publishError && (
+              <p className="mt-4 text-sm text-red-500">
+                {publishError}
+              </p>
+            )}
+
+            {savedQuiz.isPublished ? (
+              <p className="mt-6 text-sm font-medium text-green-700">
+                This quiz is published and visible to students.
+              </p>
+            ) : (
+              <div className="mt-6 flex gap-3">
+                <button
+                  onClick={() => setView("build")}
+                  className="rounded-md border px-4 py-2 text-sm"
+                >
+                  Back to Edit
+                </button>
+
+                <button
+                  onClick={handlePublish}
+                  disabled={publishing}
+                  className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+                >
+                  {publishing ? "Publishing..." : "Publish Quiz"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">
+            Create Quiz
+          </h1>
+
+          <p className="mt-1 text-gray-500">
+            Build a multiple-choice quiz for one of your classes.
+          </p>
+        </div>
+
+        <Link
+          href="/teacher/quizzes"
+          className="text-sm text-gray-500 hover:underline"
+        >
+          Back to Quizzes
+        </Link>
+      </div>
+
+      {savedQuiz?.isPublished && (
+        <p className="mt-4 text-sm font-medium text-green-700">
+          This quiz has been published. No further changes can be made.
+        </p>
+      )}
+
+      {/* Quiz details */}
+      <div className="mt-6 rounded-lg border bg-white p-6">
+        <h2 className="text-lg font-semibold">
+          Quiz Details
+        </h2>
+
+        {detailsLocked && (
+          <p className="mt-1 text-xs text-gray-500">
+            Quiz details are locked once the draft has been saved.
+          </p>
+        )}
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium">
+              Class
+            </label>
+
+            <select
+              value={classId}
+              onChange={(e) => handleClassChange(e.target.value)}
+              disabled={detailsLocked}
+              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+            >
+              <option value="">Select a class</option>
+
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.level}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">
+              Subject
+            </label>
+
+            <select
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              disabled={detailsLocked || !selectedClass}
+              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+            >
+              <option value="">Select a subject</option>
+
+              {selectedClass?.subjects.map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-sm font-medium">
+              Title
+            </label>
+
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              disabled={detailsLocked}
+              placeholder="e.g. Fractions Practice Quiz"
+              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-sm font-medium">
+              Description (optional)
+            </label>
+
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={detailsLocked}
+              rows={2}
+              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">
+              Type
+            </label>
+
+            <select
+              value={type}
+              onChange={(e) =>
+                setType(e.target.value as "PRACTICE" | "TEST")
+              }
+              disabled={detailsLocked}
+              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+            >
+              {QUIZ_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">
+              Duration in minutes (optional)
+            </label>
+
+            <input
+              type="number"
+              min={1}
+              value={durationMinutes}
+              onChange={(e) => setDurationMinutes(e.target.value)}
+              disabled={detailsLocked}
+              placeholder="e.g. 20"
+              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Questions */}
+      <div className="mt-6 rounded-lg border bg-white p-6">
+        <h2 className="text-lg font-semibold">
+          Questions
+        </h2>
+
+        {questions.length === 0 ? (
+          <p className="mt-2 text-sm text-gray-500">
+            No questions added yet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-6">
+            {questions.map((q, index) => {
+              const locked = q.remoteId !== null;
+
+              return (
+                <div
+                  key={q.localId}
+                  className="rounded-md border p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="font-medium">
+                      Question {index + 1}
+                      {locked && (
+                        <span className="ml-2 text-xs font-normal text-gray-500">
+                          (saved)
+                        </span>
+                      )}
+                    </p>
+
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-1 text-sm">
+                        <span>Marks</span>
+
+                        <input
+                          type="number"
+                          min={1}
+                          value={q.marks}
+                          disabled={locked}
+                          onChange={(e) =>
+                            updateQuestion(q.localId, {
+                              marks: Number(e.target.value),
+                            })
+                          }
+                          className="w-16 rounded-md border p-1 text-center disabled:bg-gray-50 disabled:opacity-70"
+                        />
+                      </div>
+
+                      {!locked && (
+                        <button
+                          onClick={() =>
+                            handleRemoveQuestion(q.localId)
+                          }
+                          className="text-sm text-red-500 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-3">
+                    <input
+                      type="text"
+                      value={q.question}
+                      disabled={locked}
+                      onChange={(e) =>
+                        updateQuestion(q.localId, {
+                          question: e.target.value,
+                        })
+                      }
+                      placeholder="Question text"
+                      className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                    />
+                  </div>
+
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium">A</span>
+                      <input
+                        type="text"
+                        value={q.optionA}
+                        disabled={locked}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            optionA: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium">B</span>
+                      <input
+                        type="text"
+                        value={q.optionB}
+                        disabled={locked}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            optionB: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium">C</span>
+                      <input
+                        type="text"
+                        value={q.optionC}
+                        disabled={locked}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            optionC: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium">D</span>
+                      <input
+                        type="text"
+                        value={q.optionD}
+                        disabled={locked}
+                        onChange={(e) =>
+                          updateQuestion(q.localId, {
+                            optionD: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-2">
+                    <label className="text-sm font-medium">
+                      Correct Answer
+                    </label>
+
+                    <select
+                      value={q.correctAnswer}
+                      disabled={locked}
+                      onChange={(e) =>
+                        updateQuestion(q.localId, {
+                          correctAnswer: Number(e.target.value),
+                        })
+                      }
+                      className="rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                    >
+                      {ANSWER_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-2">
+                    <label className="text-sm font-medium">
+                      Topic
+                    </label>
+
+                    <select
+                      value={q.topicId}
+                      disabled={locked || !subjectId || loadingTopics}
+                      onChange={(e) =>
+                        updateQuestion(q.localId, {
+                          topicId: e.target.value,
+                        })
+                      }
+                      className="rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                    >
+                      <option value="">
+                        {!subjectId
+                          ? "Select a subject first"
+                          : loadingTopics
+                            ? "Loading topics..."
+                            : topics.length === 0
+                              ? "No topics available"
+                              : "Select a topic"}
+                      </option>
+
+                      {topics.map((topic) => (
+                        <option key={topic.id} value={topic.id}>
+                          {topic.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!savedQuiz?.isPublished && (
+          <button
+            onClick={handleAddQuestion}
+            className="mt-4 rounded-md border px-4 py-2 text-sm"
+          >
+            + Add Question
+          </button>
+        )}
+
+        <div className="mt-6 flex items-center justify-between border-t pt-4 text-sm text-gray-600">
+          <span>Questions: {questions.length}</span>
+          <span>Total Marks: {totalMarks}</span>
+        </div>
+      </div>
+
+      {saveError && (
+        <p className="mt-4 text-sm text-red-500">
+          {saveError}
+        </p>
+      )}
+
+      {saveSuccess && (
+        <p className="mt-4 text-sm text-green-600">
+          {saveSuccess}
+        </p>
+      )}
+
+      {!savedQuiz?.isPublished && (
+        <div className="mt-4 flex gap-3">
+          <button
+            onClick={handleSaveDraft}
+            disabled={saving}
+            className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+          >
+            {saving ? "Saving..." : "Save Draft"}
+          </button>
+
+          <button
+            onClick={handleReviewQuiz}
+            disabled={saving}
+            className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+          >
+            Review Quiz
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

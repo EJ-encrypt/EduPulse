@@ -29,7 +29,7 @@ interface School {
 const ROLE_DASHBOARDS: Record<string, string> = {
   SUPER_ADMIN: "/dashboard",
   SCHOOL_ADMIN: "/dashboard",
-  TEACHER: "/dashboard/teacher",
+  TEACHER: "/teacher",
   STUDENT: "/student",
   PARENT: "/dashboard/parent",
 };

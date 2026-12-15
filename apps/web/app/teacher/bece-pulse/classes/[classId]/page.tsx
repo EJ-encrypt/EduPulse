@@ -1,0 +1,248 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+
+import {
+  getTeacherClassMocks,
+  type TeacherClassMock,
+} from "@/services/bece-pulse-teacher.service";
+
+function StatusBadge({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: "green" | "gray";
+}) {
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+        tone === "green"
+          ? "bg-green-100 text-green-700"
+          : "bg-gray-100 text-gray-600"
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function formatDate(date: string | null) {
+  if (!date) {
+    return null;
+  }
+
+  return new Date(date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export default function TeacherClassMocksPage() {
+  const params = useParams();
+  const classId = params?.classId as string;
+
+  const [className, setClassName] = useState("");
+  const [mocks, setMocks] = useState<TeacherClassMock[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+
+    if (!classId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function load() {
+
+      setLoading(true);
+      setError("");
+
+      try {
+
+        const data = await getTeacherClassMocks(classId);
+
+        if (!cancelled) {
+          setClassName(data.className);
+          setMocks(data.mocks);
+        }
+
+      } catch (err: any) {
+
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message ||
+              "Failed to load Mocks for this class.",
+          );
+        }
+
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+
+  }, [classId]);
+
+  if (loading) {
+    return (
+      <p className="text-gray-500">
+        Loading Mocks...
+      </p>
+    );
+  }
+
+  if (error) {
+    return (
+      <p className="text-red-500">
+        {error}
+      </p>
+    );
+  }
+
+  return (
+    <div>
+
+      <Link
+        href="/teacher/bece-pulse"
+        className="text-sm text-gray-500 hover:underline"
+      >
+        ← Back to BECE Pulse
+      </Link>
+
+      <h1 className="mt-2 text-3xl font-bold">
+        BECE Pulse · {className}
+      </h1>
+
+      <p className="mt-1 text-gray-500">
+        Select a Mock to enter or review scores.
+      </p>
+
+      {mocks.length === 0 ? (
+        <p className="mt-6 text-sm text-gray-500">
+          No Mocks have been set up for this class yet.
+        </p>
+      ) : (
+        <div className="mt-6 space-y-4">
+          {mocks.map((mock) => {
+
+            const formattedDate = formatDate(mock.date);
+
+            return (
+              <div
+                key={mock.mockId}
+                className="rounded-lg border bg-white p-6"
+              >
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-lg font-semibold">
+                    Mock {mock.mockNumber} · {mock.name}
+                  </h2>
+
+                  <StatusBadge
+                    label={mock.isActive ? "Active" : "Inactive"}
+                    tone={mock.isActive ? "green" : "gray"}
+                  />
+
+                  <StatusBadge
+                    label={mock.finalized ? "Complete" : "Pending"}
+                    tone={mock.finalized ? "green" : "gray"}
+                  />
+                </div>
+
+                {formattedDate && (
+                  <p className="mt-1 text-sm text-gray-500">
+                    {formattedDate}
+                  </p>
+                )}
+
+                <div className="mt-4">
+                  <h3 className="text-sm font-semibold">
+                    My Subjects
+                  </h3>
+
+                  {mock.mySubjects.length === 0 ? (
+                    <p className="mt-1 text-sm text-gray-500">
+                      You are not assigned to any BECE subject for this Mock.
+                    </p>
+                  ) : (
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      {mock.mySubjects.map((subject) => (
+                        <li key={subject.subjectId}>
+                          <Link
+                            href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/subjects/${subject.subjectId}`}
+                            className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                          >
+                            {subject.subjectName}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="mt-4 border-t pt-4">
+                  <h3 className="text-sm font-semibold">
+                    Results
+                  </h3>
+
+                  {mock.finalized ? (
+                    <Link
+                      href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/results`}
+                      className="mt-2 inline-block rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                    >
+                      View Results
+                    </Link>
+                  ) : (
+                    <p className="mt-1 text-sm text-gray-500">
+                      Results not available — this Mock is still Pending for this class.
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4 border-t pt-4">
+                  <h3 className="text-sm font-semibold">
+                    Subject Progress
+                  </h3>
+
+                  <ul className="mt-2 divide-y">
+                    {mock.subjectCompletion.map((subject) => (
+                      <li
+                        key={subject.subjectId}
+                        className="flex items-center justify-between py-2 text-sm"
+                      >
+                        <span>
+                          {subject.subjectName}
+                        </span>
+
+                        <span className="text-gray-500">
+                          {subject.submittedCount} / {subject.totalStudents}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+              </div>
+            );
+
+          })}
+        </div>
+      )}
+
+    </div>
+  );
+}

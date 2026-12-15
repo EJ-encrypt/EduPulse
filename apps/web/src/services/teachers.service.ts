@@ -24,3 +24,15 @@ export async function getSchoolTeachers() {
 
   return response.data;
 }
+
+export async function updateTeacherStatus(
+  teacherId: string,
+  isActive: boolean,
+) {
+  const response = await api.patch(
+    `/teachers/${teacherId}/status`,
+    { isActive },
+  );
+
+  return response.data;
+}

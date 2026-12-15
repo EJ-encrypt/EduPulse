@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   createTeacher,
   getSchoolTeachers,
+  updateTeacherStatus,
 } from "@/services/teachers.service";
 import { getSchoolClasses } from "@/services/classes.service";
 import { getSubjects } from "@/services/subjects.service";
@@ -91,6 +92,19 @@ export default function TeachersPage() {
     useState(true);
 
   const [loadError, setLoadError] =
+    useState("");
+
+  // Deactivate / reactivate confirmation
+  const [statusTarget, setStatusTarget] =
+    useState<Teacher | null>(null);
+
+  const [updatingStatus, setUpdatingStatus] =
+    useState(false);
+
+  const [statusError, setStatusError] =
+    useState("");
+
+  const [statusSuccess, setStatusSuccess] =
     useState("");
 
   // Create teacher form
@@ -326,6 +340,41 @@ export default function TeachersPage() {
     setAssigning(false);
   }
 
+  async function handleConfirmStatusChange() {
+    if (!statusTarget) {
+      return;
+    }
+
+    const nextIsActive = !statusTarget.isActive;
+
+    setUpdatingStatus(true);
+    setStatusError("");
+
+    try {
+      await updateTeacherStatus(
+        statusTarget.id,
+        nextIsActive,
+      );
+
+      setStatusSuccess(
+        nextIsActive
+          ? `${statusTarget.name} has been reactivated.`
+          : `${statusTarget.name} has been deactivated.`,
+      );
+
+      setStatusTarget(null);
+
+      await loadAll();
+    } catch (err: any) {
+      setStatusError(
+        err.response?.data?.message ||
+          "Failed to update this teacher's status. Please try again.",
+      );
+    } finally {
+      setUpdatingStatus(false);
+    }
+  }
+
   const selectedTeacher =
     teachers.find(
       (teacher) => teacher.id === assignTeacherId,
@@ -375,6 +424,12 @@ export default function TeachersPage() {
           </button>
         </div>
       </div>
+
+      {statusSuccess && (
+        <p className="mt-6 text-sm text-green-600">
+          {statusSuccess}
+        </p>
+      )}
 
       {/* Create Teacher form */}
       {showCreateForm && (
@@ -749,9 +804,25 @@ export default function TeachersPage() {
                     </td>
 
                     <td className="px-6 py-4 align-top">
-                      {teacher.isActive
-                        ? "Active"
-                        : "Inactive"}
+                      <div className="flex items-center gap-3">
+                        <span>
+                          {teacher.isActive
+                            ? "Active"
+                            : "Inactive"}
+                        </span>
+
+                        <button
+                          onClick={() => {
+                            setStatusTarget(teacher);
+                            setStatusError("");
+                          }}
+                          className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                        >
+                          {teacher.isActive
+                            ? "Deactivate"
+                            : "Reactivate"}
+                        </button>
+                      </div>
                     </td>
 
                     <td className="px-6 py-4 align-top">
@@ -794,6 +865,78 @@ export default function TeachersPage() {
           </table>
         )}
       </div>
+
+      {/* Deactivate / reactivate confirmation */}
+      {statusTarget && (
+        <div
+          className="fixed inset-0 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => {
+            if (!updatingStatus) {
+              setStatusTarget(null);
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold">
+              {statusTarget.isActive
+                ? "Deactivate teacher?"
+                : "Reactivate teacher?"}
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-600">
+              {statusTarget.isActive ? (
+                <>
+                  <strong>{statusTarget.name}</strong>
+                  &apos;s account access will be disabled
+                  and they will no longer be able to log
+                  in. Their existing quizzes and quiz
+                  history will be preserved and are not
+                  deleted.
+                </>
+              ) : (
+                <>
+                  <strong>{statusTarget.name}</strong>
+                  &apos;s account will be reactivated and
+                  they will be able to log in again
+                  immediately.
+                </>
+              )}
+            </p>
+
+            {statusError && (
+              <p className="mt-3 text-sm text-red-500">
+                {statusError}
+              </p>
+            )}
+
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={handleConfirmStatusChange}
+                disabled={updatingStatus}
+                className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+              >
+                {updatingStatus
+                  ? "Please wait..."
+                  : statusTarget.isActive
+                    ? "Deactivate"
+                    : "Reactivate"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusTarget(null)}
+                disabled={updatingStatus}
+                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

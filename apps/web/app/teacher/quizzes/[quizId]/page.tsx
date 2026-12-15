@@ -1,0 +1,276 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+
+import {
+  getQuizAnalytics,
+  getQuizResults,
+} from "@/services/quiz.service";
+
+interface QuizAnalytics {
+  quizTitle: string;
+  className: string;
+  subjectName: string;
+  totalStudents: number;
+  attempted: number;
+  averageScore: {
+    marks: string;
+    percentage: number;
+  };
+  highestScore: string;
+  lowestScore: string;
+  passRate: number;
+}
+
+interface QuizResultRow {
+  student: string;
+  score: number | null;
+  totalMarks: number;
+  percentage: number;
+  submittedAt: string;
+}
+
+interface QuizResults {
+  quiz: {
+    title: string;
+    subject: string;
+    class: string;
+  };
+  results: QuizResultRow[];
+}
+
+const PASS_THRESHOLD = 50;
+
+export default function TeacherQuizResultsPage() {
+  const params = useParams();
+  const quizId = params?.quizId as string;
+
+  const [analytics, setAnalytics] =
+    useState<QuizAnalytics | null>(null);
+
+  const [results, setResults] =
+    useState<QuizResults | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+
+    let cancelled = false;
+
+    async function load() {
+
+      try {
+
+        const [analyticsData, resultsData] =
+          await Promise.all([
+            getQuizAnalytics(quizId),
+            getQuizResults(quizId),
+          ]);
+
+        if (!cancelled) {
+          setAnalytics(analyticsData);
+          setResults(resultsData);
+        }
+
+      } catch (err: any) {
+
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message ||
+              "Failed to load this quiz's results.",
+          );
+        }
+
+      } finally {
+
+        if (!cancelled) {
+          setLoading(false);
+        }
+
+      }
+
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+
+  }, [quizId]);
+
+  if (loading) {
+    return (
+      <p className="text-gray-500">
+        Loading quiz results...
+      </p>
+    );
+  }
+
+  if (error || !analytics || !results) {
+    return (
+      <div>
+        <p className="text-red-500">
+          {error || "This quiz's results could not be found."}
+        </p>
+
+        <Link
+          href="/teacher/quizzes"
+          className="mt-4 inline-block text-sm text-gray-500 hover:underline"
+        >
+          ← Back to Quizzes
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <Link
+        href="/teacher/quizzes"
+        className="text-sm text-gray-500 hover:underline"
+      >
+        ← Back to Quizzes
+      </Link>
+
+      {/* Header */}
+      <div className="mt-4">
+        <h1 className="text-3xl font-bold">
+          {analytics.quizTitle}
+        </h1>
+
+        <p className="mt-1 text-gray-500">
+          {analytics.className} • {analytics.subjectName}
+        </p>
+      </div>
+
+      {/* Analytics cards */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="rounded-lg border bg-white p-5">
+          <p className="text-sm text-gray-500">
+            Attempts
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {analytics.attempted} / {analytics.totalStudents}
+          </p>
+        </div>
+
+        <div className="rounded-lg border bg-white p-5">
+          <p className="text-sm text-gray-500">
+            Average Score
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {analytics.averageScore.marks}
+          </p>
+          <p className="text-sm text-gray-500">
+            {analytics.averageScore.percentage}%
+          </p>
+        </div>
+
+        <div className="rounded-lg border bg-white p-5">
+          <p className="text-sm text-gray-500">
+            Highest Score
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {analytics.highestScore}
+          </p>
+        </div>
+
+        <div className="rounded-lg border bg-white p-5">
+          <p className="text-sm text-gray-500">
+            Lowest Score
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {analytics.lowestScore}
+          </p>
+        </div>
+
+        <div className="rounded-lg border bg-white p-5">
+          <p className="text-sm text-gray-500">
+            Pass Rate
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {analytics.passRate}%
+          </p>
+        </div>
+      </div>
+
+      {/* Student results */}
+      <div className="mt-8">
+        <h2 className="text-xl font-semibold">
+          Student Results
+        </h2>
+
+        {results.results.length === 0 ? (
+          <div className="mt-3 rounded-lg border bg-white p-6 text-sm text-gray-500">
+            No students have submitted this quiz yet.
+          </div>
+        ) : (
+          <div className="mt-3 overflow-hidden rounded-lg border bg-white">
+            <table className="w-full">
+              <thead className="border-b bg-gray-50">
+                <tr>
+                  <th className="px-4 py-3 text-left text-sm font-medium">
+                    Student
+                  </th>
+                  <th className="px-4 py-3 text-left text-sm font-medium">
+                    Score
+                  </th>
+                  <th className="px-4 py-3 text-left text-sm font-medium">
+                    Percentage
+                  </th>
+                  <th className="px-4 py-3 text-left text-sm font-medium">
+                    Submitted At
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {results.results.map((row, index) => {
+
+                  const belowPassThreshold =
+                    row.percentage < PASS_THRESHOLD;
+
+                  return (
+                    <tr
+                      key={`${row.student}-${index}`}
+                      className="border-b last:border-b-0"
+                    >
+                      <td className="px-4 py-3 text-sm">
+                        {row.student}
+                      </td>
+
+                      <td className="px-4 py-3 text-sm">
+                        {row.score ?? 0}/{row.totalMarks}
+                      </td>
+
+                      <td className="px-4 py-3 text-sm">
+                        <span
+                          className={`rounded-full px-2 py-1 text-xs font-medium ${
+                            belowPassThreshold
+                              ? "bg-red-100 text-red-700"
+                              : "bg-green-100 text-green-700"
+                          }`}
+                        >
+                          {row.percentage}%
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3 text-sm text-gray-500">
+                        {new Date(row.submittedAt).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  );
+
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

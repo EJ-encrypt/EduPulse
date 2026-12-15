@@ -7,18 +7,3 @@ export async function getSubjects() {
 
   return response.data;
 }
-
-export interface CreateSubjectPayload {
-  name: string;
-}
-
-export async function createSubject(
-  data: CreateSubjectPayload,
-) {
-  const response = await api.post(
-    "/subjects",
-    data,
-  );
-
-  return response.data;
-}

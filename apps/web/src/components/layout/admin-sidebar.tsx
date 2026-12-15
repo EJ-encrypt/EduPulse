@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+
+import { logout } from "@/services/auth.service";
 
 const navigation = [
   {
@@ -25,6 +27,14 @@ const navigation = [
     href: "/dashboard/subjects",
   },
   {
+    name: "BECE Pulse",
+    href: "/dashboard/bece-pulse",
+  },
+  {
+    name: "Performance",
+    href: "/dashboard/performance",
+  },
+  {
     name: "Quizzes",
     href: "/dashboard/quizzes",
   },
@@ -40,6 +50,15 @@ const navigation = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } finally {
+      router.push("/login");
+    }
+  }
 
   return (
     <aside className="flex min-h-screen w-64 flex-col border-r bg-white">
@@ -62,7 +81,8 @@ export default function AdminSidebar() {
           {navigation.map((item) => {
 
             const isActive =
-              pathname === item.href;
+              pathname === item.href ||
+              pathname.startsWith(`${item.href}/`);
 
             return (
               <Link
@@ -88,6 +108,7 @@ export default function AdminSidebar() {
       <div className="border-t p-4">
 
         <button
+          onClick={handleLogout}
           className="w-full rounded-md px-4 py-2 text-left text-sm text-gray-600 hover:bg-gray-100"
         >
           Logout

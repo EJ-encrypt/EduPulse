@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getSchoolStudents } from "@/services/schools.service";
 import {
   createStudent,
+  updateStudentStatus,
 } from "@/services/students.service";
 import { getSchoolClasses } from "@/services/classes.service";
 
@@ -57,6 +58,19 @@ export default function StudentsPage() {
 
   const [createdStudent, setCreatedStudent] =
     useState<CreatedStudent | null>(null);
+
+  // Deactivate / reactivate confirmation
+  const [statusTarget, setStatusTarget] =
+    useState<Student | null>(null);
+
+  const [updatingStatus, setUpdatingStatus] =
+    useState(false);
+
+  const [statusError, setStatusError] =
+    useState("");
+
+  const [statusSuccess, setStatusSuccess] =
+    useState("");
 
   async function loadStudents() {
     try {
@@ -152,6 +166,41 @@ export default function StudentsPage() {
       );
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleConfirmStatusChange() {
+    if (!statusTarget) {
+      return;
+    }
+
+    const nextIsActive = !statusTarget.isActive;
+
+    setUpdatingStatus(true);
+    setStatusError("");
+
+    try {
+      await updateStudentStatus(
+        statusTarget.id,
+        nextIsActive,
+      );
+
+      setStatusSuccess(
+        nextIsActive
+          ? `${statusTarget.name} has been reactivated.`
+          : `${statusTarget.name} has been deactivated.`,
+      );
+
+      setStatusTarget(null);
+
+      await loadStudents();
+    } catch (err: any) {
+      setStatusError(
+        err.response?.data?.message ||
+          "Failed to update this student's status. Please try again.",
+      );
+    } finally {
+      setUpdatingStatus(false);
     }
   }
 
@@ -320,6 +369,12 @@ export default function StudentsPage() {
         </div>
       )}
 
+      {statusSuccess && (
+        <p className="mt-6 text-sm text-green-600">
+          {statusSuccess}
+        </p>
+      )}
+
       <div className="mt-8 overflow-hidden rounded-lg border bg-white">
         {loading ? (
           <div className="p-6 text-gray-500">
@@ -371,9 +426,25 @@ export default function StudentsPage() {
                   </td>
 
                   <td className="px-6 py-4">
-                    {student.isActive
-                      ? "Active"
-                      : "Inactive"}
+                    <div className="flex items-center gap-3">
+                      <span>
+                        {student.isActive
+                          ? "Active"
+                          : "Inactive"}
+                      </span>
+
+                      <button
+                        onClick={() => {
+                          setStatusTarget(student);
+                          setStatusError("");
+                        }}
+                        className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                      >
+                        {student.isActive
+                          ? "Deactivate"
+                          : "Reactivate"}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -381,6 +452,78 @@ export default function StudentsPage() {
           </table>
         )}
       </div>
+
+      {/* Deactivate / reactivate confirmation */}
+      {statusTarget && (
+        <div
+          className="fixed inset-0 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => {
+            if (!updatingStatus) {
+              setStatusTarget(null);
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold">
+              {statusTarget.isActive
+                ? "Deactivate student?"
+                : "Reactivate student?"}
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-600">
+              {statusTarget.isActive ? (
+                <>
+                  <strong>{statusTarget.name}</strong>
+                  &apos;s account will be disabled and
+                  they will no longer be able to log in.
+                  Their academic history — quiz results
+                  and performance data — will be
+                  preserved and is not deleted.
+                </>
+              ) : (
+                <>
+                  <strong>{statusTarget.name}</strong>
+                  &apos;s account will be reactivated and
+                  they will be able to log in again
+                  immediately.
+                </>
+              )}
+            </p>
+
+            {statusError && (
+              <p className="mt-3 text-sm text-red-500">
+                {statusError}
+              </p>
+            )}
+
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={handleConfirmStatusChange}
+                disabled={updatingStatus}
+                className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+              >
+                {updatingStatus
+                  ? "Please wait..."
+                  : statusTarget.isActive
+                    ? "Deactivate"
+                    : "Reactivate"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStatusTarget(null)}
+                disabled={updatingStatus}
+                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -43,3 +43,24 @@ export async function logout() {
   }
 
 }
+
+
+export interface AuthProfile {
+  id: string;
+  schoolId: string | null;
+  email: string | null;
+  role: string;
+  firstName: string;
+  lastName: string;
+}
+
+
+export async function getProfile(): Promise<AuthProfile> {
+
+  const response =
+    await api.get("/auth/profile");
+
+
+  return response.data;
+
+}

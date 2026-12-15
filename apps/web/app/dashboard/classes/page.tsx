@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getSchoolClasses } from "@/services/classes.service";
+
+import {
+  getSchoolClasses,
+  createClass,
+  getClassDetails,
+} from "@/services/classes.service";
+
 import { getSubjects } from "@/services/subjects.service";
+
 import {
   getClassSubjects,
   assignSubjectToClass,
 } from "@/services/class-subjects.service";
-import api from "@/lib/axios";
 
 interface SchoolClass {
   id: string;
@@ -28,41 +34,49 @@ interface ClassSubjectAssignment {
   };
 }
 
+interface ClassDetailStudent {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+}
+
+interface ClassDetails {
+  id: string;
+  level: string;
+  students: ClassDetailStudent[];
+}
+
 export default function ClassesPage() {
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Create class form
   const [showForm, setShowForm] = useState(false);
   const [level, setLevel] = useState("");
+  const [selectedSubjectIds, setSelectedSubjectIds] =
+    useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [createSummary, setCreateSummary] = useState("");
 
-  // All subjects in the school, for the assignment dropdown.
+  // The school's fixed subject catalog, for the creation checklist.
   const [subjects, setSubjects] = useState<Subject[]>([]);
 
-  // Class-subject management for the currently selected class.
+  // Selected class detail workspace.
   const [selectedClassId, setSelectedClassId] =
     useState<string | null>(null);
 
   const [assignedSubjects, setAssignedSubjects] =
     useState<ClassSubjectAssignment[]>([]);
 
-  const [loadingAssigned, setLoadingAssigned] =
+  const [classDetails, setClassDetails] =
+    useState<ClassDetails | null>(null);
+
+  const [loadingWorkspace, setLoadingWorkspace] =
     useState(false);
 
-  const [assignedError, setAssignedError] =
-    useState("");
-
-  const [selectedSubjectId, setSelectedSubjectId] =
-    useState("");
-
-  const [assigning, setAssigning] =
-    useState(false);
-
-  const [assignError, setAssignError] =
-    useState("");
-
-  const [assignSuccess, setAssignSuccess] =
+  const [workspaceError, setWorkspaceError] =
     useState("");
 
   async function loadClasses() {
@@ -90,29 +104,33 @@ export default function ClassesPage() {
     loadSubjects();
   }, []);
 
-  async function loadAssignedSubjects(
+  async function loadClassWorkspace(
     classId: string,
     isCancelled?: () => boolean,
   ) {
-    setLoadingAssigned(true);
-    setAssignedError("");
+    setLoadingWorkspace(true);
+    setWorkspaceError("");
 
     try {
-      const data = await getClassSubjects(classId);
+      const [subjectsData, detailsData] = await Promise.all([
+        getClassSubjects(classId),
+        getClassDetails(classId),
+      ]);
 
       if (!isCancelled?.()) {
-        setAssignedSubjects(data);
+        setAssignedSubjects(subjectsData);
+        setClassDetails(detailsData);
       }
     } catch (err: any) {
       if (!isCancelled?.()) {
-        setAssignedError(
+        setWorkspaceError(
           err.response?.data?.message ||
-            "Failed to load subjects for this class.",
+            "Failed to load this class's details.",
         );
       }
     } finally {
       if (!isCancelled?.()) {
-        setLoadingAssigned(false);
+        setLoadingWorkspace(false);
       }
     }
   }
@@ -124,7 +142,7 @@ export default function ClassesPage() {
 
     let cancelled = false;
 
-    loadAssignedSubjects(
+    loadClassWorkspace(
       selectedClassId,
       () => cancelled,
     );
@@ -133,6 +151,25 @@ export default function ClassesPage() {
       cancelled = true;
     };
   }, [selectedClassId]);
+
+  function toggleSubjectSelection(subjectId: string) {
+    setSelectedSubjectIds((prev) =>
+      prev.includes(subjectId)
+        ? prev.filter((id) => id !== subjectId)
+        : [...prev, subjectId],
+    );
+  }
+
+  function toggleClassSelection(classId: string) {
+    if (selectedClassId === classId) {
+      setSelectedClassId(null);
+      setAssignedSubjects([]);
+      setClassDetails(null);
+      setWorkspaceError("");
+    } else {
+      setSelectedClassId(classId);
+    }
+  }
 
   async function handleCreateClass(
     e: React.FormEvent,
@@ -146,68 +183,78 @@ export default function ClassesPage() {
 
     setCreating(true);
     setError("");
+    setCreateSummary("");
 
     try {
-      await api.post("/classes", {
+      const newClass = await createClass({
         level: level.trim(),
       });
 
+      let subjectsSummary = "";
+
+      if (selectedSubjectIds.length > 0) {
+        const results = await Promise.allSettled(
+          selectedSubjectIds.map((subjectId) =>
+            assignSubjectToClass({
+              classId: newClass.id,
+              subjectId,
+            }),
+          ),
+        );
+
+        let assigned = 0;
+        let alreadyExisted = 0;
+        let failed = 0;
+
+        results.forEach((result) => {
+          if (result.status === "fulfilled") {
+            assigned++;
+            return;
+          }
+
+          const status = result.reason?.response?.status;
+
+          if (status === 409) {
+            alreadyExisted++;
+          } else {
+            failed++;
+          }
+        });
+
+        const parts = [
+          `${assigned} of ${selectedSubjectIds.length} subject${
+            selectedSubjectIds.length === 1 ? "" : "s"
+          } assigned`,
+        ];
+
+        if (alreadyExisted > 0) {
+          parts.push(`${alreadyExisted} already existed`);
+        }
+
+        if (failed > 0) {
+          parts.push(`${failed} failed`);
+        }
+
+        subjectsSummary = parts.join(", ");
+      }
+
+      setCreateSummary(
+        `Class "${newClass.level}" created successfully.` +
+          (subjectsSummary ? ` ${subjectsSummary}.` : ""),
+      );
+
       setLevel("");
+      setSelectedSubjectIds([]);
       setShowForm(false);
 
       await loadClasses();
-    } catch (error) {
-      console.error(
-        "Failed to create class:",
-        error,
-      );
-
+    } catch (err: any) {
       setError(
-        "Failed to create class. Please try again.",
+        err.response?.data?.message ||
+          "Failed to create class. Please try again.",
       );
     } finally {
       setCreating(false);
-    }
-  }
-
-  async function handleAssignSubject(
-    e: React.FormEvent,
-  ) {
-    e.preventDefault();
-
-    if (!selectedClassId) {
-      return;
-    }
-
-    if (!selectedSubjectId) {
-      setAssignError("Please select a subject.");
-      return;
-    }
-
-    setAssigning(true);
-    setAssignError("");
-    setAssignSuccess("");
-
-    try {
-      await assignSubjectToClass({
-        classId: selectedClassId,
-        subjectId: selectedSubjectId,
-      });
-
-      setAssignSuccess(
-        "Subject assigned successfully.",
-      );
-
-      setSelectedSubjectId("");
-
-      await loadAssignedSubjects(selectedClassId);
-    } catch (err: any) {
-      setAssignError(
-        err.response?.data?.message ||
-          "Failed to assign subject. Please try again.",
-      );
-    } finally {
-      setAssigning(false);
     }
   }
 
@@ -215,16 +262,6 @@ export default function ClassesPage() {
     classes.find(
       (schoolClass) => schoolClass.id === selectedClassId,
     ) ?? null;
-
-  const assignedSubjectIds = new Set(
-    assignedSubjects.map(
-      (assignment) => assignment.subjectId,
-    ),
-  );
-
-  const unassignedSubjects = subjects.filter(
-    (subject) => !assignedSubjectIds.has(subject.id),
-  );
 
   return (
     <main className="p-8">
@@ -235,7 +272,7 @@ export default function ClassesPage() {
           </h1>
 
           <p className="mt-1 text-gray-500">
-            Manage classes in your school.
+            Set up classes and the subjects they offer.
           </p>
         </div>
 
@@ -243,17 +280,24 @@ export default function ClassesPage() {
           onClick={() => {
             setShowForm(true);
             setError("");
+            setCreateSummary("");
           }}
           className="rounded-md bg-black px-4 py-2 text-white"
         >
-          Add Class
+          + Create Class
         </button>
       </div>
+
+      {createSummary && (
+        <p className="mt-6 text-sm text-green-600">
+          {createSummary}
+        </p>
+      )}
 
       {showForm && (
         <div className="mt-6 rounded-lg border bg-white p-6">
           <h2 className="text-xl font-semibold">
-            Add Class
+            Create Class
           </h2>
 
           <form
@@ -274,6 +318,41 @@ export default function ClassesPage() {
                 placeholder="e.g. JHS 1A"
                 className="w-full rounded-md border p-2"
               />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                Subjects Offered
+              </label>
+
+              {subjects.length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  No subjects are available for this
+                  school yet.
+                </p>
+              ) : (
+                <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
+                  {subjects.map((subject) => (
+                    <label
+                      key={subject.id}
+                      className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-gray-50"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedSubjectIds.includes(
+                          subject.id,
+                        )}
+                        onChange={() =>
+                          toggleSubjectSelection(
+                            subject.id,
+                          )
+                        }
+                      />
+                      {subject.name}
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
 
             {error && (
@@ -298,6 +377,7 @@ export default function ClassesPage() {
                 onClick={() => {
                   setShowForm(false);
                   setLevel("");
+                  setSelectedSubjectIds([]);
                   setError("");
                 }}
                 className="rounded-md border px-4 py-2"
@@ -325,10 +405,6 @@ export default function ClassesPage() {
                 <th className="px-6 py-3 text-left">
                   Class
                 </th>
-
-                <th className="px-6 py-3 text-left">
-                  Action
-                </th>
               </tr>
             </thead>
 
@@ -341,34 +417,15 @@ export default function ClassesPage() {
                 return (
                   <tr
                     key={schoolClass.id}
-                    className={`border-b last:border-b-0 ${
-                      isSelected ? "bg-gray-50" : ""
+                    onClick={() =>
+                      toggleClassSelection(schoolClass.id)
+                    }
+                    className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${
+                      isSelected ? "bg-gray-50 font-medium" : ""
                     }`}
                   >
                     <td className="px-6 py-4">
                       {schoolClass.level}
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <button
-                        onClick={() => {
-                          setSelectedClassId(
-                            schoolClass.id,
-                          );
-                          setSelectedSubjectId("");
-                          setAssignError("");
-                          setAssignSuccess("");
-                        }}
-                        className={`rounded-md border px-3 py-1 text-sm ${
-                          isSelected
-                            ? "border-black font-medium"
-                            : ""
-                        }`}
-                      >
-                        {isSelected
-                          ? "Managing Subjects"
-                          : "Manage Subjects"}
-                      </button>
                     </td>
                   </tr>
                 );
@@ -379,118 +436,91 @@ export default function ClassesPage() {
         )}
       </div>
 
-      {/* Class-subject management panel */}
+      {/* Class detail workspace */}
       {selectedClass && (
         <div className="mt-8 rounded-lg border bg-white p-6">
-          <div className="flex items-center justify-between">
+          <div>
             <h2 className="text-xl font-semibold">
-              Subjects for {selectedClass.level}
+              {selectedClass.level}
             </h2>
 
-            <button
-              onClick={() => {
-                setSelectedClassId(null);
-                setAssignedSubjects([]);
-                setAssignError("");
-                setAssignSuccess("");
-              }}
-              className="rounded-md border px-3 py-1 text-sm"
-            >
-              Close
-            </button>
+            {classDetails && (
+              <p className="mt-1 text-sm text-gray-500">
+                {classDetails.students.length} student
+                {classDetails.students.length === 1
+                  ? ""
+                  : "s"}
+              </p>
+            )}
           </div>
 
-          {loadingAssigned ? (
+          {loadingWorkspace ? (
             <p className="mt-4 text-sm text-gray-500">
-              Loading assigned subjects...
+              Loading class details...
             </p>
-          ) : assignedError ? (
+          ) : workspaceError ? (
             <p className="mt-4 text-sm text-red-500">
-              {assignedError}
-            </p>
-          ) : assignedSubjects.length === 0 ? (
-            <p className="mt-4 text-sm text-gray-500">
-              No subjects have been assigned to this
-              class yet.
+              {workspaceError}
             </p>
           ) : (
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {assignedSubjects.map((assignment) => (
-                <li
-                  key={assignment.id}
-                  className="rounded-full bg-gray-100 px-3 py-1 text-sm"
-                >
-                  {assignment.subject.name}
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="mt-6">
+                <h3 className="text-sm font-semibold">
+                  Subjects
+                </h3>
+
+                {assignedSubjects.length === 0 ? (
+                  <p className="mt-2 text-sm text-gray-500">
+                    No subjects have been assigned to
+                    this class yet.
+                  </p>
+                ) : (
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {assignedSubjects.map((assignment) => (
+                      <li
+                        key={assignment.id}
+                        className="rounded-full bg-gray-100 px-3 py-1 text-sm"
+                      >
+                        {assignment.subject.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="mt-6 border-t pt-6">
+                <h3 className="text-sm font-semibold">
+                  Students
+                </h3>
+
+                {!classDetails ||
+                classDetails.students.length === 0 ? (
+                  <p className="mt-2 text-sm text-gray-500">
+                    No students are enrolled in this
+                    class yet.
+                  </p>
+                ) : (
+                  <ul className="mt-2 divide-y">
+                    {classDetails.students.map((student) => (
+                      <li
+                        key={student.id}
+                        className="flex items-center justify-between py-2 text-sm"
+                      >
+                        <span>
+                          {student.firstName}{" "}
+                          {student.lastName}
+                        </span>
+
+                        <span className="text-gray-500">
+                          {student.studentId}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </>
           )}
-
-          <div className="mt-6 border-t pt-6">
-            <h3 className="text-sm font-medium">
-              Assign a subject to this class
-            </h3>
-
-            {subjects.length === 0 ? (
-              <p className="mt-2 text-sm text-gray-500">
-                No subjects have been created yet. Add
-                subjects on the Subjects page first.
-              </p>
-            ) : unassignedSubjects.length === 0 ? (
-              <p className="mt-2 text-sm text-gray-500">
-                All subjects have already been assigned
-                to this class.
-              </p>
-            ) : (
-              <form
-                onSubmit={handleAssignSubject}
-                className="mt-3 flex flex-wrap items-start gap-3"
-              >
-                <select
-                  value={selectedSubjectId}
-                  onChange={(e) =>
-                    setSelectedSubjectId(e.target.value)
-                  }
-                  className="rounded-md border p-2"
-                >
-                  <option value="">
-                    Select a subject
-                  </option>
-
-                  {unassignedSubjects.map((subject) => (
-                    <option
-                      key={subject.id}
-                      value={subject.id}
-                    >
-                      {subject.name}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="submit"
-                  disabled={assigning}
-                  className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
-                >
-                  {assigning
-                    ? "Assigning..."
-                    : "Assign Subject"}
-                </button>
-              </form>
-            )}
-
-            {assignError && (
-              <p className="mt-2 text-sm text-red-500">
-                {assignError}
-              </p>
-            )}
-
-            {assignSuccess && (
-              <p className="mt-2 text-sm text-green-600">
-                {assignSuccess}
-              </p>
-            )}
-          </div>
         </div>
       )}
     </main>

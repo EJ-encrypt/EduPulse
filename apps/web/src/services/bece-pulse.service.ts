@@ -1,0 +1,137 @@
+import api from "@/lib/axios";
+
+export type BeceSubjectCategory = "CORE" | "ELIGIBLE";
+
+export interface BeceSubjectConfigEntry {
+  subjectId: string;
+  subjectName: string;
+  category: BeceSubjectCategory | null;
+}
+
+export async function getBeceSubjectConfig(
+  classId: string,
+) {
+  const response = await api.get(
+    `/bece-pulse/classes/${classId}/config`,
+  );
+
+  return response.data;
+}
+
+export interface SetBeceSubjectConfigEntry {
+  subjectId: string;
+  category: BeceSubjectCategory;
+}
+
+export async function setBeceSubjectConfig(
+  classId: string,
+  subjects: SetBeceSubjectConfigEntry[],
+) {
+  const response = await api.put(
+    `/bece-pulse/classes/${classId}/config`,
+    { subjects },
+  );
+
+  return response.data;
+}
+
+// Mock management ------------------------------------------------------
+
+export interface Mock {
+  id: string;
+  schoolId: string;
+  mockNumber: number;
+  name: string;
+  date: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MockListItem {
+  id: string;
+  mockNumber: number;
+  name: string;
+  date: string | null;
+  isActive: boolean;
+  participatingClassCount: number;
+}
+
+export interface MockRequiredSubject {
+  subjectId: string;
+  subjectName: string;
+  category: BeceSubjectCategory;
+}
+
+export interface MockDetailClass {
+  classId: string;
+  className: string;
+  finalized: boolean;
+  requiredSubjects: MockRequiredSubject[];
+}
+
+export interface MockDetail {
+  id: string;
+  mockNumber: number;
+  name: string;
+  date: string | null;
+  isActive: boolean;
+  classes: MockDetailClass[];
+}
+
+export async function getMocks(): Promise<MockListItem[]> {
+  const response = await api.get("/bece-pulse/mocks");
+
+  return response.data;
+}
+
+export interface CreateMockPayload {
+  mockNumber: number;
+  name: string;
+  date?: string;
+}
+
+export async function createMock(
+  data: CreateMockPayload,
+): Promise<Mock> {
+  const response = await api.post(
+    "/bece-pulse/mocks",
+    data,
+  );
+
+  return response.data;
+}
+
+export async function getMockDetail(
+  mockId: string,
+): Promise<MockDetail> {
+  const response = await api.get(
+    `/bece-pulse/mocks/${mockId}`,
+  );
+
+  return response.data;
+}
+
+export async function setMockClasses(
+  mockId: string,
+  classIds: string[],
+): Promise<MockDetail> {
+  const response = await api.put(
+    `/bece-pulse/mocks/${mockId}/classes`,
+    { classIds },
+  );
+
+  return response.data;
+}
+
+export async function updateMockStatus(
+  mockId: string,
+  isActive: boolean,
+): Promise<Mock> {
+  const response = await api.patch(
+    `/bece-pulse/mocks/${mockId}/status`,
+    { isActive },
+  );
+
+  return response.data;
+}

@@ -1,0 +1,489 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+
+import {
+  startQuiz,
+  submitQuizAttempt,
+} from "@/services/students.service";
+
+interface QuizQuestion {
+  id: string;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+}
+
+interface QuizData {
+  id: string;
+  title: string;
+  description: string | null;
+  type: "PRACTICE" | "TEST";
+  durationMinutes: number | null;
+  totalMarks: number;
+  className: string;
+  subjectName: string;
+  questions: QuizQuestion[];
+}
+
+interface StartQuizResponse {
+  attemptId: string;
+  startedAt: string;
+  expiresAt: string | null;
+  quiz: QuizData;
+}
+
+const ANSWER_OPTIONS: {
+  value: 1 | 2 | 3 | 4;
+  letter: "A" | "B" | "C" | "D";
+  optionKey: "optionA" | "optionB" | "optionC" | "optionD";
+}[] = [
+  { value: 1, letter: "A", optionKey: "optionA" },
+  { value: 2, letter: "B", optionKey: "optionB" },
+  { value: 3, letter: "C", optionKey: "optionC" },
+  { value: 4, letter: "D", optionKey: "optionD" },
+];
+
+function formatRemaining(ms: number) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+type Phase =
+  | "starting"
+  | "start-error"
+  | "active"
+  | "submitting"
+  | "submit-error";
+
+export default function TakeQuizPage() {
+  const params = useParams();
+  const router = useRouter();
+
+  const quizId = params?.quizId as string;
+
+  const hasStartedRef = useRef(false);
+  const hasAutoSubmittedRef = useRef(false);
+
+  const [phase, setPhase] = useState<Phase>("starting");
+  const [startError, setStartError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+
+  const [attempt, setAttempt] =
+    useState<StartQuizResponse | null>(null);
+
+  const [answers, setAnswers] =
+    useState<Record<string, 1 | 2 | 3 | 4>>({});
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Start the attempt exactly once per page visit.
+  useEffect(() => {
+    if (hasStartedRef.current) {
+      return;
+    }
+
+    hasStartedRef.current = true;
+
+    async function start() {
+      try {
+        const data = await startQuiz(quizId);
+        setAttempt(data);
+        setPhase("active");
+      } catch (err: any) {
+        setStartError(
+          err.response?.data?.message ||
+            "This quiz couldn't be started.",
+        );
+        setPhase("start-error");
+      }
+    }
+
+    start();
+  }, [quizId]);
+
+  const expiresAtMs =
+    attempt?.expiresAt
+      ? new Date(attempt.expiresAt).getTime()
+      : null;
+
+  const remainingMs =
+    expiresAtMs !== null ? expiresAtMs - nowMs : null;
+
+  const timeIsUp =
+    remainingMs !== null && remainingMs <= 0;
+
+  // Tick once per second while the attempt is active and timed, purely
+  // to drive the displayed countdown. The authoritative deadline is
+  // always expiresAt from the server, never a client-side count started
+  // from durationMinutes.
+  useEffect(() => {
+    if (phase !== "active" || expiresAtMs === null) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [phase, expiresAtMs]);
+
+  async function performSubmit(auto: boolean) {
+    if (!attempt) {
+      return;
+    }
+
+    setShowConfirm(false);
+    setPhase("submitting");
+    setSubmitError("");
+
+    const answerList = Object.entries(answers).map(
+      ([questionId, selectedAnswer]) => ({
+        questionId,
+        selectedAnswer,
+      }),
+    );
+
+    try {
+      await submitQuizAttempt(attempt.attemptId, {
+        answers: answerList,
+        autoSubmit: auto,
+      });
+
+      router.push(`/student/results/${attempt.attemptId}`);
+    } catch (err: any) {
+      setSubmitError(
+        err.response?.data?.message ||
+          "Failed to submit your quiz.",
+      );
+      setPhase("submit-error");
+    }
+  }
+
+  // Auto-submit exactly once, the moment the server deadline passes.
+  useEffect(() => {
+    if (phase !== "active") {
+      return;
+    }
+
+    if (!timeIsUp) {
+      return;
+    }
+
+    if (hasAutoSubmittedRef.current) {
+      return;
+    }
+
+    hasAutoSubmittedRef.current = true;
+    performSubmit(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, timeIsUp]);
+
+  if (phase === "starting") {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <p className="text-gray-500">
+          Starting quiz...
+        </p>
+      </main>
+    );
+  }
+
+  if (phase === "start-error") {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-lg border bg-white p-6 text-center">
+          <h1 className="text-lg font-semibold">
+            This quiz couldn&apos;t be started
+          </h1>
+
+          <p className="mt-2 text-sm text-gray-600">
+            {startError}
+          </p>
+
+          <Link
+            href="/student/quizzes"
+            className="mt-5 inline-block rounded-md bg-black px-4 py-2 text-sm text-white"
+          >
+            Back to Quizzes
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (phase === "submit-error") {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-lg border bg-white p-6 text-center">
+          <h1 className="text-lg font-semibold">
+            We couldn&apos;t submit your quiz
+          </h1>
+
+          <p className="mt-2 text-sm text-gray-600">
+            {submitError}
+          </p>
+
+          <Link
+            href="/student/quizzes"
+            className="mt-5 inline-block rounded-md bg-black px-4 py-2 text-sm text-white"
+          >
+            Back to Quizzes
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (!attempt) {
+    return null;
+  }
+
+  const { quiz } = attempt;
+  const questions = quiz.questions;
+  const totalQuestions = questions.length;
+  const currentQuestion = questions[currentIndex];
+
+  const isReadOnly =
+    phase !== "active" || timeIsUp;
+
+  const isLastQuestion =
+    currentIndex === totalQuestions - 1;
+
+  function selectAnswer(value: 1 | 2 | 3 | 4) {
+    if (isReadOnly || !currentQuestion) {
+      return;
+    }
+
+    setAnswers((prev) => ({
+      ...prev,
+      [currentQuestion.id]: value,
+    }));
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-50 p-6">
+      <div className="mx-auto max-w-3xl">
+
+        {/* Header */}
+        <div className="rounded-lg border bg-white p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold">
+                {quiz.title}
+              </h1>
+
+              <p className="mt-1 text-sm text-gray-500">
+                {quiz.className} • {quiz.subjectName}
+              </p>
+
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                <span className="rounded-full bg-gray-100 px-2 py-0.5">
+                  {quiz.type === "TEST" ? "Test" : "Practice"}
+                </span>
+
+                <span>
+                  {quiz.totalMarks} marks
+                </span>
+
+                <span>
+                  {totalQuestions} question
+                  {totalQuestions === 1 ? "" : "s"}
+                </span>
+              </div>
+            </div>
+
+            <div className="shrink-0 text-right">
+              <p className="text-sm text-gray-500">
+                Time Remaining
+              </p>
+
+              <p
+                className={`mt-1 font-mono text-3xl font-bold ${
+                  remainingMs !== null && remainingMs < 60000
+                    ? "text-red-600"
+                    : ""
+                }`}
+              >
+                {remainingMs !== null
+                  ? formatRemaining(remainingMs)
+                  : "No limit"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {phase === "submitting" && (
+          <p className="mt-4 text-center text-sm text-gray-500">
+            {timeIsUp
+              ? "Time's up — submitting your quiz..."
+              : "Submitting your quiz..."}
+          </p>
+        )}
+
+        {/* Question navigator */}
+        <div className="mt-6 flex flex-wrap gap-2">
+          {questions.map((question, index) => {
+            const isAnswered =
+              answers[question.id] !== undefined;
+
+            const isCurrent = index === currentIndex;
+
+            return (
+              <button
+                key={question.id}
+                onClick={() => setCurrentIndex(index)}
+                className={`h-8 w-8 rounded-md text-sm font-medium ${
+                  isCurrent
+                    ? "bg-black text-white"
+                    : isAnswered
+                      ? "bg-green-100 text-green-700"
+                      : "border bg-white text-gray-600"
+                }`}
+              >
+                {index + 1}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Question */}
+        {currentQuestion && (
+          <div className="mt-6 rounded-lg border bg-white p-6">
+            <p className="text-sm text-gray-500">
+              Question {currentIndex + 1} of {totalQuestions}
+            </p>
+
+            <p className="mt-2 text-lg font-medium">
+              {currentQuestion.question}
+            </p>
+
+            <div className="mt-5 space-y-3">
+              {ANSWER_OPTIONS.map((option) => {
+                const isSelected =
+                  answers[currentQuestion.id] === option.value;
+
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm ${
+                      isSelected
+                        ? "border-black bg-gray-50"
+                        : "hover:bg-gray-50"
+                    } ${isReadOnly ? "cursor-not-allowed opacity-70" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`question-${currentQuestion.id}`}
+                      checked={isSelected}
+                      disabled={isReadOnly}
+                      onChange={() => selectAnswer(option.value)}
+                    />
+
+                    <span className="font-medium">
+                      {option.letter}
+                    </span>
+
+                    <span>
+                      {currentQuestion[option.optionKey]}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Navigation */}
+        <div className="mt-6 flex items-center justify-between">
+          <button
+            onClick={() =>
+              setCurrentIndex((prev) => Math.max(0, prev - 1))
+            }
+            disabled={currentIndex === 0 || isReadOnly}
+            className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+          >
+            Previous
+          </button>
+
+          {isLastQuestion ? (
+            <button
+              onClick={() => setShowConfirm(true)}
+              disabled={isReadOnly}
+              className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+            >
+              Submit Quiz
+            </button>
+          ) : (
+            <button
+              onClick={() =>
+                setCurrentIndex((prev) =>
+                  Math.min(totalQuestions - 1, prev + 1),
+                )
+              }
+              disabled={isReadOnly}
+              className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+            >
+              Next
+            </button>
+          )}
+        </div>
+
+      </div>
+
+      {/* Submit confirmation */}
+      {showConfirm && (
+        <div
+          className="fixed inset-0 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setShowConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold">
+              Submit this quiz?
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-600">
+              You won&apos;t be able to change your answers
+              afterward.
+            </p>
+
+            <p className="mt-2 text-sm text-gray-500">
+              {Object.keys(answers).length} of {totalQuestions}{" "}
+              question{totalQuestions === 1 ? "" : "s"} answered.
+            </p>
+
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={() => performSubmit(false)}
+                className="rounded-md bg-black px-4 py-2 text-sm text-white"
+              >
+                Submit Quiz
+              </button>
+
+              <button
+                onClick={() => setShowConfirm(false)}
+                className="rounded-md border px-4 py-2 text-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

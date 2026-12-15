@@ -1,0 +1,332 @@
+"use client";
+
+import { Fragment, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+
+import {
+  getTeacherMockClassResults,
+  type MockClassResults,
+  type MockClassResultStudent,
+} from "@/services/bece-pulse-teacher.service";
+
+function StatusBadge({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: "green" | "gray";
+}) {
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+        tone === "green"
+          ? "bg-green-100 text-green-700"
+          : "bg-gray-100 text-gray-600"
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function formatDate(date: string | null) {
+  if (!date) {
+    return null;
+  }
+
+  return new Date(date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function StudentResultDetail({ student }: { student: MockClassResultStudent }) {
+  return (
+    <div>
+
+      <p className="text-sm font-semibold">
+        Mock Aggregate: {student.aggregate}
+      </p>
+
+      <div className="mt-3">
+        <h4 className="text-xs font-semibold uppercase text-gray-500">
+          Core
+        </h4>
+
+        <ul className="mt-1 divide-y rounded-md border bg-white">
+          {student.core.map((subject) => (
+            <li
+              key={subject.subjectId}
+              className="flex items-center justify-between px-3 py-2 text-sm"
+            >
+              <span>{subject.subjectName}</span>
+              <span>Grade {subject.grade}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-3">
+        <h4 className="text-xs font-semibold uppercase text-gray-500">
+          Eligible
+        </h4>
+
+        <ul className="mt-1 divide-y rounded-md border bg-white">
+          {student.eligible.map((subject) => (
+            <li
+              key={subject.subjectId}
+              className="flex items-center justify-between px-3 py-2 text-sm"
+            >
+              <span>{subject.subjectName}</span>
+
+              <span className="flex items-center gap-2">
+                Grade {subject.grade}
+
+                {subject.selected && (
+                  <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                    Selected
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+    </div>
+  );
+}
+
+export default function TeacherMockClassResultsPage() {
+  const params = useParams();
+  const classId = params?.classId as string;
+  const mockId = params?.mockId as string;
+
+  const [results, setResults] = useState<MockClassResults | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
+
+  useEffect(() => {
+
+    if (!classId || !mockId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function load() {
+
+      setLoading(true);
+      setLoadError("");
+      setPending(false);
+
+      try {
+
+        const data = await getTeacherMockClassResults(mockId, classId);
+
+        if (!cancelled) {
+          setResults(data);
+        }
+
+      } catch (err: any) {
+
+        if (cancelled) {
+          return;
+        }
+
+        if (err.response?.status === 409) {
+          setPending(true);
+        } else {
+          setLoadError(
+            err.response?.data?.message || "Failed to load Mock results.",
+          );
+        }
+
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+
+  }, [classId, mockId]);
+
+  function toggleStudent(studentId: string) {
+    setExpandedStudentId((prev) => (prev === studentId ? null : studentId));
+  }
+
+  if (loading) {
+    return (
+      <p className="text-gray-500">
+        Loading results...
+      </p>
+    );
+  }
+
+  if (pending) {
+    return (
+      <div>
+        <Link
+          href={`/teacher/bece-pulse/classes/${classId}`}
+          className="text-sm text-gray-500 hover:underline"
+        >
+          ← Back to Mock
+        </Link>
+
+        <p className="mt-4 rounded-md border bg-white p-4 text-sm text-gray-700">
+          Mock results are not available yet. Teachers must complete all
+          required scores before class results are released.
+        </p>
+      </div>
+    );
+  }
+
+  if (loadError || !results) {
+    return (
+      <p className="text-red-500">
+        {loadError || "This Mock's results could not be found."}
+      </p>
+    );
+  }
+
+  const formattedDate = formatDate(results.mockDate);
+
+  return (
+    <div>
+
+      <Link
+        href={`/teacher/bece-pulse/classes/${classId}`}
+        className="text-sm text-gray-500 hover:underline"
+      >
+        ← Back to Mock
+      </Link>
+
+      <div className="mt-2">
+        <h1 className="text-3xl font-bold">
+          BECE Pulse
+        </h1>
+
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h2 className="text-lg font-semibold">
+            Mock {results.mockNumber} · {results.mockName}
+          </h2>
+
+          <StatusBadge
+            label={results.isActive ? "Active" : "Inactive"}
+            tone={results.isActive ? "green" : "gray"}
+          />
+
+          <StatusBadge label="Complete" tone="green" />
+        </div>
+
+        {formattedDate && (
+          <p className="mt-1 text-sm text-gray-500">
+            {formattedDate}
+          </p>
+        )}
+
+        <p className="mt-1 text-sm text-gray-500">
+          Class: {results.className}
+        </p>
+
+        <p className="text-sm text-gray-500">
+          {results.students.length} student{results.students.length === 1 ? "" : "s"}
+        </p>
+      </div>
+
+      <div className="mt-6 overflow-hidden rounded-lg border bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="border-b bg-gray-50">
+              <tr>
+                <th className="px-4 py-2 text-left text-sm font-medium">
+                  Rank
+                </th>
+
+                <th className="px-4 py-2 text-left text-sm font-medium">
+                  Student
+                </th>
+
+                <th className="px-4 py-2 text-left text-sm font-medium">
+                  Student ID
+                </th>
+
+                <th className="px-4 py-2 text-left text-sm font-medium">
+                  Mock Aggregate
+                </th>
+
+                <th className="px-4 py-2 text-left text-sm font-medium">
+                  Action
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {results.students.map((student, index) => {
+
+                const isExpanded = expandedStudentId === student.studentId;
+
+                return (
+                  <Fragment key={student.studentId}>
+
+                    <tr className="border-b last:border-b-0">
+                      <td className="px-4 py-3 text-sm">
+                        {index + 1}
+                      </td>
+
+                      <td className="px-4 py-3 text-sm">
+                        {student.name}
+                      </td>
+
+                      <td className="px-4 py-3 text-sm text-gray-500">
+                        {student.studentCode ?? "—"}
+                      </td>
+
+                      <td className="px-4 py-3 text-sm font-semibold">
+                        {student.aggregate}
+                      </td>
+
+                      <td className="px-4 py-3 text-sm">
+                        <button
+                          type="button"
+                          onClick={() => toggleStudent(student.studentId)}
+                          aria-expanded={isExpanded}
+                          aria-label={`${isExpanded ? "Hide" : "View"} result detail for ${student.name}`}
+                          className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                        >
+                          {isExpanded ? "Hide detail" : "View detail"}
+                        </button>
+                      </td>
+                    </tr>
+
+                    {isExpanded && (
+                      <tr className="border-b bg-gray-50 last:border-b-0">
+                        <td colSpan={5} className="px-4 py-4">
+                          <StudentResultDetail student={student} />
+                        </td>
+                      </tr>
+                    )}
+
+                  </Fragment>
+                );
+
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  );
+}
