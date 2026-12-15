@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { validateEnv } from './config/env.validation';
+import { rateLimitOptions } from './security/rate-limit';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { SchoolsModule } from './schools/schools.module';
@@ -19,7 +22,16 @@ import { BecePulseModule } from './bece-pulse/bece-pulse.module';
 
 @Module({
   imports: [
-  ConfigModule.forRoot({ isGlobal: true, envFilePath: '../../.env' }),
+  ConfigModule.forRoot({
+    isGlobal: true,
+    // Paths are relative to the working directory (apps/api when started
+    // with `npm run start:dev -w api`). apps/api/.env holds the API's own
+    // secrets and wins over the shared root .env. Real environment variables
+    // (as set on a hosting platform) win over both.
+    envFilePath: ['.env', '../../.env'],
+    validate: validateEnv,
+  }),
+  ThrottlerModule.forRoot(rateLimitOptions),
   PrismaModule,
   QuizModule,
   AuthModule,

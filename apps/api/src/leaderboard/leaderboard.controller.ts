@@ -2,8 +2,10 @@ import {
   Controller,
   Get,
   Param,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 
 import { LeaderboardService } from './leaderboard.service';
 
@@ -29,10 +31,12 @@ export class LeaderboardController {
     Role.STUDENT,
   )
   getClassLeaderboard(
+    @Req() req: { user: AuthenticatedUser },
     @Param('classId') classId: string,
   ) {
 
     return this.leaderboardService.getClassLeaderboard(
+      req.user,
       classId,
     );
 

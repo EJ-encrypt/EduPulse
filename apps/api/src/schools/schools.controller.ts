@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 
 import { Role } from '@prisma/client';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { SchoolsService } from './schools.service';
 import { RegisterSchoolDto } from './dto/register-school.dto';
@@ -17,6 +18,11 @@ import { RegisterSchoolDto } from './dto/register-school.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import {
+  MINUTE_MS,
+  THROTTLE_PER_ACCOUNT,
+  THROTTLE_PER_IP,
+} from '../security/rate-limit';
 
 @Controller('schools')
 export class SchoolsController {
@@ -26,6 +32,9 @@ export class SchoolsController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ [THROTTLE_PER_ACCOUNT]: true })
+  @Throttle({ [THROTTLE_PER_IP]: { limit: 5, ttl: 60 * MINUTE_MS } })
   registerSchool(
     @Body() dto: RegisterSchoolDto,
   ) {

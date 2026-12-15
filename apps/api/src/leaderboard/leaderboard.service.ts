@@ -1,5 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 
 @Injectable()
 export class LeaderboardService {
@@ -9,9 +15,68 @@ export class LeaderboardService {
   ) {}
 
 
-  async getClassLeaderboard(
+  /**
+   * A student may only see their own class's leaderboard, and a teacher only
+   * the leaderboard of a class they are assigned to teach. Both must belong to
+   * the same school as the class.
+   */
+  private async assertCanViewClass(
+    user: AuthenticatedUser,
     classId: string,
   ) {
+    const deny = () =>
+      new ForbiddenException(
+        'You do not have access to this class',
+      );
+
+    const cls = await this.prisma.class.findUnique({
+      where: { id: classId },
+      select: { schoolId: true },
+    });
+
+    // Same error for "missing" and "other school" so class IDs from other
+    // schools cannot be discovered.
+    if (!cls || !user.schoolId || cls.schoolId !== user.schoolId) {
+      throw deny();
+    }
+
+    if (user.role === Role.STUDENT) {
+      const student = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { classId: true },
+      });
+
+      if (student?.classId !== classId) {
+        throw deny();
+      }
+
+      return;
+    }
+
+    if (user.role === Role.TEACHER) {
+      const assignment =
+        await this.prisma.teachingAssignment.findFirst({
+          where: { teacherId: user.id, classId },
+          select: { id: true },
+        });
+
+      if (!assignment) {
+        throw deny();
+      }
+
+      return;
+    }
+
+    throw deny();
+  }
+
+
+  async getClassLeaderboard(
+    user: AuthenticatedUser,
+    classId: string,
+  ) {
+
+    await this.assertCanViewClass(user, classId);
 
     const students =
       await this.prisma.user.findMany({

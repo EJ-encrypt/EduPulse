@@ -31,15 +31,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey:
-        configService.get<string>('JWT_SECRET') ??
-        'edupulse_development_secret_change_later',
+      // No fallback: env validation guarantees JWT_SECRET is set, and a
+      // hardcoded default would let anyone who reads the code forge tokens.
+      secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
     });
   }
 
   async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
-    console.log("JWT VALIDATE PAYLOAD:", payload);
-    
     const user = await this.prisma.user.findUnique({
       where: {
         id: payload.sub,

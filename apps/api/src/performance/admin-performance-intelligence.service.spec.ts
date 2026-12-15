@@ -161,10 +161,10 @@ describe('PerformanceService.getAdminSchoolPerformanceIntelligence — school ag
     expect(result.classes).toHaveLength(2);
     const classA1 = result.classes.find((c: any) => c.classId === CLASS_A1);
     const classA2 = result.classes.find((c: any) => c.classId === CLASS_A2);
-    expect(classA1.totalStudents).toBe(1);
-    expect(classA1.strongCount).toBe(1);
-    expect(classA2.totalStudents).toBe(1);
-    expect(classA2.assessedTopicCount).toBe(0); // student s2 has no evidence at all
+    expect(classA1!.totalStudents).toBe(1);
+    expect(classA1!.strongCount).toBe(1);
+    expect(classA2!.totalStudents).toBe(1);
+    expect(classA2!.assessedTopicCount).toBe(0); // student s2 has no evidence at all
   });
 
   it('does not perform additional database queries when computing the per-class comparison table', async () => {

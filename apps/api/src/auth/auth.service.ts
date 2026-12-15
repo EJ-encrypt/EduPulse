@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -10,7 +6,6 @@ import { createHash, randomBytes } from 'crypto';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
 
 const DURATION_UNIT_MS: Record<string, number> = {
   ms: 1,
@@ -45,55 +40,11 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  async register(dto: RegisterDto) {
-    // Only validate school if one was supplied.
-    if (dto.schoolId) {
-      const school = await this.prisma.school.findUnique({
-        where: { id: dto.schoolId },
-      });
-
-      if (!school) {
-        throw new ConflictException('School does not exist');
-      }
-    }
-
-    const existingUser = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
-
-    if (existingUser) {
-      throw new ConflictException(
-        'An account with this email already exists',
-      );
-    }
-
-    const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS ?? 12);
-
-    const passwordHash = await bcrypt.hash(
-      dto.password,
-      saltRounds,
-    );
-
-    const user = await this.prisma.user.create({
-      data: {
-        schoolId: dto.schoolId ?? null,
-        email: dto.email,
-        passwordHash,
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        role: dto.role,
-        isActive: true,
-        emailVerified: false,
-      },
-    });
-
-    const accessToken = await this.signAccessToken(user);
-
-    return {
-      user: this.sanitizeUser(user),
-      accessToken,
-    };
-  }
+  // There is deliberately no public self-registration method. Accounts are
+  // created only through POST /schools/register (new school + its admin) and
+  // POST /users (a school admin creating teachers/students in their school).
+  // A public endpoint that accepted `role` and `schoolId` let anyone create a
+  // SUPER_ADMIN or an admin inside another school.
 
   async login(dto: LoginDto) {
     let user = await this.prisma.user.findUnique({

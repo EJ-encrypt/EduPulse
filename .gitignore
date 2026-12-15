@@ -22,3 +22,9 @@ Thumbs.db
 # IDE files
 .vscode/
 .idea/
+# Build caches
+.turbo/
+*.tsbuildinfo
+
+# Vercel
+.vercel/

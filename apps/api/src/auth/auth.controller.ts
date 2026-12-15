@@ -11,13 +11,14 @@ import {
 } from '@nestjs/common';
 import type { CookieOptions, Request, Response } from 'express';
 import { Role } from '@prisma/client';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { Roles } from './decorators/roles.decorator';
+import { THROTTLE_PER_ACCOUNT } from '../security/rate-limit';
 
 const REFRESH_TOKEN_COOKIE = 'refreshToken';
 
@@ -25,14 +26,9 @@ const REFRESH_TOKEN_COOKIE = 'refreshToken';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('register')
-  @HttpCode(HttpStatus.CREATED)
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
-  }
-
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottlerGuard)
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -53,6 +49,8 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ [THROTTLE_PER_ACCOUNT]: true })
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -82,6 +80,8 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ [THROTTLE_PER_ACCOUNT]: true })
   async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
