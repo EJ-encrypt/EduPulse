@@ -1,0 +1,149 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type { CookieOptions, Request, Response } from 'express';
+import { Role } from '@prisma/client';
+
+import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RolesGuard } from './guards/roles.guard';
+import { Roles } from './decorators/roles.decorator';
+
+const REFRESH_TOKEN_COOKIE = 'refreshToken';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  register(@Body() dto: RegisterDto) {
+    return this.authService.register(dto);
+  }
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(dto);
+
+    this.setRefreshTokenCookie(
+      res,
+      result.refreshToken,
+      result.refreshTokenMaxAgeMs,
+    );
+
+    return {
+      user: result.user,
+      accessToken: result.accessToken,
+    };
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const presentedToken = req.cookies?.[REFRESH_TOKEN_COOKIE] as
+      | string
+      | undefined;
+
+    try {
+      const result = await this.authService.refresh(presentedToken);
+
+      this.setRefreshTokenCookie(
+        res,
+        result.refreshToken,
+        result.refreshTokenMaxAgeMs,
+      );
+
+      return {
+        user: result.user,
+        accessToken: result.accessToken,
+      };
+    } catch (error) {
+      this.clearRefreshTokenCookie(res);
+      throw error;
+    }
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const presentedToken = req.cookies?.[REFRESH_TOKEN_COOKIE] as
+      | string
+      | undefined;
+
+    await this.authService.logout(presentedToken);
+
+    this.clearRefreshTokenCookie(res);
+
+    return { message: 'Logged out successfully' };
+  }
+
+  /**
+   * Returns the authenticated user's information.
+   * Accessible by any logged-in user.
+   */
+  @Get('profile')
+  @UseGuards(JwtAuthGuard)
+  getProfile(@Req() req: any) {
+    return req.user;
+  }
+
+  /**
+   * Demo protected route.
+   * Only School Administrators can access.
+   */
+  @Get('school-admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SCHOOL_ADMIN)
+  schoolAdmin(@Req() req: any) {
+    return {
+      message: 'Access granted.',
+      user: req.user,
+    };
+  }
+
+  private cookieOptions(): CookieOptions {
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    return {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      path: '/auth',
+    };
+  }
+
+  private setRefreshTokenCookie(
+    res: Response,
+    refreshToken: string,
+    maxAgeMs: number,
+  ) {
+    res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, {
+      ...this.cookieOptions(),
+      maxAge: maxAgeMs,
+    });
+  }
+
+  private clearRefreshTokenCookie(res: Response) {
+    res.clearCookie(REFRESH_TOKEN_COOKIE, this.cookieOptions());
+  }
+}

@@ -1,0 +1,146 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+
+import { Role } from '@prisma/client';
+
+import { StudentsService } from './students.service';
+
+import { CreateStudentDto } from './dto/create-student.dto';
+import { UpdateStatusDto } from './dto/update-status.dto';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+
+
+@Controller('students')
+export class StudentsController {
+
+
+  constructor(
+    private readonly studentsService: StudentsService,
+  ) {}
+
+
+
+@Post()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.SCHOOL_ADMIN)
+createStudent(
+  @Req() req: any,
+  @Body() dto: CreateStudentDto,
+) {
+  return this.studentsService.createStudent(
+    req.user.schoolId,
+    dto,
+  );
+}
+
+
+@Patch(':studentId/status')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.SCHOOL_ADMIN)
+updateStudentStatus(
+  @Req() req: any,
+  @Param('studentId') studentId: string,
+  @Body() dto: UpdateStatusDto,
+) {
+  return this.studentsService.updateStudentStatus(
+    req.user.schoolId,
+    studentId,
+    dto.isActive,
+  );
+}
+
+
+  @Get('subjects')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.STUDENT)
+  getStudentSubjects(
+    @Req() req: any,
+  ) {
+
+    return this.studentsService.getStudentSubjects(
+      req.user.id,
+    );
+
+  }
+
+  @Get('subjects/:subjectId/quizzes')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.STUDENT)
+getSubjectQuizzes(
+  @Req() req: any,
+  @Param('subjectId') subjectId: string,
+) {
+
+  return this.studentsService.getSubjectQuizzes(
+    req.user.id,
+    subjectId,
+  );
+
+  }
+
+  @Get('subjects/:subjectId/topic-performance')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.STUDENT)
+getSubjectTopicPerformance(
+  @Req() req: any,
+  @Param('subjectId') subjectId: string,
+) {
+
+  return this.studentsService.getSubjectTopicPerformance(
+    req.user.id,
+    subjectId,
+  );
+
+  }
+
+  @Get('performance-intelligence')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.STUDENT)
+getPerformanceIntelligence(
+  @Req() req: any,
+) {
+
+  return this.studentsService.getPerformanceIntelligence(
+    req.user.id,
+  );
+
+  }
+
+  @Get('profile')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.STUDENT)
+getStudentProfile(
+  @Req() req: any,
+) {
+
+  return this.studentsService.getStudentProfile(
+    req.user.id,
+  );
+
+  }
+
+  @Get('dashboard')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.STUDENT)
+getStudentDashboard(
+  @Req() req: any,
+) {
+
+  return this.studentsService.getStudentDashboard(
+    req.user.id,
+  );
+
+  }
+
+}

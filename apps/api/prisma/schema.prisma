@@ -1,0 +1,347 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model School {
+  id        String    @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  users     User[]
+  classes   Class[]
+  subjects  Subject[]
+  mocks     Mock[]
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String?   @unique
+  studentId        String?   
+  firstName        String
+  lastName         String
+  role             Role
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  emailVerified    Boolean   @default(false)
+  lastLoginAt      DateTime?
+  passwordHash     String
+  schoolId         String?
+  refreshTokenHash String?
+
+  teachingAssignments TeachingAssignment[]
+
+  classId String?
+  class   Class?  @relation(fields: [classId], references: [id])
+
+  createdQuizzes Quiz[]        @relation("TeacherQuizzes")
+  quizAttempts   QuizAttempt[]
+  school         School?       @relation(fields: [schoolId], references: [id])
+
+  mockResultsAsStudent MockResult[] @relation("MockResultStudent")
+  mockResultsAsTeacher MockResult[] @relation("MockResultTeacher")
+
+  @@unique([schoolId, studentId])
+
+}
+
+model Class {
+  id       String @id @default(uuid())
+  level    String
+  schoolId String
+
+  students            User[]
+  subjects            ClassSubject[]
+  teachingAssignments TeachingAssignment[]
+  quizzes             Quiz[]
+  beceSubjectConfigs  BeceSubjectConfig[]
+  mockClasses         MockClass[]
+  mockResults         MockResult[]
+  school              School               @relation(fields: [schoolId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subject {
+  id       String @id @default(uuid())
+  name     String
+  schoolId String
+
+  classes             ClassSubject[]
+  teachingAssignments TeachingAssignment[]
+  quizzes             Quiz[]
+  topics              Topic[]
+  beceSubjectConfigs  BeceSubjectConfig[]
+  mockClassRequiredSubjects MockClassRequiredSubject[]
+  mockResults         MockResult[]
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Topic {
+  id        String   @id @default(uuid())
+  subjectId String
+  name      String
+  isActive  Boolean  @default(true)
+
+  subject   Subject    @relation(fields: [subjectId], references: [id])
+  questions Question[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([subjectId, name])
+  @@index([subjectId])
+}
+
+model ClassSubject {
+  id String @id @default(uuid())
+
+  classId   String
+  subjectId String
+
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([classId, subjectId])
+}
+
+model TeachingAssignment {
+  id String @id @default(uuid())
+
+  teacherId String
+  classId   String
+  subjectId String
+
+  teacher User    @relation(fields: [teacherId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([teacherId, classId, subjectId])
+}
+
+model BeceSubjectConfig {
+  id        String              @id @default(uuid())
+  classId   String
+  subjectId String
+  category  BeceSubjectCategory
+
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([classId, subjectId])
+  @@index([classId])
+}
+
+model Mock {
+  id         String    @id @default(uuid())
+  schoolId   String
+  mockNumber Int
+  name       String
+  date       DateTime?
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  school  School       @relation(fields: [schoolId], references: [id])
+  classes MockClass[]
+  results MockResult[]
+
+  @@unique([schoolId, mockNumber])
+  @@index([schoolId])
+}
+
+model MockClass {
+  id      String @id @default(uuid())
+  mockId  String
+  classId String
+
+  mock  Mock  @relation(fields: [mockId], references: [id])
+  class Class @relation(fields: [classId], references: [id])
+
+  requiredSubjects MockClassRequiredSubject[]
+  completion       MockClassCompletion?
+
+  createdAt DateTime @default(now())
+
+  @@unique([mockId, classId])
+  @@index([mockId])
+  @@index([classId])
+}
+
+model MockClassRequiredSubject {
+  id          String              @id @default(uuid())
+  mockClassId String
+  subjectId   String
+  category    BeceSubjectCategory
+
+  mockClass MockClass @relation(fields: [mockClassId], references: [id])
+  subject   Subject   @relation(fields: [subjectId], references: [id])
+
+  @@unique([mockClassId, subjectId])
+  @@index([mockClassId])
+}
+
+model MockClassCompletion {
+  id          String   @id @default(uuid())
+  mockClassId String   @unique
+  completedAt DateTime @default(now())
+
+  mockClass MockClass @relation(fields: [mockClassId], references: [id])
+}
+
+model MockResult {
+  id          String   @id @default(uuid())
+  mockId      String
+  studentId   String
+  subjectId   String
+  classId     String
+  teacherId   String
+  rawScore    Decimal
+  maxScore    Decimal
+  grade       Int?
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  mock    Mock    @relation(fields: [mockId], references: [id])
+  student User    @relation("MockResultStudent", fields: [studentId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id])
+  teacher User    @relation("MockResultTeacher", fields: [teacherId], references: [id])
+
+  @@unique([mockId, studentId, subjectId])
+  @@index([mockId, classId])
+  @@index([studentId])
+}
+
+model Quiz {
+  id String @id @default(uuid())
+
+  title String
+
+  description String?
+
+  type QuizType
+
+  durationMinutes Int?
+
+  totalMarks Int
+
+  countsForLeaderboard Boolean @default(false)
+
+  isPublished Boolean @default(false)
+
+  teacherId String
+  classId   String
+  subjectId String
+
+  teacher User    @relation("TeacherQuizzes", fields: [teacherId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  questions Question[]
+
+  attempts QuizAttempt[]
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([teacherId])
+  @@index([classId])
+  @@index([subjectId])
+}
+
+model Question {
+  id            String          @id @default(uuid())
+  quizId        String
+  question      String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctAnswer Int
+  marks         Int             @default(1)
+  topicId       String?
+  answers       StudentAnswer[]
+  createdAt     DateTime        @default(now())
+  quiz          Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  topic         Topic?          @relation(fields: [topicId], references: [id])
+}
+
+model QuizAttempt {
+  id                    String          @id @default(uuid())
+  quizId                String
+  studentId             String
+  score                 Int?
+  totalMarks            Int
+  startedAt             DateTime        @default(now())
+  submittedAt           DateTime?
+  expiresAt             DateTime?
+  answers               StudentAnswer[]
+  quiz                  Quiz            @relation(fields: [quizId], references: [id])
+  student               User            @relation(fields: [studentId], references: [id])
+  isLeaderboardEligible Boolean         @default(false)
+}
+
+model StudentAnswer {
+  id String @id @default(uuid())
+
+  attemptId String
+
+  questionId String
+
+  selectedAnswer Int
+
+  attempt QuizAttempt @relation(fields: [attemptId], references: [id])
+
+  question Question @relation(fields: [questionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([attemptId, questionId])
+}
+
+enum Role {
+  SUPER_ADMIN
+  SCHOOL_ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum QuizType {
+  PRACTICE
+  TEST
+}
+
+enum BeceSubjectCategory {
+  CORE
+  ELIGIBLE
+}
