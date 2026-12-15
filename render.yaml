@@ -1,0 +1,48 @@
+# Render Blueprint for the EduPulse API (NestJS).
+# Render dashboard -> New -> Blueprint -> pick this repository.
+# The web app (apps/web) is deployed separately on Vercel; see DEPLOYMENT.md.
+services:
+  - type: web
+    name: edupulse-api
+    runtime: node
+    # Free instances sleep after 15 minutes without traffic and take about a
+    # minute to wake. Switch to "starter" for school testing and demos.
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: >-
+      npm ci --include=dev &&
+      npx prisma generate --schema apps/api/prisma/schema.prisma &&
+      npm run build -w api
+    # Applies any pending database migrations, then starts the server.
+    startCommand: >-
+      npx prisma migrate deploy --schema apps/api/prisma/schema.prisma &&
+      node apps/api/dist/src/main.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Supabase "Session pooler" connection string (port 5432).
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION
+        value: 15m
+      - key: REFRESH_TOKEN_EXPIRATION
+        value: 7d
+      - key: BCRYPT_SALT_ROUNDS
+        value: "12"
+      # The Vercel site URL, e.g. https://edupulse.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      # The browser reaches the API through the web app at /api (see
+      # apps/web/next.config.ts), so the refresh cookie lives under /api/auth.
+      - key: REFRESH_COOKIE_PATH
+        value: /api/auth
+      - key: COOKIE_SAME_SITE
+        value: lax

@@ -23,6 +23,14 @@ export function validateEnv(
     errors.push('DATABASE_URL is not set.');
   }
 
+  const sameSite = config.COOKIE_SAME_SITE;
+  if (
+    sameSite !== undefined &&
+    !['lax', 'strict', 'none'].includes(String(sameSite))
+  ) {
+    errors.push('COOKIE_SAME_SITE must be one of: lax, strict, none.');
+  }
+
   if (errors.length) {
     throw new Error(
       `Invalid environment configuration:\n- ${errors.join('\n- ')}`,

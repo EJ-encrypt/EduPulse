@@ -124,11 +124,18 @@ export class AuthController {
   private cookieOptions(): CookieOptions {
     const isProduction = process.env.NODE_ENV === 'production';
 
+    // When the web app proxies the API under a prefix (e.g. /api), the
+    // browser sees the refresh endpoint at /api/auth/refresh, so the cookie
+    // path must include that prefix. Proxied traffic is same-site, so
+    // COOKIE_SAME_SITE=lax is the safer choice there.
+    const sameSite = (process.env.COOKIE_SAME_SITE ??
+      (isProduction ? 'none' : 'lax')) as CookieOptions['sameSite'];
+
     return {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      path: '/auth',
+      secure: isProduction || sameSite === 'none',
+      sameSite,
+      path: process.env.REFRESH_COOKIE_PATH ?? '/auth',
     };
   }
 
