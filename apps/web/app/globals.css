@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-bricolage);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-bricolage);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -42,6 +42,8 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-sky: var(--brand-sky);
+  --color-brand-mist: var(--brand-mist);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -54,82 +56,104 @@
 }
 
 /*
- * ─── Brand palette ────────────────────────────────────────────────────────
- * The whole colour scheme comes from these few values. To re-theme EduPulse,
- * change them here; every page uses the tokens below, not raw colours.
- *   --brand        main accent (buttons, active tabs, links, charts)
- *   --brand-strong darker accent for hover and text on light backgrounds
- *   --brand-soft   pale accent for highlighted backgrounds
- *   --ink          near-black for the sidebar and dark panels
+ * ─── Brand palette: "Stormy morning" ─────────────────────────────────────
+ * From Figma's colour-combination library: #6A89A7, #BDDDFC, #88BDF2, #384959.
+ * The whole colour scheme comes from the values in this block. To re-theme
+ * EduPulse, change them here; every page uses these tokens, not raw colours.
+ *
+ * Applied with the 60-30-10 rule:
+ *   60%  light neutral (page background and cards), tinted from #BDDDFC
+ *   30%  #384959 slate (sidebar, dark panels, headings and body text)
+ *   10%  #6A89A7 / #88BDF2 blues (buttons, active tab, links, highlights)
+ *
+ *   --brand        main accent #6A89A7 (charts, rings, icons, focus)
+ *   --brand-strong darker accent for text and links on light backgrounds
+ *   --brand-soft   pale wash for highlighted backgrounds
+ *   --brand-sky    #88BDF2, the bright accent used on dark surfaces
+ *   --ink          #384959, the 30% colour
+ *   --primary      buttons; #6A89A7 deepened slightly so white text on it
+ *                  meets WCAG AA contrast (4.8:1)
  */
 :root {
-  --brand: oklch(0.6 0.11 186);          /* teal  ≈ #0d9488 */
-  --brand-strong: oklch(0.47 0.085 188); /* deep teal ≈ #0f6b66 */
-  --brand-soft: oklch(0.96 0.03 182);    /* mint wash ≈ #e6f7f4 */
-  --ink: oklch(0.19 0.014 200);          /* teal-tinted black ≈ #0f1b1d */
-  --ink-foreground: oklch(0.97 0.005 190);
+  --brand: #6a89a7;
+  --brand-strong: #3e5a76;
+  --brand-soft: #e4f0fd;
+  --brand-sky: #88bdf2;
+  --brand-mist: #bdddfc;
+  --ink: #384959;
+  --ink-foreground: #f3f8fd;
 
-  --background: oklch(0.985 0.003 190);
-  --foreground: oklch(0.19 0.014 200);
-  --card: oklch(1 0 0);
+  --background: #f4f8fc;
+  --foreground: #233140;
+  --card: #ffffff;
   --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
+  --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: var(--brand);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.008 190);
+  --primary: #557595;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf2fb;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.965 0.006 190);
-  --muted-foreground: oklch(0.52 0.015 200);
+  --muted: #edf3f9;
+  --muted-foreground: #5c6f82;
   --accent: var(--brand-soft);
   --accent-foreground: var(--brand-strong);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.915 0.01 190);
-  --input: oklch(0.9 0.012 190);
+  --border: #dbe5ef;
+  --input: #d3dfeb;
   --ring: var(--brand);
   --chart-1: var(--brand);
-  --chart-2: oklch(0.47 0.085 188);
-  --chart-3: oklch(0.75 0.1 180);
-  --chart-4: oklch(0.35 0.03 200);
-  --chart-5: oklch(0.85 0.06 182);
+  --chart-2: var(--ink);
+  --chart-3: var(--brand-sky);
+  --chart-4: var(--brand-mist);
+  --chart-5: #9fb6cc;
   --radius: 0.75rem;
   --sidebar: var(--ink);
-  --sidebar-foreground: oklch(0.82 0.012 190);
-  --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.26 0.02 195);
-  --sidebar-accent-foreground: var(--ink-foreground);
-  --sidebar-border: oklch(0.28 0.015 195);
-  --sidebar-ring: var(--brand);
+  --sidebar-foreground: #d3e0ec;
+  --sidebar-primary: var(--brand-sky);
+  --sidebar-primary-foreground: #1d2935;
+  --sidebar-accent: #435668;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #4a5d70;
+  --sidebar-ring: var(--brand-sky);
 }
 
 .dark {
-  --background: oklch(0.16 0.012 200);
-  --foreground: oklch(0.97 0.005 190);
-  --card: oklch(0.2 0.014 200);
+  --brand: #88bdf2;
+  --brand-strong: #a9cff6;
+  --brand-soft: #2a3b4c;
+  --ink: #1f2a35;
+  --ink-foreground: #eef4fa;
+  --background: #17202a;
+  --foreground: #e9f0f7;
+  --card: #1f2a35;
   --card-foreground: var(--foreground);
-  --popover: oklch(0.2 0.014 200);
+  --popover: #1f2a35;
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.7 0.12 184);
-  --primary-foreground: oklch(0.16 0.012 200);
-  --secondary: oklch(0.26 0.015 200);
+  --primary: #88bdf2;
+  --primary-foreground: #13202c;
+  --secondary: #283745;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.26 0.015 200);
-  --muted-foreground: oklch(0.7 0.015 195);
-  --accent: oklch(0.3 0.04 188);
+  --muted: #283745;
+  --muted-foreground: #9fb2c5;
+  --accent: #2a3b4c;
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.7 0.12 184);
-  --sidebar: oklch(0.13 0.01 200);
-  --sidebar-foreground: oklch(0.82 0.012 190);
-  --sidebar-primary: oklch(0.7 0.12 184);
-  --sidebar-primary-foreground: oklch(0.16 0.012 200);
-  --sidebar-accent: oklch(0.24 0.02 195);
+  --border: rgb(189 221 252 / 12%);
+  --input: rgb(189 221 252 / 16%);
+  --ring: #88bdf2;
+  --chart-1: #88bdf2;
+  --chart-2: #6a89a7;
+  --chart-3: #bdddfc;
+  --chart-4: #4e6782;
+  --chart-5: #9fb6cc;
+  --sidebar: #131b23;
+  --sidebar-foreground: #c6d5e3;
+  --sidebar-primary: #88bdf2;
+  --sidebar-primary-foreground: #13202c;
+  --sidebar-accent: #24313e;
   --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.7 0.12 184);
+  --sidebar-border: rgb(189 221 252 / 10%);
+  --sidebar-ring: #88bdf2;
 }
 
 @layer base {
@@ -168,10 +192,10 @@
 @layer components {
   /* Surfaces: cards, panels, list containers. */
   .ep-card {
-    @apply rounded-xl border bg-card shadow-[0_1px_2px_0_rgb(15_27_29/0.04)] transition-[box-shadow,border-color,transform] duration-200;
+    @apply rounded-xl border bg-card shadow-[0_1px_2px_0_rgb(35_49_64/0.04)] transition-[box-shadow,border-color,transform] duration-200;
   }
   .ep-card:hover {
-    @apply border-primary/25 shadow-[0_6px_20px_-8px_rgb(15_27_29/0.12)];
+    @apply border-primary/25 shadow-[0_6px_20px_-8px_rgb(35_49_64/0.12)];
   }
   /* Cards that are links or buttons also lift slightly. */
   a.ep-card:hover,
@@ -181,7 +205,7 @@
   }
   /* Primary action buttons. */
   .ep-btn {
-    @apply bg-primary text-primary-foreground shadow-sm transition-[background-color,transform,box-shadow] duration-150 hover:bg-brand-strong hover:shadow-md active:scale-[0.98] disabled:pointer-events-none;
+    @apply bg-primary text-primary-foreground shadow-sm transition-[background-color,transform,box-shadow] duration-150 hover:bg-primary/90 hover:shadow-md active:scale-[0.98] disabled:pointer-events-none;
   }
   /* Table rows. */
   .ep-row {
@@ -238,4 +262,112 @@
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+/*
+ * ─── Dropdowns ─────────────────────────────────────────────────────────────
+ * Rounded selects whose open list uses the brand colours instead of the
+ * browser's default blue. These rules sit outside the cascade layers so they
+ * override per-page utility classes (e.g. rounded-md) and every select looks
+ * the same.
+ *
+ * Browsers that support customisable selects (Chrome and Edge 135+) get a
+ * fully styled list. Others keep their own list but get the rounded box and
+ * chevron.
+ */
+select {
+  appearance: none;
+  border-radius: 0.8rem;
+  padding-right: 2.5rem;
+  background-color: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236a89a7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1rem;
+}
+select:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--brand) 55%, var(--border));
+}
+select:disabled {
+  cursor: not-allowed;
+}
+select option {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+}
+
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-right: 0.75rem;
+    background-image: none;
+  }
+  select::picker-icon {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    background-color: var(--brand);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 200ms ease;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  ::picker(select) {
+    margin-block: 0.4rem;
+    padding: 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    background: var(--popover);
+    box-shadow: 0 14px 34px -12px rgb(35 49 64 / 0.28);
+    opacity: 0;
+    translate: 0 -4px;
+    transition:
+      opacity 160ms ease,
+      translate 160ms ease,
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete;
+  }
+  select:open::picker(select) {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+  select option {
+    border-radius: 0.6rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    transition: background-color 120ms ease;
+  }
+  select option::checkmark {
+    display: none;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background-color: var(--brand-soft);
+    color: var(--brand-strong);
+    outline: none;
+  }
+  select option:checked {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 500;
+  }
+  select option:disabled {
+    color: var(--muted-foreground);
+  }
 }

@@ -189,7 +189,7 @@ export default function LoginPage() {
 
         <div className="relative">
           <h1 className="ep-fade-up max-w-md text-4xl font-semibold leading-tight tracking-tight [animation-delay:80ms]">
-            Every student&apos;s progress, <span className="text-brand">at a glance.</span>
+            Every student&apos;s progress, <span className="text-brand-sky">at a glance.</span>
           </h1>
           <p className="ep-fade-up mt-4 max-w-md text-base text-ink-foreground/70 [animation-delay:140ms]">
             EduPulse brings quizzes, practice and BECE mock results together, so teachers
@@ -205,7 +205,7 @@ export default function LoginPage() {
                 className="ep-fade-up flex gap-4"
                 style={{ animationDelay: `${260 + i * 90}ms` }}
               >
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand ring-1 ring-brand/30">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-sky/15 text-brand-sky ring-1 ring-brand-sky/30">
                   <item.icon className="h-5 w-5" />
                 </span>
                 <div>

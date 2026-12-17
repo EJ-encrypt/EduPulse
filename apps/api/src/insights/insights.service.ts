@@ -80,6 +80,14 @@ export class InsightsService {
         classBest: m.best,
         aggregate: own?.aggregate ?? null,
         position: own?.position ?? null,
+        // The whole class ranking, so students can see who is above and
+        // below them. Only names, positions and aggregates are shared.
+        ranking: m.students.map((s) => ({
+          position: s.position,
+          name: s.name,
+          aggregate: s.aggregate,
+          isYou: s.studentId === studentId,
+        })),
       };
     });
 
@@ -110,7 +118,8 @@ export class InsightsService {
   /** Topic accuracy from quiz answers and practice answers, weakest first. */
   async getStudentWeakAreas(studentId: string) {
     const quizAnswers = await this.prisma.studentAnswer.findMany({
-      where: { attempt: { studentId, submittedAt: { not: null } } },
+      // Topic accuracy uses objective questions; theory is marked separately.
+      where: { attempt: { studentId, submittedAt: { not: null } }, question: { kind: 'OBJECTIVE' } },
       select: {
         selectedAnswer: true,
         question: {
@@ -257,7 +266,7 @@ export class InsightsService {
 
     // Topics, from answers to this class's quizzes
     const answers = await this.prisma.studentAnswer.findMany({
-      where: { attemptId: { in: attempts.map((a) => a.id) } },
+      where: { attemptId: { in: attempts.map((a) => a.id) }, question: { kind: 'OBJECTIVE' } },
       select: {
         selectedAnswer: true,
         question: { select: { correctAnswer: true, topic: { select: { name: true } } } },

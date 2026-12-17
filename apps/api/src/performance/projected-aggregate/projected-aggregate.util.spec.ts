@@ -105,7 +105,8 @@ describe('calculateProjectedAggregate — grade direction (lower is better)', ()
     const result = calculateProjectedAggregate(input);
     const math = result.subjects.find((s) => s.subjectId === 'math')!;
     expect(math.trend).toBe('IMPROVING');
-    expect(math.projectedGrade).toBe(3); // nudged one grade better than latest (4)
+    expect(math.projectedGrade).toBe(4); // (5 + 4*2) / 3 = 4.33
+    expect(math.gradeRange).toEqual({ lowerBound: 4, upperBound: 5 });
   });
 
   it('treats a numerically larger latest grade as DECLINING', () => {
@@ -117,7 +118,8 @@ describe('calculateProjectedAggregate — grade direction (lower is better)', ()
     const result = calculateProjectedAggregate(input);
     const math = result.subjects.find((s) => s.subjectId === 'math')!;
     expect(math.trend).toBe('DECLINING');
-    expect(math.projectedGrade).toBe(5); // nudged one grade worse than latest (4)
+    expect(math.projectedGrade).toBe(4); // (3 + 4*2) / 3 = 3.67
+    expect(math.gradeRange).toEqual({ lowerBound: 3, upperBound: 4 });
   });
 
   it('reports STABLE when consecutive Mock grades are identical', () => {
@@ -141,139 +143,130 @@ describe('calculateProjectedAggregate — grade direction (lower is better)', ()
 
 });
 
-describe('calculateProjectedAggregate — conservatism (quiz evidence cannot move the point estimate)', () => {
+/**
+ * Builds an input where every subject has the same grade in each Mock, so
+ * Mock n's aggregate is 6 * grades[n-1] (4 CORE + 2 ELIGIBLE all equal).
+ * An extra, worse ELIGIBLE subject checks it is never counted.
+ */
+function uniformInput(grades: number[]): ProjectedAggregateInput {
+  const history = (offset = 0) => grades.map((grade, i) => ({ mockNumber: i + 1, grade: Math.min(9, grade + offset) }));
+  return {
+    studentId: 'student-1',
+    classId: 'class-1',
+    anchorMock: { mockId: `mock-${grades.length}`, mockNumber: grades.length, name: `Mock ${grades.length}`, date: null },
+    subjects: [
+      coreSubject('english', history()),
+      coreSubject('math', history()),
+      coreSubject('science', history()),
+      coreSubject('social', history()),
+      eligibleSubject('french', history()),
+      eligibleSubject('rme', history()),
+      eligibleSubject('ict', history(2)),
+    ],
+  };
+}
 
-  it('does not let strong quiz evidence alone shift the projected grade away from the latest Mock grade', () => {
-    const strongQuiz = { percentage: 95, questionsAnswered: 40, marksAvailable: 80 };
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) =>
-        s.subjectId === 'social' ? { ...s, mockHistory: [{ mockNumber: 2, grade: 8 }], quizEvidence: strongQuiz } : s,
-      ),
-    });
-    const result = calculateProjectedAggregate(input);
-    const social = result.subjects.find((s) => s.subjectId === 'social')!;
-    expect(social.projectedGrade).toBe(8); // unchanged — single Mock data point, no trend
+describe('calculateProjectedAggregate — one Mock', () => {
+
+  it('projects exactly the Mock aggregate, with no range', () => {
+    const result = calculateProjectedAggregate(uniformInput([4]));
+    expect(result.projectedAggregate).toEqual({ lowerBound: 24, upperBound: 24, mostLikely: 24 });
+    expect(result.mocksUsed).toBe(1);
   });
 
-  it('does not let weak quiz evidence alone shift the projected grade away from the latest Mock grade', () => {
-    const weakQuiz = { percentage: 10, questionsAnswered: 40, marksAvailable: 80 };
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) =>
-        s.subjectId === 'social' ? { ...s, mockHistory: [{ mockNumber: 2, grade: 2 }], quizEvidence: weakQuiz } : s,
-      ),
-    });
-    const result = calculateProjectedAggregate(input);
-    const social = result.subjects.find((s) => s.subjectId === 'social')!;
-    expect(social.projectedGrade).toBe(2); // unchanged
-  });
-
-  it('never nudges a subject by more than one grade even across a large multi-Mock swing', () => {
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) =>
-        s.subjectId === 'math' ? { ...s, mockHistory: [{ mockNumber: 1, grade: 8 }, { mockNumber: 2, grade: 2 }] } : s,
-      ),
-    });
-    const result = calculateProjectedAggregate(input);
+  it('gives each subject its Mock grade with no range', () => {
+    const result = calculateProjectedAggregate(uniformInput([4]));
     const math = result.subjects.find((s) => s.subjectId === 'math')!;
-    expect(math.projectedGrade).toBe(1); // latest (2) nudged one grade better, clamped at 1
+    expect(math.projectedGrade).toBe(4);
+    expect(math.gradeRange).toEqual({ lowerBound: 4, upperBound: 4 });
+  });
+
+  it('reports LOW confidence', () => {
+    expect(calculateProjectedAggregate(uniformInput([4])).confidence).toBe('LOW');
   });
 
 });
 
-describe('calculateProjectedAggregate — subject grade range', () => {
+describe('calculateProjectedAggregate — several Mocks', () => {
 
-  it('widens the range when quiz evidence is insufficient', () => {
-    const result = calculateProjectedAggregate(stableInput());
-    const math = result.subjects.find((s) => s.subjectId === 'math')!;
-    expect(math.evidenceStrength).toBe('INSUFFICIENT_DATA');
-    expect(math.gradeRange).toEqual({ lowerBound: 1, upperBound: 5 }); // projected 3, +/-2
+  it('keeps a steady student at a single value', () => {
+    const result = calculateProjectedAggregate(uniformInput([1, 1]));
+    expect(result.projectedAggregate).toEqual({ lowerBound: 6, upperBound: 6, mostLikely: 6 });
   });
 
-  it('narrows the range once quiz evidence meets the floor', () => {
-    const moderateQuiz = { percentage: 60, questionsAnswered: 10, marksAvailable: 20 };
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) =>
-        s.subjectId === 'math' ? { ...s, quizEvidence: moderateQuiz } : s,
-      ),
-    });
-    const result = calculateProjectedAggregate(input);
-    const math = result.subjects.find((s) => s.subjectId === 'math')!;
-    expect(math.evidenceStrength).toBe('MODERATE');
-    expect(math.gradeRange).toEqual({ lowerBound: 2, upperBound: 4 }); // projected 3, +/-1
-  });
-
-  it('clamps subject grade range bounds to [1, 9]', () => {
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) =>
-        s.subjectId === 'math' ? { ...s, mockHistory: [{ mockNumber: 2, grade: 1 }] } : s,
-      ),
-    });
-    const result = calculateProjectedAggregate(input);
-    const math = result.subjects.find((s) => s.subjectId === 'math')!;
-    expect(math.gradeRange.lowerBound).toBe(1);
-  });
-
-});
-
-describe('calculateProjectedAggregate — confidence', () => {
-
-  it('reports LOW confidence with only Mock 1 evidence and no quiz evidence', () => {
-    const result = calculateProjectedAggregate(stableInput());
-    expect(result.confidence).toBe('LOW');
-    expect(result.explanation).toMatch(/anchored by your latest Mock/);
-  });
-
-  it('reports MODERATE confidence with some, but not broad/deep, quiz evidence', () => {
-    const moderateQuiz = { percentage: 60, questionsAnswered: 10, marksAvailable: 20 };
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) =>
-        ['english', 'math', 'science', 'social'].includes(s.subjectId)
-          ? { ...s, quizEvidence: moderateQuiz }
-          : s,
-      ),
-    });
-    const result = calculateProjectedAggregate(input);
+  it('ranges from best to worst Mock and weights the latest most (24 then 18)', () => {
+    // Mock 1 = 24, Mock 2 = 18 -> range 18-24, most likely (24*1 + 18*2) / 3 = 20.
+    const result = calculateProjectedAggregate(uniformInput([4, 3]));
+    expect(result.projectedAggregate).toEqual({ lowerBound: 18, upperBound: 24, mostLikely: 20 });
+    expect(result.mocksUsed).toBe(2);
     expect(result.confidence).toBe('MODERATE');
-    expect(result.explanation).toMatch(/Mock performance and recent quiz\/topic performance/);
   });
 
-  it('reports HIGH confidence only with multi-Mock trend AND broad, strong quiz evidence', () => {
-    const strongQuiz = { percentage: 90, questionsAnswered: 40, marksAvailable: 80 };
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) => ({
-        ...s,
-        mockHistory: [{ mockNumber: 1, grade: s.mockHistory[0].grade + 1 }, s.mockHistory[0]],
-        quizEvidence: strongQuiz,
-      })),
-    });
-    const result = calculateProjectedAggregate(input);
-    expect(result.confidence).toBe('HIGH');
-    expect(result.explanation).toMatch(/strong Mock performance/);
+  it('uses only the last three Mocks', () => {
+    // Aggregates 54, 30, 24, 18: the 54 from Mock 1 drops out.
+    const result = calculateProjectedAggregate(uniformInput([9, 5, 4, 3]));
+    expect(result.mocksUsed).toBe(3);
+    expect(result.projectedAggregate.upperBound).toBe(30);
+    expect(result.projectedAggregate.lowerBound).toBe(18);
+    // (30*1 + 24*2 + 18*3) / 6 = 22
+    expect(result.projectedAggregate.mostLikely).toBe(22);
   });
 
-  it('does not reach HIGH confidence without genuine multi-Mock trend data, even with strong quiz evidence everywhere', () => {
-    const strongQuiz = { percentage: 90, questionsAnswered: 40, marksAvailable: 80 };
-    const input = stableInput({
-      subjects: stableInput().subjects.map((s) => ({ ...s, quizEvidence: strongQuiz })),
-    });
-    const result = calculateProjectedAggregate(input);
-    expect(result.confidence).not.toBe('HIGH');
+  it('reports HIGH confidence for three consistent Mocks and MODERATE for a wide spread', () => {
+    expect(calculateProjectedAggregate(uniformInput([4, 4, 3])).confidence).toBe('HIGH');
+    expect(calculateProjectedAggregate(uniformInput([6, 4, 3])).confidence).toBe('MODERATE');
+  });
+
+  it('keeps mostLikely within the range', () => {
+    for (const grades of [[9, 1], [1, 9], [2, 7, 3], [5, 5, 9]]) {
+      const { lowerBound, upperBound, mostLikely } = calculateProjectedAggregate(uniformInput(grades)).projectedAggregate;
+      expect(mostLikely).toBeGreaterThanOrEqual(lowerBound);
+      expect(mostLikely).toBeLessThanOrEqual(upperBound);
+    }
+  });
+
+  it('projects each subject from its own recent grades', () => {
+    const result = calculateProjectedAggregate(uniformInput([4, 3]));
+    const math = result.subjects.find((s) => s.subjectId === 'math')!;
+    expect(math.gradeRange).toEqual({ lowerBound: 3, upperBound: 4 });
+    expect(math.projectedGrade).toBe(3); // (4 + 3*2) / 3 = 3.33
+  });
+
+  it('counts only the best two ELIGIBLE grades in each Mock', () => {
+    // ict is always 2 grades worse; it must never enter the aggregate.
+    const result = calculateProjectedAggregate(uniformInput([2, 2]));
+    expect(result.projectedAggregate.lowerBound).toBe(12);
+  });
+
+  it('skips a Mock in which the student lacks a full set of subjects', () => {
+    const input = uniformInput([4, 3]);
+    // Remove math from Mock 1: only Mock 2 (aggregate 18) is usable.
+    const subjects = input.subjects.map((s) =>
+      s.subjectId === 'math' ? { ...s, mockHistory: s.mockHistory.filter((h) => h.mockNumber !== 1) } : s,
+    );
+    const result = calculateProjectedAggregate({ ...input, subjects });
+    expect(result.projectedAggregate).toEqual({ lowerBound: 18, upperBound: 18, mostLikely: 18 });
   });
 
 });
 
-describe('calculateProjectedAggregate — insufficient evidence safety', () => {
+describe('calculateProjectedAggregate — quiz evidence', () => {
+
+  it('does not let quiz evidence move the projection', () => {
+    const strong = { percentage: 95, questionsAnswered: 40, marksAvailable: 80 };
+    const plain = calculateProjectedAggregate(uniformInput([4, 3]));
+    const input = uniformInput([4, 3]);
+    const withEvidence = calculateProjectedAggregate({
+      ...input,
+      subjects: input.subjects.map((s) => ({ ...s, quizEvidence: strong })),
+    });
+    expect(withEvidence.projectedAggregate).toEqual(plain.projectedAggregate);
+    expect(withEvidence.subjects.every((s) => s.evidenceStrength === 'HIGH')).toBe(true);
+  });
 
   it('does not fabricate a fake 0 percentage when a subject has no quiz evidence', () => {
-    const result = calculateProjectedAggregate(stableInput());
-    const math = result.subjects.find((s) => s.subjectId === 'math')!;
-    expect(math.evidenceStrength).toBe('INSUFFICIENT_DATA');
-  });
-
-  it('still produces a conservative projection when no subject has any quiz evidence at all', () => {
-    const result = calculateProjectedAggregate(stableInput());
-    expect(result.projectedAggregate.lowerBound).toBeLessThanOrEqual(result.projectedAggregate.upperBound);
-    expect(result.confidence).toBe('LOW');
+    const result = calculateProjectedAggregate(uniformInput([4]));
+    expect(result.subjects.every((s) => s.evidenceStrength === 'INSUFFICIENT_DATA')).toBe(true);
   });
 
 });

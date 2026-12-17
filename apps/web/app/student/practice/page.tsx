@@ -104,7 +104,7 @@ export default function StudentPracticePage() {
             style={{ background: "radial-gradient(circle, var(--brand), transparent 70%)" }}
           />
           <div className="relative flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <BookOpenCheck className="h-5 w-5" />
             </span>
             <div>
@@ -146,44 +146,50 @@ export default function StudentPracticePage() {
         <section className="ep-card p-6">
           <h2 className="text-lg font-semibold">Start a past-question session</h2>
 
-          {available.length === 0 ? (
+          {catalog.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">
-              No past questions have been added for your subjects yet. Check back soon.
+              You have no subjects yet. Ask your school to add you to a class.
             </p>
           ) : (
             <>
               <Step n={1} title="Choose a subject" />
               <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                {available.map((s) => {
+                {[...available, ...comingSoon].map((s) => {
                   const active = s.subjectId === subjectId;
+                  const empty = s.questionCount === 0;
                   return (
                     <button
                       key={s.subjectId}
+                      disabled={empty}
                       onClick={() => {
                         setSubjectId(s.subjectId);
                         setTopic("");
                       }}
                       className={cn(
-                        "relative rounded-xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
+                        "relative rounded-xl border p-4 text-left transition-all duration-200",
+                        empty
+                          ? "cursor-not-allowed opacity-55"
+                          : "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
                         active && "border-primary bg-brand-soft ring-2 ring-primary/20",
                       )}
                     >
                       {active && (
-                        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white">
+                        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
                           <Check className="h-3 w-3" />
                         </span>
                       )}
                       <p className="pr-6 font-medium">{s.name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {s.questionCount} questions · {s.topics.length} topics
+                        {empty ? "No questions yet" : `${s.questionCount} questions · ${s.topics.length} topics`}
                       </p>
                     </button>
                   );
                 })}
               </div>
-              {comingSoon.length > 0 && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Questions for {comingSoon.map((s) => s.name).join(", ")} are coming soon.
+              {available.length === 0 && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Past questions haven&apos;t been added for your subjects yet. Once your school uploads them, pick a
+                  subject, then a topic, and start practising.
                 </p>
               )}
 

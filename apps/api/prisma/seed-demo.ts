@@ -4,13 +4,14 @@
  * quizzes with submitted attempts, and a completed BECE mock with results.
  *
  * Safe to run against any database: it only ever creates the
- * "EduPulse Showcase JHS" school and does nothing if it already exists.
+ * "Signovic Science Academy" school. If it already exists, it only brings
+ * its names and mock data up to date.
  *
  *   npm run seed:demo -w api
  *
  * Logins it prints at the end:
- *   admin     admin@showcase.edupulse.app    / Showcase@2026
- *   teachers  kwame.mensah@showcase.edupulse.app, abena.owusu@showcase.edupulse.app
+ *   admin     admin@signovic.edupulse.app    / Showcase@2026
+ *   teachers  bismark.mensah@signovic.edupulse.app, divine@signovic.edupulse.app
  *             / Teacher@2026
  *   students  STU-001 ... STU-012 (pick the school on the login page) / 24680
  */
@@ -18,12 +19,10 @@ import { BeceSubjectCategory, PrismaClient, QuizType, Role } from '@prisma/clien
 import * as bcrypt from 'bcrypt';
 import { FIXED_SUBJECT_CATALOG } from '../src/subjects/fixed-subject-catalog';
 import { rawScoreToGrade } from '../src/bece-pulse/grading/mock-grading.util';
-import { ensureDemoMocks } from './seed-demo-mocks';
+import { DOMAIN, SCHOOL_NAME, ensureDemoIdentity, ensureDemoMocks } from './seed-demo-mocks';
 
 const prisma = new PrismaClient();
 
-const SCHOOL_NAME = 'EduPulse Showcase JHS';
-const DOMAIN = 'showcase.edupulse.app';
 const ADMIN_PASSWORD = 'Showcase@2026';
 const TEACHER_PASSWORD = 'Teacher@2026';
 const STUDENT_PASSWORD = '24680';
@@ -92,6 +91,7 @@ const ENGLISH_QUIZ: Q[] = [
 ];
 
 async function main() {
+  await ensureDemoIdentity(prisma);
   const existing = await prisma.school.findFirst({ where: { name: SCHOOL_NAME } });
   if (existing) {
     console.log(`"${SCHOOL_NAME}" already exists; checking its mock data.`);
@@ -162,35 +162,35 @@ async function main() {
         });
       }
 
-      const kwame = await tx.user.create({
+      const bismark = await tx.user.create({
         data: {
           schoolId: school.id,
-          email: `kwame.mensah@${DOMAIN}`,
+          email: `bismark.mensah@${DOMAIN}`,
           passwordHash: teacherHash,
-          firstName: 'Kwame',
+          firstName: 'Sir Bismark',
           lastName: 'Mensah',
           role: Role.TEACHER,
           emailVerified: true,
         },
       });
-      const abena = await tx.user.create({
+      const divine = await tx.user.create({
         data: {
           schoolId: school.id,
-          email: `abena.owusu@${DOMAIN}`,
+          email: `divine@${DOMAIN}`,
           passwordHash: teacherHash,
-          firstName: 'Abena',
-          lastName: 'Owusu',
+          firstName: 'Madam',
+          lastName: 'Divine',
           role: Role.TEACHER,
           emailVerified: true,
         },
       });
 
-      // Kwame: Maths + Science in both classes. Abena: English + Social Studies.
+      // Sir Bismark: Maths + Science in both classes. Madam Divine: English + Social Studies.
       const teacherFor: Record<string, string> = {
-        Mathematics: kwame.id,
-        Science: kwame.id,
-        'English Language': abena.id,
-        'Social Studies': abena.id,
+        Mathematics: bismark.id,
+        Science: bismark.id,
+        'English Language': divine.id,
+        'Social Studies': divine.id,
       };
       for (const cls of [jhs3, jhs2]) {
         await tx.teachingAssignment.createMany({
@@ -309,7 +309,7 @@ async function main() {
         description: 'Fractions, algebra, geometry and statistics.',
         subjectName: 'Mathematics',
         classId: jhs3.id,
-        teacherId: kwame.id,
+        teacherId: bismark.id,
         questions: MATHS_QUIZ,
         type: QuizType.TEST,
         countsForLeaderboard: true,
@@ -322,7 +322,7 @@ async function main() {
         description: 'Matter, energy, living systems and forces.',
         subjectName: 'Science',
         classId: jhs3.id,
-        teacherId: kwame.id,
+        teacherId: bismark.id,
         questions: SCIENCE_QUIZ,
         type: QuizType.TEST,
         countsForLeaderboard: true,
@@ -336,7 +336,7 @@ async function main() {
         description: 'Quick practice on grammar and vocabulary.',
         subjectName: 'English Language',
         classId: jhs3.id,
-        teacherId: abena.id,
+        teacherId: divine.id,
         questions: ENGLISH_QUIZ,
         type: QuizType.PRACTICE,
         countsForLeaderboard: false,
@@ -349,7 +349,7 @@ async function main() {
         description: 'Warm-up practice for JHS 2.',
         subjectName: 'Mathematics',
         classId: jhs2.id,
-        teacherId: kwame.id,
+        teacherId: bismark.id,
         questions: MATHS_QUIZ.slice(0, 5),
         type: QuizType.PRACTICE,
         countsForLeaderboard: false,
@@ -405,8 +405,8 @@ async function main() {
   console.log(`Created "${SCHOOL_NAME}".
 
   Admin     admin@${DOMAIN}  /  ${ADMIN_PASSWORD}
-  Teachers  kwame.mensah@${DOMAIN}  (Maths, Science)
-            abena.owusu@${DOMAIN}   (English, Social Studies)
+  Teachers  bismark.mensah@${DOMAIN}  (Maths, Science)
+            divine@${DOMAIN}          (English, Social Studies)
             password: ${TEACHER_PASSWORD}
   Students  STU-001 to STU-008 (JHS 3), STU-009 to STU-012 (JHS 2)
             choose "${SCHOOL_NAME}" on the student login, password: ${STUDENT_PASSWORD}`);

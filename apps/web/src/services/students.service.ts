@@ -67,7 +67,10 @@ export async function startQuiz(
 
 export interface SubmitQuizAnswer {
   questionId: string;
-  selectedAnswer: 1 | 2 | 3 | 4;
+  /** Objective questions. */
+  selectedAnswer?: 1 | 2 | 3 | 4;
+  /** Theory questions: the written answer. */
+  textAnswer?: string;
 }
 
 export interface SubmitQuizPayload {

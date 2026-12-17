@@ -196,8 +196,8 @@ export default function StudentDashboardPage() {
               <span
                 className={
                   action.highlight
-                    ? "flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white"
-                    : "flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-white"
+                    ? "flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+                    : "flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
                 }
               >
                 <action.icon className="h-5 w-5" />

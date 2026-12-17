@@ -37,9 +37,13 @@ export function normaliseSubject(name: string): string {
   return SUBJECT_ALIASES[key] ?? key;
 }
 
-/** The shared bank plus questions the student's own school uploaded. */
+/**
+ * Objective questions from the shared bank plus those the student's own
+ * school uploaded. Theory questions need a teacher to mark them, so they are
+ * only used in teacher-set quizzes, never in self-marked practice.
+ */
 function visibleTo(schoolId: string | null): Prisma.PastQuestionWhereInput {
-  return { OR: [{ schoolId: null }, ...(schoolId ? [{ schoolId }] : [])] };
+  return { kind: 'OBJECTIVE', OR: [{ schoolId: null }, ...(schoolId ? [{ schoolId }] : [])] };
 }
 
 function toQuestionView(q: PastQuestion) {

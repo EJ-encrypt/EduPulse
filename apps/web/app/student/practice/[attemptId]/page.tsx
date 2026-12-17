@@ -296,7 +296,7 @@ export default function PracticeSessionPage() {
                   className={cn(
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm font-semibold transition-colors",
                     !answered && "group-hover:border-primary group-hover:text-brand",
-                    isCorrect && "border-primary bg-primary text-white",
+                    isCorrect && "border-primary bg-primary text-primary-foreground",
                     isWrongPick && "border-destructive bg-destructive text-white",
                   )}
                 >
@@ -385,7 +385,7 @@ function ReviewItem({ q, n }: { q: PracticeReviewQuestion; n: number }) {
         <span
           className={cn(
             "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-            status === "right" && "bg-primary text-white",
+            status === "right" && "bg-primary text-primary-foreground",
             status === "wrong" && "bg-destructive text-white",
             status === "skipped" && "bg-muted text-muted-foreground",
           )}

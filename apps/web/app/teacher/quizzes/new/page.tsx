@@ -13,6 +13,7 @@ import {
 import { getSubjectTopics, type Topic } from "@/services/topics.service";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useApp } from "@/components/providers/app-providers";
+import { QuestionGenerator, type GeneratedQuestions } from "@/components/teacher/question-generator";
 
 interface ClassGroup {
   id: string;
@@ -23,6 +24,11 @@ interface ClassGroup {
 interface LocalQuestion {
   localId: string;
   remoteId: string | null;
+  kind: "OBJECTIVE" | "THEORY";
+  /** Theory only: model answer or marking scheme for the teacher. */
+  markingGuide: string;
+  /** Set when the question came from the past-question bank. */
+  pastQuestionId: string | null;
   question: string;
   optionA: string;
   optionB: string;
@@ -57,10 +63,13 @@ const ANSWER_OPTIONS: { value: number; label: string }[] = [
   { value: 4, label: "D" },
 ];
 
-function makeEmptyQuestion(localId: string): LocalQuestion {
+function makeEmptyQuestion(localId: string, kind: "OBJECTIVE" | "THEORY" = "OBJECTIVE"): LocalQuestion {
   return {
     localId,
     remoteId: null,
+    kind,
+    markingGuide: "",
+    pastQuestionId: null,
     question: "",
     optionA: "",
     optionB: "",
@@ -68,7 +77,7 @@ function makeEmptyQuestion(localId: string): LocalQuestion {
     optionD: "",
     correctAnswer: 1,
     topicId: "",
-    marks: 1,
+    marks: kind === "THEORY" ? 5 : 1,
   };
 }
 
@@ -97,6 +106,7 @@ export default function NewQuizPage() {
     useState<LocalQuestion[]>([]);
 
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [showPicker, setShowPicker] = useState(false);
   const [loadingTopics, setLoadingTopics] = useState(false);
 
   const [quizId, setQuizId] = useState<string | null>(null);
@@ -190,9 +200,42 @@ export default function NewQuizPage() {
     );
   }
 
-  function handleAddQuestion() {
+  function handleAddQuestion(kind: "OBJECTIVE" | "THEORY" = "OBJECTIVE") {
     const localId = `q-${nextLocalId.current++}`;
-    setQuestions((prev) => [...prev, makeEmptyQuestion(localId)]);
+    setQuestions((prev) => [...prev, makeEmptyQuestion(localId, kind)]);
+  }
+
+  function handleAddPastQuestions({ questions: drawn, objectiveMarks, theoryMarks }: GeneratedQuestions) {
+    const fresh = drawn.map((q) => {
+      const match = topics.find(
+        (t) => t.isActive && t.name.trim().toLowerCase() === q.topic.trim().toLowerCase(),
+      );
+      const theory = q.kind === "THEORY";
+      return {
+        ...makeEmptyQuestion(`q-${nextLocalId.current++}`, q.kind),
+        pastQuestionId: q.id,
+        question: q.question,
+        optionA: q.optionA,
+        optionB: q.optionB,
+        optionC: q.optionC,
+        optionD: q.optionD,
+        correctAnswer: theory ? 1 : q.correctAnswer,
+        markingGuide: theory ? q.explanation ?? "" : "",
+        marks: theory ? theoryMarks : objectiveMarks,
+        topicId: match?.id ?? "",
+      };
+    });
+    setQuestions((prev) => [...prev, ...fresh]);
+    setShowPicker(false);
+    const objective = fresh.filter((q) => q.kind === "OBJECTIVE").length;
+    const theory = fresh.length - objective;
+    const parts = [objective && `${objective} objective`, theory && `${theory} theory`].filter(Boolean).join(" and ");
+    const unmatched = fresh.filter((q) => !q.topicId).length;
+    notify(
+      unmatched
+        ? `Added ${parts} questions. Choose a topic for the ${unmatched} without one.`
+        : `Added ${parts} questions in random order.`,
+    );
   }
 
   function handleRemoveQuestion(localId: string) {
@@ -237,7 +280,11 @@ export default function NewQuizPage() {
     const pending = questions.filter((q) => q.remoteId === null);
 
     for (const q of pending) {
-      if (
+      if (q.kind === "THEORY") {
+        if (!q.question.trim()) {
+          return "Please write every theory question before saving.";
+        }
+      } else if (
         !q.question.trim() ||
         !q.optionA.trim() ||
         !q.optionB.trim() ||
@@ -307,16 +354,27 @@ export default function NewQuizPage() {
           continue;
         }
 
-        const created = await createQuestion(activeQuizId, {
-          question: q.question.trim(),
-          topicId: q.topicId,
-          optionA: q.optionA.trim(),
-          optionB: q.optionB.trim(),
-          optionC: q.optionC.trim(),
-          optionD: q.optionD.trim(),
-          correctAnswer: q.correctAnswer,
-          marks: q.marks,
-        });
+        const created = await createQuestion(
+          activeQuizId,
+          q.kind === "THEORY"
+            ? {
+                kind: "THEORY",
+                question: q.question.trim(),
+                topicId: q.topicId,
+                markingGuide: q.markingGuide.trim() || undefined,
+                marks: q.marks,
+              }
+            : {
+                question: q.question.trim(),
+                topicId: q.topicId,
+                optionA: q.optionA.trim(),
+                optionB: q.optionB.trim(),
+                optionC: q.optionC.trim(),
+                optionD: q.optionD.trim(),
+                correctAnswer: q.correctAnswer,
+                marks: q.marks,
+              },
+        );
 
         setQuestions((prev) =>
           prev.map((item) =>
@@ -529,8 +587,14 @@ export default function NewQuizPage() {
                       </p>
                     </div>
 
-                    <p className="mt-2 text-sm">{q.question}</p>
+                    <p className="mt-2 whitespace-pre-line text-sm">{q.question}</p>
 
+                    {q.kind === "THEORY" ? (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        Theory · written answer
+                        {q.markingGuide ? ` · Marking guide: ${q.markingGuide}` : ""}
+                      </p>
+                    ) : (
                     <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
                       {(
                         [
@@ -555,6 +619,7 @@ export default function NewQuizPage() {
                         </li>
                       ))}
                     </ul>
+                    )}
                   </div>
                 ))}
               </div>
@@ -767,6 +832,11 @@ export default function NewQuizPage() {
                   <div className="flex items-center justify-between">
                     <p className="font-medium">
                       Question {index + 1}
+                      {q.kind === "THEORY" && (
+                        <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
+                          Theory
+                        </span>
+                      )}
                       {locked && (
                         <span className="ml-2 text-xs font-normal text-muted-foreground">
                           (saved)
@@ -806,20 +876,34 @@ export default function NewQuizPage() {
                   </div>
 
                   <div className="mt-3">
-                    <input
-                      type="text"
+                    <textarea
                       value={q.question}
                       disabled={locked}
+                      rows={q.kind === "THEORY" ? 4 : 2}
                       onChange={(e) =>
                         updateQuestion(q.localId, {
                           question: e.target.value,
                         })
                       }
-                      placeholder="Question text"
+                      placeholder={q.kind === "THEORY" ? "Theory question" : "Question text"}
                       className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                     />
                   </div>
 
+                  {q.kind === "THEORY" ? (
+                    <div className="mt-3">
+                      <label className="text-sm font-medium">Marking guide (only you see it until marked)</label>
+                      <textarea
+                        value={q.markingGuide}
+                        disabled={locked}
+                        rows={3}
+                        onChange={(e) => updateQuestion(q.localId, { markingGuide: e.target.value })}
+                        placeholder="Model answer or the points that earn marks"
+                        className="mt-1 w-full rounded-md border p-2 text-sm disabled:bg-muted disabled:opacity-70"
+                      />
+                    </div>
+                  ) : (
+                  <>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium">A</span>
@@ -905,6 +989,9 @@ export default function NewQuizPage() {
                     </select>
                   </div>
 
+                  </>
+                  )}
+
                   <div className="mt-3 flex items-center gap-2">
                     <label className="text-sm font-medium">
                       Topic
@@ -944,12 +1031,37 @@ export default function NewQuizPage() {
         )}
 
         {!savedQuiz?.isPublished && (
-          <button
-            onClick={handleAddQuestion}
-            className="mt-4 rounded-md border px-4 py-2 text-sm"
-          >
-            + Add Question
-          </button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              onClick={() => handleAddQuestion("OBJECTIVE")}
+              className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
+            >
+              + Write an objective question
+            </button>
+            <button
+              onClick={() => handleAddQuestion("THEORY")}
+              className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
+            >
+              + Write a theory question
+            </button>
+            <button
+              onClick={() => setShowPicker(true)}
+              disabled={!subjectId}
+              title={subjectId ? undefined : "Choose a class and subject first"}
+              className="rounded-md border border-brand/40 bg-brand-soft px-4 py-2 text-sm font-medium text-brand-strong hover:bg-brand-soft/70 disabled:opacity-50"
+            >
+              + Add from past questions
+            </button>
+          </div>
+        )}
+
+        {showPicker && subjectId && (
+          <QuestionGenerator
+            subjectId={subjectId}
+            excludeIds={questions.map((q) => q.pastQuestionId).filter((id): id is string => id !== null)}
+            onAdd={handleAddPastQuestions}
+            onClose={() => setShowPicker(false)}
+          />
         )}
 
         <div className="mt-6 flex items-center justify-between border-t pt-4 text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ import {
   IsInt,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -17,11 +18,18 @@ export class AnswerDto {
   @IsString()
   questionId: string;
 
-
+  // Required for OBJECTIVE questions (1-4); ignored for THEORY questions.
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(4)
-  selectedAnswer: number;
+  selectedAnswer?: number;
+
+  // The written answer to a THEORY question.
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  textAnswer?: string;
 
 }
 

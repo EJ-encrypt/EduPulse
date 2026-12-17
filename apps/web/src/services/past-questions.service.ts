@@ -4,12 +4,14 @@ export interface PastQuestionSummary {
   subject: string;
   total: number;
   ours: number;
-  topics: { topic: string; shared: number; ours: number }[];
+  theory: number;
+  topics: { topic: string; shared: number; ours: number; theory: number }[];
   years: number[];
 }
 
 export interface PastQuestionUpload {
   id?: string;
+  kind?: "OBJECTIVE" | "THEORY";
   subject: string;
   topic: string;
   year?: number | null;

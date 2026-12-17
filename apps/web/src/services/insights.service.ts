@@ -12,6 +12,7 @@ export interface MockStanding {
   classBest: number;
   aggregate: number | null;
   position: number | null;
+  ranking: { position: number; name: string; aggregate: number; isYou: boolean }[];
 }
 
 export interface StudentStanding {

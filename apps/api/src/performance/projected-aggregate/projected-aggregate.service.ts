@@ -57,6 +57,7 @@ export class ProjectedAggregateService {
         classId: student.classId ?? '',
         basedOnMock: null,
         projectedAggregate: null,
+        mocksUsed: 0,
         confidence: null,
         explanation: null,
         subjects: [],
@@ -139,6 +140,7 @@ export class ProjectedAggregateService {
       select: {
         quiz: { select: { subjectId: true } },
         answers: {
+          where: { question: { kind: 'OBJECTIVE' as const } },
           select: {
             selectedAnswer: true,
             question: { select: { marks: true, correctAnswer: true } },
@@ -196,6 +198,7 @@ export class ProjectedAggregateService {
       classId: result.classId,
       basedOnMock: result.anchorMock,
       projectedAggregate: result.projectedAggregate,
+      mocksUsed: result.mocksUsed,
       confidence: result.confidence,
       explanation: result.explanation,
       subjects: result.subjects,

@@ -1,5 +1,8 @@
 /**
- * Completes the BECE mock data for the "EduPulse Showcase JHS" demo school:
+ * Brings an existing demo school up to date:
+ *
+ *  - Renames it from "EduPulse Showcase JHS" to "Signovic Science Academy"
+ *    and gives the admin and teachers their new names and emails.
  *
  *  - Mock 1 gets its elective subjects and results. An aggregate needs
  *    4 core subjects plus the best 2 electives, and the first version of
@@ -8,7 +11,7 @@
  *  - Mock 2 ("Second Term Mock") is added for JHS 3 with slightly better
  *    results, so rankings show movement and projections have a trend.
  *
- * Safe to run repeatedly; it only adds what is missing.
+ * Safe to run repeatedly; it only changes what is out of date.
  *
  *   npm run seed:demo-mocks -w api
  */
@@ -16,7 +19,34 @@ import { BeceSubjectCategory, PrismaClient } from '@prisma/client';
 
 import { rawScoreToGrade } from '../src/bece-pulse/grading/mock-grading.util';
 
-const SCHOOL_NAME = 'EduPulse Showcase JHS';
+export const SCHOOL_NAME = 'Signovic Science Academy';
+export const DOMAIN = 'signovic.edupulse.app';
+const OLD_SCHOOL_NAME = 'EduPulse Showcase JHS';
+const OLD_DOMAIN = 'showcase.edupulse.app';
+
+/** Renames the demo school and its staff from the first version of the demo. */
+export async function ensureDemoIdentity(prisma: PrismaClient) {
+  const school = await prisma.school.findFirst({
+    where: { name: { in: [SCHOOL_NAME, OLD_SCHOOL_NAME] } },
+  });
+  if (!school) return;
+  if (school.name !== SCHOOL_NAME) {
+    await prisma.school.update({
+      where: { id: school.id },
+      data: { name: SCHOOL_NAME, email: `office@${DOMAIN}` },
+    });
+    console.log(`Renamed "${OLD_SCHOOL_NAME}" to "${SCHOOL_NAME}".`);
+  }
+  const staff: [string, { email: string; firstName?: string; lastName?: string }][] = [
+    [`admin@${OLD_DOMAIN}`, { email: `admin@${DOMAIN}` }],
+    [`kwame.mensah@${OLD_DOMAIN}`, { email: `bismark.mensah@${DOMAIN}`, firstName: 'Sir Bismark', lastName: 'Mensah' }],
+    [`abena.owusu@${OLD_DOMAIN}`, { email: `divine@${DOMAIN}`, firstName: 'Madam', lastName: 'Divine' }],
+  ];
+  for (const [oldEmail, data] of staff) {
+    const { count } = await prisma.user.updateMany({ where: { email: oldEmail, schoolId: school.id }, data });
+    if (count) console.log(`Updated ${oldEmail} -> ${data.email}`);
+  }
+}
 
 // Same abilities as seed-demo.ts, keyed by student name.
 const ABILITY: Record<string, number> = {
@@ -135,7 +165,8 @@ export async function ensureDemoMocks(prisma: PrismaClient) {
 
 if (require.main === module) {
   const prisma = new PrismaClient();
-  ensureDemoMocks(prisma)
+  ensureDemoIdentity(prisma)
+    .then(() => ensureDemoMocks(prisma))
     .catch((e) => {
       console.error(e);
       process.exitCode = 1;

@@ -38,6 +38,10 @@ A JSON array of questions:
 - `topic` should match a topic name teachers use for that subject, so
   practice results line up with quiz results.
 - `correctAnswer` is 1–4 for options A–D.
+- `kind` is `"OBJECTIVE"` (the default) or `"THEORY"`. Theory questions
+  leave the options and `correctAnswer` out, and put the marking scheme or
+  model answer in `explanation`. Students write their answers in a quiz and
+  the teacher marks them; Practice only uses objective questions.
 - Use `year` and `number` for official past papers. Leave both `null` and set
   `isSample: true` for BECE-style questions that are not from a real paper.
 

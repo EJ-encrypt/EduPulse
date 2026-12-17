@@ -232,7 +232,7 @@ export default function TeacherDashboardPage() {
           { href: "/teacher/bece-pulse", title: "BECE Pulse", text: "Enter and review mock results.", icon: ClipboardCheck },
         ].map((action) => (
           <Link key={action.href} href={action.href} className="ep-card ep-card-link group flex items-center gap-4 p-5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
               <action.icon className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">

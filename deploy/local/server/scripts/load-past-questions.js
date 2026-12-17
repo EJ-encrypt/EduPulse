@@ -19,10 +19,14 @@ const { PrismaClient } = require(require.resolve('@prisma/client', { paths: [API
 
 function check(q, file) {
   const where = `${file}: question "${q.id || '(no id)'}"`;
-  for (const key of ['id', 'subject', 'topic', 'question', 'optionA', 'optionB', 'optionC', 'optionD']) {
+  const theory = q.kind === 'THEORY';
+  const required = theory
+    ? ['id', 'subject', 'topic', 'question']
+    : ['id', 'subject', 'topic', 'question', 'optionA', 'optionB', 'optionC', 'optionD'];
+  for (const key of required) {
     if (typeof q[key] !== 'string' || !q[key].trim()) throw new Error(`${where} is missing "${key}"`);
   }
-  if (![1, 2, 3, 4].includes(q.correctAnswer)) throw new Error(`${where}: correctAnswer must be 1-4`);
+  if (!theory && ![1, 2, 3, 4].includes(q.correctAnswer)) throw new Error(`${where}: correctAnswer must be 1-4`);
 }
 
 async function main() {
@@ -48,12 +52,14 @@ async function main() {
           topic: q.topic.trim(),
           year: q.year ?? null,
           number: q.number ?? null,
+          kind: q.kind === 'THEORY' ? 'THEORY' : 'OBJECTIVE',
           question: q.question,
-          optionA: q.optionA,
-          optionB: q.optionB,
-          optionC: q.optionC,
-          optionD: q.optionD,
-          correctAnswer: q.correctAnswer,
+          // THEORY questions have no options (see the PastQuestion model).
+          optionA: q.kind === 'THEORY' ? '' : q.optionA,
+          optionB: q.kind === 'THEORY' ? '' : q.optionB,
+          optionC: q.kind === 'THEORY' ? '' : q.optionC,
+          optionD: q.kind === 'THEORY' ? '' : q.optionD,
+          correctAnswer: q.kind === 'THEORY' ? 0 : q.correctAnswer,
           explanation: q.explanation ?? null,
           isSample: q.isSample ?? false,
           schoolId: null,

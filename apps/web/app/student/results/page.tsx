@@ -336,7 +336,7 @@ function SourceCard({
           <span
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-xl transition-colors",
-              active ? "bg-primary text-white" : "bg-brand-soft text-brand-strong",
+              active ? "bg-primary text-primary-foreground" : "bg-brand-soft text-brand-strong",
             )}
           >
             <Icon className="h-5 w-5" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -35,6 +36,27 @@ function isActive(pathname: string, href: string, roots: string[]) {
 export default function Sidebar({ roleLabel, navItems, onLogout, open = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const roots = navItems.length ? [navItems[0].href] : [];
+  const activeIndex = navItems.findIndex((item) => isActive(pathname, item.href, roots));
+
+  // One highlight that slides to the selected tab instead of each tab
+  // lighting up on its own. It jumps into place on first paint, then glides.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [indicator, setIndicator] = useState<{ top: number; height: number } | null>(null);
+  const [animate, setAnimate] = useState(false);
+
+  useLayoutEffect(() => {
+    // The highlight is itself a child of the list, so pick the items only.
+    const item = listRef.current?.querySelectorAll<HTMLElement>(":scope > li")[activeIndex];
+    if (!item) {
+      setIndicator(null);
+      return;
+    }
+    setIndicator({ top: item.offsetTop, height: item.offsetHeight });
+    if (!animate) {
+      const id = requestAnimationFrame(() => setAnimate(true));
+      return () => cancelAnimationFrame(id);
+    }
+  }, [activeIndex, navItems.length, animate]);
 
   return (
     <aside
@@ -62,27 +84,37 @@ export default function Sidebar({ roleLabel, navItems, onLogout, open = false, o
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
-        <ul className="space-y-1">
+        <ul ref={listRef} className="relative space-y-1">
+          {indicator && (
+            <span
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute inset-x-0 z-0 rounded-lg bg-sidebar-primary shadow-[0_6px_16px_-6px_var(--sidebar-primary)]",
+                animate && "transition-[top,height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+              )}
+              style={{ top: indicator.top, height: indicator.height }}
+            />
+          )}
           {navItems.map((item) => {
             const active = isActive(pathname, item.href, roots);
             const Icon = item.icon;
 
             return (
-              <li key={item.href}>
+              <li key={item.href} className="relative z-10">
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                    "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-300",
                     active
-                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_6px_16px_-6px_var(--brand)]"
+                      ? "text-sidebar-primary-foreground"
                       : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                   )}
                 >
                   <Icon
                     className={cn(
                       "h-4 w-4 shrink-0 transition-transform duration-200",
-                      !active && "group-hover:scale-110 group-hover:text-brand",
+                      !active && "group-hover:scale-110 group-hover:text-sidebar-primary",
                     )}
                   />
                   <span className="flex-1">{item.label}</span>
@@ -90,7 +122,7 @@ export default function Sidebar({ roleLabel, navItems, onLogout, open = false, o
                     <span
                       className={cn(
                         "rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
-                        active ? "bg-card/20" : "bg-brand/20 text-brand",
+                        active ? "bg-sidebar-primary-foreground/15" : "bg-sidebar-primary/20 text-sidebar-primary",
                       )}
                     >
                       {item.badge}

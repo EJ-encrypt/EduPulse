@@ -28,7 +28,9 @@ const PERFORMANCE_ATTEMPT_SELECT = {
       subject: { select: { name: true } },
     },
   },
+  // Correctness-based analytics use objective questions only.
   answers: {
+    where: { question: { kind: 'OBJECTIVE' as const } },
     select: {
       selectedAnswer: true,
       question: {
@@ -105,6 +107,8 @@ export class PerformanceService {
         quizId: true,
 
         answers: {
+
+          where: { question: { kind: 'OBJECTIVE' as const } },
 
           select: {
 

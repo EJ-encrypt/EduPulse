@@ -8,6 +8,7 @@ import {
   Post,
   Req,
   Patch,
+  ParseUUIDPipe,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
@@ -16,6 +17,7 @@ import { QuizService } from './quiz.service';
 import { CreateQuizDto } from './dto/create-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { SubmitQuizDto } from './dto/submit-quiz.dto';
+import { MarkAttemptDto } from './dto/mark-attempt.dto';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -155,4 +157,21 @@ getQuizResults(
     );
   }
 
+  @Get('attempts/:attemptId/marking')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.TEACHER)
+  getAttemptForMarking(@Req() req: any, @Param('attemptId', ParseUUIDPipe) attemptId: string) {
+    return this.quizService.getAttemptForMarking(attemptId, req.user.id);
+  }
+
+  @Patch('attempts/:attemptId/marking')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.TEACHER)
+  markAttempt(
+    @Req() req: any,
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+    @Body() dto: MarkAttemptDto,
+  ) {
+    return this.quizService.markAttempt(attemptId, req.user.id, dto);
+  }
 }

@@ -11,6 +11,8 @@ import {
 
 interface QuizQuestion {
   id: string;
+  kind?: "OBJECTIVE" | "THEORY";
+  marks?: number;
   question: string;
   optionA: string;
   optionB: string;
@@ -81,6 +83,8 @@ export default function TakeQuizPage() {
 
   const [answers, setAnswers] =
     useState<Record<string, 1 | 2 | 3 | 4>>({});
+  // Written answers to theory questions, by question id.
+  const [texts, setTexts] = useState<Record<string, string>>({});
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -148,12 +152,15 @@ export default function TakeQuizPage() {
     setPhase("submitting");
     setSubmitError("");
 
-    const answerList = Object.entries(answers).map(
-      ([questionId, selectedAnswer]) => ({
+    const answerList = [
+      ...Object.entries(answers).map(([questionId, selectedAnswer]) => ({
         questionId,
         selectedAnswer,
-      }),
-    );
+      })),
+      ...Object.entries(texts)
+        .filter(([, text]) => text.trim())
+        .map(([questionId, text]) => ({ questionId, textAnswer: text })),
+    ];
 
     try {
       await submitQuizAttempt(attempt.attemptId, {
@@ -336,7 +343,8 @@ export default function TakeQuizPage() {
         <div className="mt-6 flex flex-wrap gap-2">
           {questions.map((question, index) => {
             const isAnswered =
-              answers[question.id] !== undefined;
+              answers[question.id] !== undefined ||
+              Boolean(texts[question.id]?.trim());
 
             const isCurrent = index === currentIndex;
 
@@ -369,6 +377,24 @@ export default function TakeQuizPage() {
               {currentQuestion.question}
             </p>
 
+            {currentQuestion.kind === "THEORY" ? (
+              <div className="mt-5">
+                <textarea
+                  value={texts[currentQuestion.id] ?? ""}
+                  disabled={isReadOnly}
+                  onChange={(e) =>
+                    setTexts((prev) => ({ ...prev, [currentQuestion.id]: e.target.value }))
+                  }
+                  rows={9}
+                  placeholder="Write your answer here…"
+                  className="w-full rounded-xl border bg-card p-4 text-sm leading-relaxed focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-70"
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Theory question{currentQuestion.marks ? ` · ${currentQuestion.marks} marks` : ""} · your teacher will
+                  mark this answer.
+                </p>
+              </div>
+            ) : (
             <div className="mt-5 space-y-3">
               {ANSWER_OPTIONS.map((option) => {
                 const isSelected =
@@ -402,6 +428,7 @@ export default function TakeQuizPage() {
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
@@ -462,7 +489,7 @@ export default function TakeQuizPage() {
             </p>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              {Object.keys(answers).length} of {totalQuestions}{" "}
+              {Object.keys(answers).length + Object.values(texts).filter((t) => t.trim()).length} of {totalQuestions}{" "}
               question{totalQuestions === 1 ? "" : "s"} answered.
             </p>
 

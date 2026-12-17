@@ -115,7 +115,7 @@ export function Logo({ option, className, animated, tone = "light", wordClassNam
           wordClassName,
         )}
       >
-        Edu<span className="text-brand">Pulse</span>
+        Edu<span className={tone === "dark" ? "text-brand-sky" : "text-brand"}>Pulse</span>
       </span>
     </span>
   );

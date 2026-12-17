@@ -224,11 +224,11 @@ function Toggle({
 
 function ThemePreview({ theme }: { theme: Theme }) {
   const half = (dark: boolean) => (
-    <div className={cn("flex h-full flex-1 gap-1 p-1.5", dark ? "bg-[#0f1b1d]" : "bg-[#f7faf9]")}>
-      <div className={cn("w-3 rounded-sm", dark ? "bg-[#17282b]" : "bg-[#0f1b1d]")} />
+    <div className={cn("flex h-full flex-1 gap-1 p-1.5", dark ? "bg-[#17202a]" : "bg-[#f4f8fc]")}>
+      <div className={cn("w-3 rounded-sm", dark ? "bg-[#131b23]" : "bg-[#384959]")} />
       <div className="flex flex-1 flex-col gap-1">
-        <div className="h-1.5 w-2/3 rounded-sm bg-[#0d9488]" />
-        <div className={cn("flex-1 rounded-sm", dark ? "bg-[#1b2c2f]" : "bg-white ring-1 ring-black/5")} />
+        <div className="h-1.5 w-2/3 rounded-sm bg-[#6a89a7]" />
+        <div className={cn("flex-1 rounded-sm", dark ? "bg-[#1f2a35]" : "bg-white ring-1 ring-black/5")} />
       </div>
     </div>
   );

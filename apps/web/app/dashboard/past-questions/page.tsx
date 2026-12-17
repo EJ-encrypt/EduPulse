@@ -15,6 +15,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 
 const COLUMNS = [
   "id",
+  "kind",
   "subject",
   "topic",
   "year",
@@ -28,8 +29,10 @@ const COLUMNS = [
   "explanation",
 ] as const;
 
-const TEMPLATE_ROW = [
+const TEMPLATE_ROWS = [
+  [
   "bece-2019-mathematics-12",
+  "objective",
   "Mathematics",
   "Fractions",
   "2019",
@@ -41,6 +44,22 @@ const TEMPLATE_ROW = [
   "5/6",
   "B",
   "Use the LCD 12: 8/12 + 3/12 = 11/12.",
+  ],
+  [
+    "bece-2019-mathematics-theory-2",
+    "theory",
+    "Mathematics",
+    "Fractions",
+    "2019",
+    "2",
+    "A farmer shares 3/4 of his land equally among his 3 children. What fraction of the land does each child get? Show your working.",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "3/4 ÷ 3 = 1/4 (1 mark for method, 1 for division, 1 for answer).",
+  ],
 ];
 
 /** Minimal CSV parser that handles quoted fields, commas and line breaks inside quotes. */
@@ -89,8 +108,10 @@ function toOptionalInt(value: unknown): number | null {
 function normalise(raw: Record<string, unknown>): PastQuestionUpload {
   const text = (k: string) => String(raw[k] ?? "").trim();
   const year = toOptionalInt(raw.year);
+  const theory = text("kind").toUpperCase() === "THEORY";
   return {
     id: text("id") || undefined,
+    kind: theory ? "THEORY" : "OBJECTIVE",
     subject: text("subject"),
     topic: text("topic"),
     year,
@@ -100,7 +121,7 @@ function normalise(raw: Record<string, unknown>): PastQuestionUpload {
     optionB: text("optionB"),
     optionC: text("optionC"),
     optionD: text("optionD"),
-    correctAnswer: toAnswer(raw.correctAnswer),
+    correctAnswer: theory ? 0 : toAnswer(raw.correctAnswer),
     explanation: text("explanation") || null,
     isSample: typeof raw.isSample === "boolean" ? raw.isSample : year === null,
   };
@@ -108,10 +129,14 @@ function normalise(raw: Record<string, unknown>): PastQuestionUpload {
 
 function validate(q: PastQuestionUpload, index: number): string | null {
   const where = `Question ${index + 1}${q.id ? ` (${q.id})` : ""}`;
-  for (const key of ["subject", "topic", "question", "optionA", "optionB", "optionC", "optionD"] as const) {
+  const theory = q.kind === "THEORY";
+  const required = theory
+    ? (["subject", "topic", "question"] as const)
+    : (["subject", "topic", "question", "optionA", "optionB", "optionC", "optionD"] as const);
+  for (const key of required) {
     if (!q[key]) return `${where}: "${key}" is empty.`;
   }
-  if (![1, 2, 3, 4].includes(q.correctAnswer)) return `${where}: correctAnswer must be A–D (or 1–4).`;
+  if (!theory && ![1, 2, 3, 4].includes(q.correctAnswer)) return `${where}: correctAnswer must be A–D (or 1–4).`;
   if (q.year !== null && q.year !== undefined && (!Number.isInteger(q.year) || q.year < 1990 || q.year > 2100))
     return `${where}: year looks wrong.`;
   if (q.number !== null && q.number !== undefined && (!Number.isInteger(q.number) || q.number < 1))
@@ -129,14 +154,15 @@ function parseFile(name: string, text: string): PastQuestionUpload[] {
   const rows = parseCsv(text.replace(/^\uFEFF/, ""));
   if (rows.length < 2) throw new Error("The CSV file has no questions under the header row.");
   const header = rows[0].map((h) => h.trim());
-  const missing = COLUMNS.filter((c) => c !== "id" && c !== "explanation" && !header.includes(c));
+  const optional = ["id", "kind", "explanation", "optionA", "optionB", "optionC", "optionD", "correctAnswer"];
+  const missing = COLUMNS.filter((c) => !optional.includes(c) && !header.includes(c));
   if (missing.length) throw new Error(`The CSV header is missing: ${missing.join(", ")}.`);
   return rows.slice(1).map((r) => normalise(Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""]))));
 }
 
 function downloadTemplate() {
   const quote = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const csv = [COLUMNS.join(","), TEMPLATE_ROW.map(quote).join(",")].join("\n");
+  const csv = [COLUMNS.join(","), ...TEMPLATE_ROWS.map((row) => row.map(quote).join(","))].join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
@@ -270,7 +296,9 @@ export default function PastQuestionsPage() {
                     </p>
                     <p className="mt-1">{q.question}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Answer: {"ABCD"[q.correctAnswer - 1]}. {[q.optionA, q.optionB, q.optionC, q.optionD][q.correctAnswer - 1]}
+                      {q.kind === "THEORY"
+                        ? `Theory${q.explanation ? ` · Marking guide: ${q.explanation}` : ""}`
+                        : `Answer: ${"ABCD"[q.correctAnswer - 1]}. ${[q.optionA, q.optionB, q.optionC, q.optionD][q.correctAnswer - 1]}`}
                     </p>
                   </li>
                 ))}
@@ -278,7 +306,7 @@ export default function PastQuestionsPage() {
               {pending.length > preview.length && (
                 <p className="mt-2 text-xs text-muted-foreground">…and {pending.length - preview.length} more.</p>
               )}
-              <button onClick={upload} disabled={busy} className="ep-btn mt-4 rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-white disabled:opacity-60">
+              <button onClick={upload} disabled={busy} className="ep-btn mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60">
                 {busy ? "Uploading…" : `Upload ${pending.length} questions`}
               </button>
             </div>
@@ -292,6 +320,11 @@ export default function PastQuestionsPage() {
               </li>
               <li>
                 <code>topic</code> should match the topic names teachers use, so practice and quiz results line up.
+              </li>
+              <li>
+                <code>kind</code> is <code>objective</code> (the default) or <code>theory</code>. Theory questions leave the
+                options and <code>correctAnswer</code> blank and put the marking scheme in <code>explanation</code>. Teachers
+                can add them to quizzes; Practice uses objective questions only.
               </li>
               <li>
                 <code>correctAnswer</code> is A, B, C or D.
@@ -328,6 +361,7 @@ export default function PastQuestionsPage() {
                       <li key={t.topic} className="flex items-center justify-between gap-2 px-3 py-2">
                         <span>{t.topic}</span>
                         <span className="flex items-center gap-2 text-muted-foreground">
+                          {t.theory > 0 && <span>{t.theory} theory</span>}
                           {t.ours > 0 && <span>{t.ours} yours</span>}
                           {t.shared > 0 && <span>{t.shared} shared</span>}
                           {t.ours > 0 && (

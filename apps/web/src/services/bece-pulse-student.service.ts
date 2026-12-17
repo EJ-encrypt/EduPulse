@@ -90,7 +90,8 @@ export interface StudentProjectedAggregate {
   studentId: string;
   classId: string;
   basedOnMock: ProjectedAggregateBasedOnMock | null;
-  projectedAggregate: { lowerBound: number; upperBound: number } | null;
+  projectedAggregate: { lowerBound: number; upperBound: number; mostLikely: number } | null;
+  mocksUsed: number;
   confidence: ProjectionConfidence | null;
   explanation: string | null;
   subjects: ProjectedSubject[];

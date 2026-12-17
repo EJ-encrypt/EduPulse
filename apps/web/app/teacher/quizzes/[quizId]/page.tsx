@@ -27,6 +27,8 @@ interface QuizAnalytics {
 }
 
 interface QuizResultRow {
+  attemptId: string;
+  pendingMarking: boolean;
   student: string;
   score: number | null;
   totalMarks: number;
@@ -37,6 +39,7 @@ interface QuizResultRow {
 interface QuizResults {
   quiz: {
     title: string;
+    theoryQuestions: number;
     subject: string;
     class: string;
   };
@@ -204,6 +207,13 @@ export default function TeacherQuizResultsPage() {
           Student Results
         </h2>
 
+        {results.results.some((r) => r.pendingMarking) && (
+          <p className="mt-2 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+            {results.results.filter((r) => r.pendingMarking).length} submission(s) have written answers waiting for
+            you to mark. Their scores count objective questions only until you do.
+          </p>
+        )}
+
         {results.results.length === 0 ? (
           <div className="mt-3 ep-card p-6 text-sm text-muted-foreground">
             No students have submitted this quiz yet.
@@ -225,6 +235,11 @@ export default function TeacherQuizResultsPage() {
                   <th className="px-4 py-3 text-left text-sm font-medium">
                     Submitted At
                   </th>
+                  {results.quiz.theoryQuestions > 0 && (
+                    <th className="px-4 py-3 text-left text-sm font-medium">
+                      Written answers
+                    </th>
+                  )}
                 </tr>
               </thead>
 
@@ -262,6 +277,21 @@ export default function TeacherQuizResultsPage() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         {new Date(row.submittedAt).toLocaleDateString()}
                       </td>
+
+                      {results.quiz.theoryQuestions > 0 && (
+                        <td className="px-4 py-3 text-sm">
+                          <Link
+                            href={`/teacher/quizzes/${quizId}/mark/${row.attemptId}`}
+                            className={
+                              row.pendingMarking
+                                ? "ep-btn inline-flex rounded-lg px-3 py-1.5 text-xs"
+                                : "text-xs font-medium text-brand-strong hover:underline"
+                            }
+                          >
+                            {row.pendingMarking ? "Mark now" : "Marked · view"}
+                          </Link>
+                        </td>
+                      )}
                     </tr>
                   );
 

@@ -22,30 +22,14 @@ export const PROJECTED_AGGREGATE_CONFIG = {
   HIGH_EVIDENCE_QUESTIONS_MULTIPLIER: 2,
   HIGH_EVIDENCE_MARKS_MULTIPLIER: 2,
 
-  // A trend nudge is always exactly one grade, in the direction of the
-  // Mock-to-Mock movement — never more, regardless of how large the actual
-  // grade jump was. This is the conservatism guard: quiz/topic evidence can
-  // never move the point estimate at all, only the confidence and range
-  // width around it.
-  TREND_GRADE_NUDGE: 1,
+  // The projection looks at this many of the most recent Mocks. The range
+  // runs from the best to the worst of them, and the most likely value is
+  // their recency-weighted average (weights 1, 2, 3).
+  RECENT_MOCKS_WINDOW: 3,
 
-  // Per-subject grade-range half-width (in grades), applied around the
-  // trend-nudged projected grade. Wider when the subject's ongoing quiz
-  // evidence is insufficient, narrower once real evidence exists — this is
-  // what keeps the range honest instead of false precision.
-  RANGE_HALF_WIDTH_INSUFFICIENT_EVIDENCE: 2,
-  RANGE_HALF_WIDTH_WITH_EVIDENCE: 1,
-
-  // Overall projection confidence is evaluated across the 6 subjects
-  // actually selected into the aggregate (4 CORE + best 2 ELIGIBLE).
-  // HIGH requires every selected subject to carry at least MODERATE quiz
-  // evidence, at least half of them at HIGH, AND genuine multi-Mock trend
-  // data (i.e. more than just Mock 1 alone).
-  HIGH_CONFIDENCE_MIN_EVIDENCED_SUBJECTS: 6,
-  HIGH_CONFIDENCE_MIN_STRONG_SUBJECTS: 3,
-  // LOW applies when quiz/topic evidence covers this many or fewer of the
-  // 6 selected subjects, regardless of Mock trend.
-  LOW_CONFIDENCE_MAX_EVIDENCED_SUBJECTS: 2,
+  // With RECENT_MOCKS_WINDOW Mocks whose aggregates differ by at most this
+  // much, confidence is HIGH. One Mock is always LOW, two MODERATE.
+  HIGH_CONFIDENCE_MAX_SPREAD: 6,
 
 } as const;
 

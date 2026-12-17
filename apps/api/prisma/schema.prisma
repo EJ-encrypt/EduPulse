@@ -279,12 +279,19 @@ model Quiz {
 model Question {
   id            String          @id @default(uuid())
   quizId        String
+  // OBJECTIVE questions have four options and a correctAnswer of 1-4.
+  // THEORY questions are answered in writing and marked by the teacher;
+  // their options are empty strings and correctAnswer is 0.
+  kind          QuestionKind    @default(OBJECTIVE)
   question      String
   optionA       String
   optionB       String
   optionC       String
   optionD       String
   correctAnswer Int
+  // Model answer or marking scheme for THEORY questions. Shown to the
+  // teacher while marking, and to the student once marked.
+  markingGuide  String?
   marks         Int             @default(1)
   topicId       String?
   answers       StudentAnswer[]
@@ -299,6 +306,9 @@ model QuizAttempt {
   studentId             String
   score                 Int?
   totalMarks            Int
+  // True while THEORY answers wait for the teacher. Until then, score
+  // holds only the OBJECTIVE marks.
+  pendingMarking        Boolean         @default(false)
   startedAt             DateTime        @default(now())
   submittedAt           DateTime?
   expiresAt             DateTime?
@@ -315,7 +325,14 @@ model StudentAnswer {
 
   questionId String
 
+  // 1-4 for OBJECTIVE questions; 0 for THEORY questions.
   selectedAnswer Int
+
+  // THEORY questions only: the student's written answer, and the marks and
+  // comment the teacher gives it (awardedMarks is null until marked).
+  textAnswer   String?
+  awardedMarks Int?
+  feedback     String?
 
   attempt QuizAttempt @relation(fields: [attemptId], references: [id])
 
@@ -353,13 +370,16 @@ enum BeceSubjectCategory {
 // Past BECE questions for student practice. National, not per school: the
 // subject is matched to a school's subject by name (see practice.service).
 model PastQuestion {
-  id            String  @id @default(uuid())
+  id            String       @id @default(uuid())
   subject       String
   topic         String
   // Exam year and question number for official past papers. Both are null
   // for BECE-style sample questions written for practice.
   year          Int?
   number        Int?
+  // THEORY questions have empty options, correctAnswer 0, and keep their
+  // marking scheme in explanation. Practice only uses OBJECTIVE questions.
+  kind          QuestionKind @default(OBJECTIVE)
   question      String
   optionA       String
   optionB       String
@@ -367,7 +387,7 @@ model PastQuestion {
   optionD       String
   correctAnswer Int
   explanation   String?
-  isSample      Boolean @default(false)
+  isSample      Boolean      @default(false)
   // null = shared bank loaded by EduPulse; otherwise uploaded by that
   // school's admin and visible only to its students.
   schoolId      String?
@@ -400,6 +420,11 @@ model PracticeAttempt {
   subject Subject @relation(fields: [subjectId], references: [id])
 
   @@index([studentId, subjectId])
+}
+
+enum QuestionKind {
+  OBJECTIVE
+  THEORY
 }
 
 enum PracticeSource {

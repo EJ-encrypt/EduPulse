@@ -1,9 +1,11 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { QuestionKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 import { CreateQuizDto } from './dto/create-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { SubmitQuizDto } from './dto/submit-quiz.dto';
+import { MarkAttemptDto } from './dto/mark-attempt.dto';
 
 
 @Injectable()
@@ -159,6 +161,8 @@ export class QuizService {
     }
 
 
+    const isTheory = dto.kind === QuestionKind.THEORY;
+
     return this.prisma.$transaction(async (tx) => {
 
       const question = await tx.question.create({
@@ -167,26 +171,33 @@ export class QuizService {
 
           quizId,
 
+          kind:
+            isTheory ? QuestionKind.THEORY : QuestionKind.OBJECTIVE,
+
           question:
             dto.question,
 
           topicId:
             dto.topicId,
 
+          // THEORY questions have no options; see the Question model.
           optionA:
-            dto.optionA,
+            isTheory ? '' : dto.optionA,
 
           optionB:
-            dto.optionB,
+            isTheory ? '' : dto.optionB,
 
           optionC:
-            dto.optionC,
+            isTheory ? '' : dto.optionC,
 
           optionD:
-            dto.optionD,
+            isTheory ? '' : dto.optionD,
 
           correctAnswer:
-            dto.correctAnswer,
+            isTheory ? 0 : dto.correctAnswer,
+
+          markingGuide:
+            dto.markingGuide?.trim() || null,
 
           marks:
             dto.marks,
@@ -565,6 +576,10 @@ const attempt =
 
             id: question.id,
 
+            kind: question.kind,
+
+            marks: question.marks,
+
             question:
               question.question,
 
@@ -659,58 +674,61 @@ async submitQuiz(
 }
 
   let score = 0;
+  let pendingMarking = false;
 
+  const answered = new Set<string>();
 
-  const answers = dto.answers.map(
-    (answer) => {
+  const answers: {
+    attemptId: string;
+    questionId: string;
+    selectedAnswer: number;
+    textAnswer?: string;
+    awardedMarks?: number | null;
+  }[] = dto.answers.map((answer) => {
+    const question = attempt.quiz.questions.find((q) => q.id === answer.questionId);
+    if (!question) {
+      throw new NotFoundException('Question not found');
+    }
+    answered.add(question.id);
 
-      const question =
-        attempt.quiz.questions.find(
-          (q) => q.id === answer.questionId,
-        );
-
-
-      if (!question) {
-
-        throw new NotFoundException(
-          'Question not found',
-        );
-
-      }
-
-
-      if (
-        question.correctAnswer ===
-        answer.selectedAnswer
-      ) {
-
-        score += question.marks;
-
-      }
-
-
+    if (question.kind === QuestionKind.THEORY) {
+      const text = answer.textAnswer?.trim() ?? '';
+      // A blank written answer gets 0 straight away; anything else waits
+      // for the teacher.
+      if (text) pendingMarking = true;
       return {
-
         attemptId,
-
-        questionId:
-          answer.questionId,
-
-        selectedAnswer:
-          answer.selectedAnswer,
-
+        questionId: question.id,
+        selectedAnswer: 0,
+        textAnswer: text,
+        awardedMarks: text ? null : 0,
       };
+    }
 
-    },
-  );
-
-
-  await this.prisma.studentAnswer.createMany({
-
-    data: answers,
-
+    if (answer.selectedAnswer === undefined) {
+      throw new BadRequestException('Choose an option for every objective question you answer');
+    }
+    if (question.correctAnswer === answer.selectedAnswer) {
+      score += question.marks;
+    }
+    return {
+      attemptId,
+      questionId: question.id,
+      selectedAnswer: answer.selectedAnswer,
+    };
   });
 
+  // Unanswered theory questions are recorded as blank with 0 marks, so the
+  // teacher's marking list is complete.
+  for (const question of attempt.quiz.questions) {
+    if (question.kind === QuestionKind.THEORY && !answered.has(question.id)) {
+      answers.push({ attemptId, questionId: question.id, selectedAnswer: 0, textAnswer: '', awardedMarks: 0 });
+    }
+  }
+
+  await this.prisma.studentAnswer.createMany({
+    data: answers,
+  });
 
   const updatedAttempt =
     await this.prisma.quizAttempt.update({
@@ -723,6 +741,8 @@ async submitQuiz(
       data: {
 
         score,
+
+        pendingMarking,
 
         submittedAt:
           new Date(),
@@ -741,6 +761,8 @@ async submitQuiz(
 
     score:
       updatedAttempt.score,
+
+    pendingMarking,
 
     totalMarks:
       updatedAttempt.totalMarks,
@@ -881,6 +903,9 @@ async getQuizReview(
     totalMarks:
       attempt.totalMarks,
 
+    pendingMarking:
+      attempt.pendingMarking,
+
     submittedAt:
       attempt.submittedAt,
 
@@ -897,10 +922,28 @@ async getQuizReview(
             );
 
 
+          if (question.kind === QuestionKind.THEORY) {
+            const marked = studentAnswer?.awardedMarks !== null && studentAnswer?.awardedMarks !== undefined;
+            return {
+              number: index + 1,
+              kind: question.kind,
+              question: question.question,
+              marks: question.marks,
+              yourText: studentAnswer?.textAnswer ?? '',
+              awardedMarks: marked ? studentAnswer!.awardedMarks : null,
+              feedback: marked ? studentAnswer!.feedback : null,
+              // The marking guide is shown only once the answer is marked.
+              markingGuide: marked ? question.markingGuide : null,
+            };
+          }
+
           return {
 
             number:
               index + 1,
+
+            kind:
+              question.kind,
 
             question:
               question.question,
@@ -956,6 +999,8 @@ async getQuizResultsForTeacher(
     },
 
     include: {
+
+      questions: { where: { kind: QuestionKind.THEORY }, select: { id: true } },
 
       subject: true,
 
@@ -1023,6 +1068,8 @@ async getQuizResultsForTeacher(
 
       title: quiz.title,
 
+      theoryQuestions: quiz.questions.length,
+
       subject: quiz.subject.name,
 
       class: quiz.class.level,
@@ -1032,6 +1079,12 @@ async getQuizResultsForTeacher(
 
     results: quiz.attempts.map(
       (attempt) => ({
+
+        attemptId:
+          attempt.id,
+
+        pendingMarking:
+          attempt.pendingMarking,
 
         student:
 
@@ -1057,6 +1110,106 @@ async getQuizResultsForTeacher(
 
     };
 
+  }
+
+  /** The theory answers in one submitted attempt, for the quiz's teacher. */
+  async getAttemptForMarking(attemptId: string, teacherId: string) {
+    const attempt = await this.prisma.quizAttempt.findUnique({
+      where: { id: attemptId },
+      include: {
+        student: { select: { firstName: true, lastName: true, studentId: true } },
+        quiz: {
+          select: {
+            id: true,
+            title: true,
+            teacherId: true,
+            questions: { where: { kind: QuestionKind.THEORY }, orderBy: { createdAt: 'asc' } },
+          },
+        },
+        answers: { where: { question: { kind: QuestionKind.THEORY } } },
+      },
+    });
+    if (!attempt || !attempt.submittedAt) throw new NotFoundException('Submission not found');
+    if (attempt.quiz.teacherId !== teacherId) throw new ForbiddenException('You cannot mark this quiz');
+
+    return {
+      attemptId: attempt.id,
+      quizId: attempt.quiz.id,
+      quizTitle: attempt.quiz.title,
+      student: `${attempt.student.firstName} ${attempt.student.lastName}`,
+      studentCode: attempt.student.studentId,
+      score: attempt.score,
+      totalMarks: attempt.totalMarks,
+      pendingMarking: attempt.pendingMarking,
+      questions: attempt.quiz.questions.map((q) => {
+        const a = attempt.answers.find((x) => x.questionId === q.id);
+        return {
+          questionId: q.id,
+          question: q.question,
+          marks: q.marks,
+          markingGuide: q.markingGuide,
+          textAnswer: a?.textAnswer ?? '',
+          awardedMarks: a?.awardedMarks ?? null,
+          feedback: a?.feedback ?? null,
+        };
+      }),
+    };
+  }
+
+  /**
+   * Saves the teacher's marks for theory answers and recalculates the
+   * attempt score (objective marks + theory marks). Marking can be saved in
+   * parts; the attempt stops being pending once every theory answer has marks.
+   */
+  async markAttempt(attemptId: string, teacherId: string, dto: MarkAttemptDto) {
+    const attempt = await this.prisma.quizAttempt.findUnique({
+      where: { id: attemptId },
+      include: {
+        quiz: { select: { teacherId: true } },
+        answers: { include: { question: { select: { kind: true, marks: true, correctAnswer: true } } } },
+      },
+    });
+    if (!attempt || !attempt.submittedAt) throw new NotFoundException('Submission not found');
+    if (attempt.quiz.teacherId !== teacherId) throw new ForbiddenException('You cannot mark this quiz');
+
+    const byQuestion = new Map(attempt.answers.map((a) => [a.questionId, a]));
+    for (const mark of dto.marks) {
+      const answer = byQuestion.get(mark.questionId);
+      if (!answer || answer.question.kind !== QuestionKind.THEORY) {
+        throw new BadRequestException('You can only mark theory answers in this submission');
+      }
+      if (mark.awardedMarks > answer.question.marks) {
+        throw new BadRequestException(`That question is worth at most ${answer.question.marks} marks`);
+      }
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      for (const mark of dto.marks) {
+        const answer = byQuestion.get(mark.questionId)!;
+        await tx.studentAnswer.update({
+          where: { id: answer.id },
+          data: { awardedMarks: mark.awardedMarks, feedback: mark.feedback?.trim() || null },
+        });
+        answer.awardedMarks = mark.awardedMarks;
+      }
+
+      let score = 0;
+      let pending = false;
+      for (const a of attempt.answers) {
+        if (a.question.kind === QuestionKind.THEORY) {
+          if (a.awardedMarks === null) pending = true;
+          else score += a.awardedMarks;
+        } else if (a.selectedAnswer === a.question.correctAnswer) {
+          score += a.question.marks;
+        }
+      }
+
+      const updated = await tx.quizAttempt.update({
+        where: { id: attemptId },
+        data: { score, pendingMarking: pending },
+      });
+      return { score: updated.score, totalMarks: updated.totalMarks, pendingMarking: updated.pendingMarking };
+    });
   }
 
 }

@@ -123,7 +123,7 @@ if (!dashboard) {
             { href: "/dashboard/bece-pulse", title: "BECE Pulse", text: "Mocks, results and readiness.", icon: ClipboardCheck },
           ].map((action) => (
             <Link key={action.title} href={action.href} className="ep-card ep-card-link group p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 <action.icon className="h-5 w-5" />
               </span>
               <p className="mt-4 font-semibold">{action.title}</p>

@@ -38,7 +38,7 @@ export default function TeacherProfilePage() {
           style={{ background: "radial-gradient(circle, var(--brand), transparent 70%)" }}
         />
         <div className="relative flex items-center gap-4">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand text-xl font-semibold text-white">{initials}</span>
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-xl font-semibold text-primary-foreground">{initials}</span>
           <div>
             <h1 className="text-2xl font-semibold">
               {account.firstName} {account.lastName}

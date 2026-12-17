@@ -21,6 +21,18 @@ function ordinal(n: number) {
 
 const CONFIDENCE_LABEL = { LOW: "Low confidence", MODERATE: "Moderate confidence", HIGH: "High confidence" };
 
+function projectionHint(projection: StudentProjectedAggregate | null): string {
+  const p = projection?.projectedAggregate;
+  if (projection?.status !== "AVAILABLE" || !p || !projection.confidence) return "Needs a finalised mock";
+  const basis =
+    projection.mocksUsed === 1
+      ? "From your latest mock"
+      : p.lowerBound === p.upperBound
+        ? `Same in your last ${projection.mocksUsed} mocks`
+        : `Most likely ${p.mostLikely} · last ${projection.mocksUsed} mocks`;
+  return `${basis} · ${CONFIDENCE_LABEL[projection.confidence]}`;
+}
+
 export default function StudentProfilePage() {
   const [standing, setStanding] = useState<StudentStanding | null>(null);
   const [projection, setProjection] = useState<StudentProjectedAggregate | null>(null);
@@ -57,7 +69,7 @@ export default function StudentProfilePage() {
         />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand text-xl font-semibold text-white">
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-xl font-semibold text-primary-foreground">
               {initials}
             </span>
             <div>
@@ -100,7 +112,7 @@ export default function StudentProfilePage() {
             <StatCard icon={Trophy} label="Class average" hint={`${latest!.name}`}>
               <CountUp value={latest!.classAverage} decimals={1} />
             </StatCard>
-            <StatCard icon={Target} label="Projected aggregate" hint={projection?.confidence ? CONFIDENCE_LABEL[projection.confidence] : "Needs a finalised mock"}>
+            <StatCard icon={Target} label="Projected aggregate" hint={projectionHint(projection)}>
               {projection?.status === "AVAILABLE" && projection.projectedAggregate ? (
                 projection.projectedAggregate.lowerBound === projection.projectedAggregate.upperBound ? (
                   <CountUp value={projection.projectedAggregate.lowerBound} />
@@ -160,6 +172,8 @@ export default function StudentProfilePage() {
             </div>
           </section>
 
+          <ClassRanking mocks={taken} />
+
           {projection?.status === "AVAILABLE" && (
             <section className="ep-card mt-6 p-6">
               <div className="flex items-start gap-3">
@@ -180,6 +194,69 @@ export default function StudentProfilePage() {
         </>
       )}
     </div>
+  );
+}
+
+function ClassRanking({ mocks }: { mocks: StudentStanding["mocks"] }) {
+  const [selected, setSelected] = useState(mocks.length - 1);
+  const mock = mocks[selected];
+  if (!mock) return null;
+  const you = mock.ranking.find((r) => r.isYou);
+
+  return (
+    <section className="ep-card mt-6 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-6 pb-4">
+        <div>
+          <h2 className="text-lg font-semibold">Class ranking</h2>
+          <p className="text-sm text-muted-foreground">
+            {you ? `You are ${ordinal(you.position)} of ${mock.ranking.length} in ${mock.name}.` : mock.name}
+          </p>
+        </div>
+        {mocks.length > 1 && (
+          <div className="flex flex-wrap gap-2">
+            {mocks.map((m, i) => (
+              <button
+                key={m.mockId}
+                onClick={() => setSelected(i)}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-sm transition-colors",
+                  i === selected ? "border-brand bg-primary text-primary-foreground" : "hover:bg-muted",
+                )}
+              >
+                {m.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <ol className="border-t">
+        {mock.ranking.map((r) => (
+          <li
+            key={`${r.position}-${r.name}`}
+            className={cn(
+              "ep-row flex items-center gap-4 border-b px-6 py-3 last:border-b-0",
+              r.isYou && "bg-brand/15 font-semibold",
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm",
+                r.position <= 3 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {r.position}
+            </span>
+            <span className="flex-1">
+              {r.name}
+              {r.isYou && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">You</span>}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              Aggregate <span className="font-semibold text-foreground">{r.aggregate}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

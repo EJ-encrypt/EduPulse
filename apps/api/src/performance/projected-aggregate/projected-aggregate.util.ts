@@ -82,7 +82,13 @@ export interface ProjectedAggregateResult {
   readonly studentId: string;
   readonly classId: string;
   readonly anchorMock: ProjectedAggregateAnchorMock;
-  readonly projectedAggregate: { readonly lowerBound: number; readonly upperBound: number };
+  readonly projectedAggregate: {
+    readonly lowerBound: number;
+    readonly upperBound: number;
+    readonly mostLikely: number;
+  };
+  // How many recent Mock aggregates the projection is built from.
+  readonly mocksUsed: number;
   readonly confidence: ProjectionConfidence;
   readonly explanation: string;
   readonly subjects: readonly ProjectedSubjectResult[];
@@ -188,14 +194,24 @@ function deriveEvidenceStrength(
 
 }
 
+/** Weighted average that counts recent values more: weights 1, 2, 3, ... */
+function recencyWeightedAverage(values: readonly number[]): number {
+  let total = 0;
+  let weights = 0;
+  values.forEach((value, i) => {
+    total += value * (i + 1);
+    weights += i + 1;
+  });
+  return total / weights;
+}
+
 /**
- * Projects one subject's grade + range. The point estimate (projectedGrade)
- * moves at most one grade away from the latest completed-Mock grade, and
- * ONLY in the direction of a real, observed Mock-to-Mock trend — quiz/topic
- * evidence never shifts the point estimate, it only narrows or widens the
- * uncertainty band around it. This is the conservatism guarantee: a single
- * weak or strong quiz can never turn a Grade 8 into a Grade 2, or vice
- * versa, in one projection cycle.
+ * Projects one subject's grade + range from its recent Mock grades.
+ *  - One Mock: the projection is that grade, with no range.
+ *  - Two or more: the range runs from the best to the worst of the last
+ *    RECENT_MOCKS_WINDOW grades, and the projected (most likely) grade is a
+ *    recency-weighted average of them, so the latest Mock counts most.
+ * Quiz evidence never moves the projection; it is reported for context only.
  */
 function projectSubjectGrade(
   subject: ProjectedSubjectInput,
@@ -213,113 +229,95 @@ function projectSubjectGrade(
     );
   }
 
-  const latestMockGrade = subject.mockHistory[subject.mockHistory.length - 1].grade;
-  const trend = deriveTrend(subject.mockHistory);
-  const evidenceStrength = deriveEvidenceStrength(subject.quizEvidence);
-
-  let projectedGrade = latestMockGrade;
-
-  if (trend === 'IMPROVING') {
-    projectedGrade = clampGrade(latestMockGrade - PROJECTED_AGGREGATE_CONFIG.TREND_GRADE_NUDGE);
-  } else if (trend === 'DECLINING') {
-    projectedGrade = clampGrade(latestMockGrade + PROJECTED_AGGREGATE_CONFIG.TREND_GRADE_NUDGE);
-  }
-
-  const halfWidth =
-    evidenceStrength === 'INSUFFICIENT_DATA'
-      ? PROJECTED_AGGREGATE_CONFIG.RANGE_HALF_WIDTH_INSUFFICIENT_EVIDENCE
-      : PROJECTED_AGGREGATE_CONFIG.RANGE_HALF_WIDTH_WITH_EVIDENCE;
+  const recent = subject.mockHistory
+    .slice(-PROJECTED_AGGREGATE_CONFIG.RECENT_MOCKS_WINDOW)
+    .map((h) => h.grade);
+  const latestMockGrade = recent[recent.length - 1];
 
   return {
-    projectedGrade,
+    projectedGrade: clampGrade(Math.round(recencyWeightedAverage(recent))),
     gradeRange: {
-      lowerBound: clampGrade(projectedGrade - halfWidth),
-      upperBound: clampGrade(projectedGrade + halfWidth),
+      lowerBound: clampGrade(Math.min(...recent)),
+      upperBound: clampGrade(Math.max(...recent)),
     },
     latestMockGrade,
-    trend,
-    evidenceStrength,
+    trend: deriveTrend(subject.mockHistory),
+    evidenceStrength: deriveEvidenceStrength(subject.quizEvidence),
   };
 
 }
 
-/**
- * Overall confidence is evaluated only across the 6 subjects actually
- * selected into the aggregate (4 CORE + best 2 ELIGIBLE) — a strong
- * evidence signal in a non-selected Eligible subject should not inflate
- * confidence in a projection that doesn't use it.
- */
-function deriveConfidence(
-  selectedSix: readonly ProjectedSubjectResult[],
-): ProjectionConfidence {
-
-  const evidencedCount = selectedSix.filter(
-    (s) => s.evidenceStrength !== 'INSUFFICIENT_DATA',
-  ).length;
-
-  const strongCount = selectedSix.filter(
-    (s) => s.evidenceStrength === 'HIGH',
-  ).length;
-
-  const hasMultiMockTrend = selectedSix.some(
-    (s) => s.trend !== 'INSUFFICIENT_DATA',
-  );
-
-  if (
-    hasMultiMockTrend &&
-    evidencedCount >= PROJECTED_AGGREGATE_CONFIG.HIGH_CONFIDENCE_MIN_EVIDENCED_SUBJECTS &&
-    strongCount >= PROJECTED_AGGREGATE_CONFIG.HIGH_CONFIDENCE_MIN_STRONG_SUBJECTS
-  ) {
-    return 'HIGH';
+/** 4 CORE + best 2 ELIGIBLE grades, or null when the set is incomplete. */
+function aggregateOf(
+  grades: readonly { category: ProjectionSubjectCategory; grade: number }[],
+): number | null {
+  const core = grades.filter((g) => g.category === 'CORE').map((g) => g.grade);
+  const eligible = grades
+    .filter((g) => g.category === 'ELIGIBLE')
+    .map((g) => g.grade)
+    .sort((a, b) => a - b);
+  if (core.length !== REQUIRED_CORE_COUNT || eligible.length < SELECTED_ELIGIBLE_COUNT) {
+    return null;
   }
-
-  if (evidencedCount <= PROJECTED_AGGREGATE_CONFIG.LOW_CONFIDENCE_MAX_EVIDENCED_SUBJECTS) {
-    return 'LOW';
-  }
-
-  return 'MODERATE';
-
+  return [...core, ...eligible.slice(0, SELECTED_ELIGIBLE_COUNT)].reduce((a, b) => a + b, 0);
 }
 
-function explanationFor(confidence: ProjectionConfidence): string {
-
-  switch (confidence) {
-
-    case 'HIGH':
-      return 'Your projection is based on strong Mock performance and consistent recent quiz/topic evidence across your subjects.';
-
-    case 'MODERATE':
-      return 'Your projection is based on Mock performance and recent quiz/topic performance.';
-
-    case 'LOW':
-    default:
-      return 'Your projection is anchored by your latest Mock. More quiz evidence is needed for a stronger confidence level.';
-
+/**
+ * The student's actual aggregate in each completed Mock up to the anchor,
+ * oldest first, rebuilt from the per-subject grade histories. Mocks where
+ * the student lacks a full 4 CORE + 2 ELIGIBLE set are skipped.
+ */
+function mockAggregates(input: ProjectedAggregateInput): number[] {
+  const mockNumbers = new Set<number>();
+  for (const subject of input.subjects) {
+    for (const entry of subject.mockHistory) {
+      if (entry.mockNumber <= input.anchorMock.mockNumber) mockNumbers.add(entry.mockNumber);
+    }
   }
+  const result: number[] = [];
+  for (const mockNumber of [...mockNumbers].sort((a, b) => a - b)) {
+    const grades = input.subjects.flatMap((subject) => {
+      const entry = subject.mockHistory.find((h) => h.mockNumber === mockNumber);
+      return entry ? [{ category: subject.category, grade: entry.grade }] : [];
+    });
+    const aggregate = aggregateOf(grades);
+    if (aggregate !== null) result.push(aggregate);
+  }
+  return result;
+}
 
+/**
+ * Confidence reflects how many Mocks the projection rests on and how
+ * consistent they were: one Mock is LOW, two are MODERATE, and three or
+ * more are HIGH when their aggregates stay within a narrow spread.
+ */
+function deriveConfidence(recentAggregates: readonly number[]): ProjectionConfidence {
+  if (recentAggregates.length <= 1) return 'LOW';
+  if (recentAggregates.length === 2) return 'MODERATE';
+  const spread = Math.max(...recentAggregates) - Math.min(...recentAggregates);
+  return spread <= PROJECTED_AGGREGATE_CONFIG.HIGH_CONFIDENCE_MAX_SPREAD ? 'HIGH' : 'MODERATE';
+}
+
+function explanationFor(mocksUsed: number): string {
+  if (mocksUsed <= 1) {
+    return 'Your projection is your latest Mock aggregate. Once another Mock is recorded, it becomes a range from your best to your worst recent Mock.';
+  }
+  return `Your projection uses your last ${mocksUsed} Mocks: the range runs from your best to your worst of them, and the most likely value counts your latest Mock the most.`;
 }
 
 /**
  * Calculates the EduPulse Projected Aggregate.
  *
- * Methodology (deterministic, no ML, no opaque statistics):
- *  1. Each subject's projected grade anchors on its LATEST completed-Mock
- *     grade, nudged by at most one grade in the direction of genuine
- *     Mock-to-Mock trend (never nudged by quiz evidence directly).
- *  2. Each subject gets an uncertainty range around that point estimate —
- *     narrower when the subject has sufficient ongoing quiz/topic evidence,
- *     wider when it doesn't.
- *  3. The aggregate is built from exactly 4 CORE + the best 2 ELIGIBLE
- *     projected grades (selected once, by point estimate, and reused for
- *     both bounds) — never from an average of historical aggregate numbers.
- *  4. lowerBound = sum of the selected 6 subjects' range lower bounds
- *     (best plausible outcome); upperBound = sum of their range upper
- *     bounds (more conservative outcome). Both are guaranteed integers in
- *     [6, 54], and lowerBound <= upperBound always holds because each
- *     subject's own range lower bound never exceeds its upper bound.
- *  5. Confidence and the accompanying explanation are derived from how much
- *     of the selected 6 subjects' evidence is usable — never a fabricated
- *     statistical percentage.
+ * Methodology (deterministic and explainable):
+ *  1. Take the student's actual aggregate (4 CORE + best 2 ELIGIBLE) in each
+ *     completed Mock up to the anchor, and keep the last RECENT_MOCKS_WINDOW.
+ *  2. With one Mock, the projection is that aggregate (lower = upper).
+ *  3. With two or more, lowerBound is the best (smallest) and upperBound the
+ *     worst (largest) of those aggregates, and mostLikely is their
+ *     recency-weighted average (weights 1, 2, 3), rounded.
+ *  4. Each subject is projected the same way from its own Mock grades, so
+ *     students can see which subjects move their aggregate.
+ *  5. Confidence grows with the number of Mocks and their consistency.
  */
 export function calculateProjectedAggregate(
   input: ProjectedAggregateInput,
@@ -345,23 +343,19 @@ export function calculateProjectedAggregate(
     projection: projectSubjectGrade(subject),
   }));
 
-  // Best two ELIGIBLE subjects by projected grade — same deterministic
-  // tie-break as the Mock Aggregate engine (numerically smaller subjectId
-  // wins a tie), selected once so the same pair anchors both bounds.
-  const eligibleProjections = projections.filter(
-    (p) => p.subject.category === 'ELIGIBLE',
-  );
-
-  const sortedEligible = [...eligibleProjections].sort((a, b) => {
-    if (a.projection.projectedGrade !== b.projection.projectedGrade) {
-      return a.projection.projectedGrade - b.projection.projectedGrade;
-    }
-    return a.subject.subjectId < b.subject.subjectId
-      ? -1
-      : a.subject.subjectId > b.subject.subjectId
-        ? 1
-        : 0;
-  });
+  // Best two ELIGIBLE subjects by projected grade (smaller subjectId wins a tie).
+  const sortedEligible = projections
+    .filter((p) => p.subject.category === 'ELIGIBLE')
+    .sort((a, b) => {
+      if (a.projection.projectedGrade !== b.projection.projectedGrade) {
+        return a.projection.projectedGrade - b.projection.projectedGrade;
+      }
+      return a.subject.subjectId < b.subject.subjectId
+        ? -1
+        : a.subject.subjectId > b.subject.subjectId
+          ? 1
+          : 0;
+    });
 
   const selectedEligibleIds = new Set(
     sortedEligible.slice(0, SELECTED_ELIGIBLE_COUNT).map((p) => p.subject.subjectId),
@@ -382,20 +376,31 @@ export function calculateProjectedAggregate(
     }),
   );
 
-  const selectedSix = subjectResults.filter((s) => s.selectedForAggregate);
+  let recentAggregates = mockAggregates(input).slice(-PROJECTED_AGGREGATE_CONFIG.RECENT_MOCKS_WINDOW);
+  if (recentAggregates.length === 0) {
+    // Defensive: should not happen, as the anchor Mock always has a full set.
+    recentAggregates = [
+      subjectResults
+        .filter((s) => s.selectedForAggregate)
+        .reduce((sum, s) => sum + s.projectedGrade, 0),
+    ];
+  }
 
-  const lowerBound = selectedSix.reduce((sum, s) => sum + s.gradeRange.lowerBound, 0);
-  const upperBound = selectedSix.reduce((sum, s) => sum + s.gradeRange.upperBound, 0);
-
-  const confidence = deriveConfidence(selectedSix);
+  const lowerBound = Math.min(...recentAggregates);
+  const upperBound = Math.max(...recentAggregates);
+  const mostLikely = Math.min(
+    upperBound,
+    Math.max(lowerBound, Math.round(recencyWeightedAverage(recentAggregates))),
+  );
 
   return {
     studentId: input.studentId,
     classId: input.classId,
     anchorMock: input.anchorMock,
-    projectedAggregate: { lowerBound, upperBound },
-    confidence,
-    explanation: explanationFor(confidence),
+    projectedAggregate: { lowerBound, upperBound, mostLikely },
+    mocksUsed: recentAggregates.length,
+    confidence: deriveConfidence(recentAggregates),
+    explanation: explanationFor(recentAggregates.length),
     subjects: subjectResults,
   };
 

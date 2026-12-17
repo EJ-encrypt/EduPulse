@@ -21,6 +21,7 @@ interface PastQuestionFile {
   optionD: string;
   correctAnswer: number;
   explanation?: string | null;
+  kind?: 'OBJECTIVE' | 'THEORY';
   isSample?: boolean;
 }
 
@@ -29,10 +30,14 @@ const DIR = join(__dirname, 'past-questions');
 
 function check(q: PastQuestionFile, file: string) {
   const where = `${file}: question "${q.id ?? '(no id)'}"`;
-  for (const key of ['id', 'subject', 'topic', 'question', 'optionA', 'optionB', 'optionC', 'optionD'] as const) {
+  const theory = q.kind === 'THEORY';
+  const required = theory
+    ? (['id', 'subject', 'topic', 'question'] as const)
+    : (['id', 'subject', 'topic', 'question', 'optionA', 'optionB', 'optionC', 'optionD'] as const);
+  for (const key of required) {
     if (typeof q[key] !== 'string' || !q[key].trim()) throw new Error(`${where} is missing "${key}"`);
   }
-  if (![1, 2, 3, 4].includes(q.correctAnswer)) throw new Error(`${where}: correctAnswer must be 1-4`);
+  if (!theory && ![1, 2, 3, 4].includes(q.correctAnswer)) throw new Error(`${where}: correctAnswer must be 1-4`);
 }
 
 async function main() {
@@ -47,12 +52,14 @@ async function main() {
         topic: q.topic.trim(),
         year: q.year ?? null,
         number: q.number ?? null,
+        kind: q.kind === 'THEORY' ? ('THEORY' as const) : ('OBJECTIVE' as const),
         question: q.question,
-        optionA: q.optionA,
-        optionB: q.optionB,
-        optionC: q.optionC,
-        optionD: q.optionD,
-        correctAnswer: q.correctAnswer,
+        // THEORY questions have no options (see the PastQuestion model).
+        optionA: q.kind === 'THEORY' ? '' : q.optionA,
+        optionB: q.kind === 'THEORY' ? '' : q.optionB,
+        optionC: q.kind === 'THEORY' ? '' : q.optionC,
+        optionD: q.kind === 'THEORY' ? '' : q.optionD,
+        correctAnswer: q.kind === 'THEORY' ? 0 : q.correctAnswer,
         explanation: q.explanation ?? null,
         isSample: q.isSample ?? false,
         // Files in this folder form the shared bank for every school.

@@ -15,7 +15,7 @@ export class PastQuestionsAdminService {
 
   async summary(schoolId: string) {
     const groups = await this.prisma.pastQuestion.groupBy({
-      by: ['subject', 'topic', 'schoolId'],
+      by: ['subject', 'topic', 'schoolId', 'kind'],
       where: { OR: [{ schoolId: null }, { schoolId }] },
       _count: { _all: true },
     });
@@ -25,12 +25,22 @@ export class PastQuestionsAdminService {
       _count: { _all: true },
     });
 
-    const subjects = new Map<string, { subject: string; total: number; ours: number; topics: Array<{ topic: string; shared: number; ours: number }>; years: number[] }>();
+    const subjects = new Map<
+      string,
+      {
+        subject: string;
+        total: number;
+        ours: number;
+        theory: number;
+        topics: Array<{ topic: string; shared: number; ours: number; theory: number }>;
+        years: number[];
+      }
+    >();
     for (const g of groups) {
-      const entry = subjects.get(g.subject) ?? { subject: g.subject, total: 0, ours: 0, topics: [], years: [] };
+      const entry = subjects.get(g.subject) ?? { subject: g.subject, total: 0, ours: 0, theory: 0, topics: [], years: [] };
       let topic = entry.topics.find((t) => t.topic === g.topic);
       if (!topic) {
-        topic = { topic: g.topic, shared: 0, ours: 0 };
+        topic = { topic: g.topic, shared: 0, ours: 0, theory: 0 };
         entry.topics.push(topic);
       }
       if (g.schoolId) {
@@ -38,6 +48,10 @@ export class PastQuestionsAdminService {
         entry.ours += g._count._all;
       } else {
         topic.shared += g._count._all;
+      }
+      if (g.kind === 'THEORY') {
+        topic.theory += g._count._all;
+        entry.theory += g._count._all;
       }
       entry.total += g._count._all;
       subjects.set(g.subject, entry);
@@ -71,17 +85,20 @@ export class PastQuestionsAdminService {
     let created = 0;
     let updated = 0;
     for (const q of dto.questions) {
+      const theory = q.kind === 'THEORY';
       const data = {
+        kind: theory ? ('THEORY' as const) : ('OBJECTIVE' as const),
         subject: q.subject.trim(),
         topic: q.topic.trim(),
         year: q.year ?? null,
         number: q.number ?? null,
         question: q.question.trim(),
-        optionA: q.optionA.trim(),
-        optionB: q.optionB.trim(),
-        optionC: q.optionC.trim(),
-        optionD: q.optionD.trim(),
-        correctAnswer: q.correctAnswer,
+        // THEORY questions have no options; see the PastQuestion model.
+        optionA: theory ? '' : q.optionA.trim(),
+        optionB: theory ? '' : q.optionB.trim(),
+        optionC: theory ? '' : q.optionC.trim(),
+        optionD: theory ? '' : q.optionD.trim(),
+        correctAnswer: theory ? 0 : q.correctAnswer,
         explanation: q.explanation?.trim() || null,
         isSample: q.isSample ?? false,
         schoolId,

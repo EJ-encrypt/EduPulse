@@ -155,9 +155,18 @@ function ProjectedAggregateCard() {
       {!loading && !error && projection?.status === "AVAILABLE" && (
         <div className="mt-3">
 
-          <p className="text-4xl font-bold">
-            {projection.projectedAggregate!.lowerBound}–{projection.projectedAggregate!.upperBound}
-          </p>
+          {projection.projectedAggregate!.lowerBound === projection.projectedAggregate!.upperBound ? (
+            <p className="text-4xl font-bold">{projection.projectedAggregate!.lowerBound}</p>
+          ) : (
+            <>
+              <p className="text-4xl font-bold">
+                {projection.projectedAggregate!.lowerBound}–{projection.projectedAggregate!.upperBound}
+              </p>
+              <p className="mt-1 text-sm">
+                Most likely: <span className="font-semibold">{projection.projectedAggregate!.mostLikely}</span>
+              </p>
+            </>
+          )}
 
           <p className="mt-1 text-xs text-muted-foreground">
             EduPulse estimate — not an official BECE result.

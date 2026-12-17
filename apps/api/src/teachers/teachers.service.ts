@@ -888,6 +888,15 @@ async getQuizDetails(
           id:
             question.id,
 
+          kind:
+            question.kind,
+
+          marks:
+            question.marks,
+
+          markingGuide:
+            question.markingGuide,
+
           question:
             question.question,
 
