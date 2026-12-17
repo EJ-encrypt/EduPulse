@@ -126,7 +126,7 @@ export default function LoginPage() {
 
 
         {error && (
-          <p className="text-red-500">
+          <p className="text-destructive">
             {error}
           </p>
         )}

@@ -3,6 +3,9 @@
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BarChart3,
+  Library,
+  Settings,
   BookOpen,
   ClipboardCheck,
   GraduationCap,
@@ -16,7 +19,6 @@ import { logout } from "@/services/auth.service";
 import DashboardShell from "./dashboard-shell";
 import type { SidebarNavItem } from "./sidebar";
 
-// Only pages that exist. Quizzes, Reports and Settings return when built.
 const ADMIN_NAV: SidebarNavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Students", href: "/dashboard/students", icon: GraduationCap },
@@ -25,6 +27,9 @@ const ADMIN_NAV: SidebarNavItem[] = [
   { label: "Subjects", href: "/dashboard/subjects", icon: BookOpen },
   { label: "BECE Pulse", href: "/dashboard/bece-pulse", icon: ClipboardCheck },
   { label: "Performance", href: "/dashboard/performance", icon: TrendingUp },
+  { label: "Reports", href: "/dashboard/reports", icon: BarChart3 },
+  { label: "Past Questions", href: "/dashboard/past-questions", icon: Library },
+  { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 export default function AdminShell({ children }: { children: ReactNode }) {

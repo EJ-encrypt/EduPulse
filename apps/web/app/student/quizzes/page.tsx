@@ -195,7 +195,7 @@ export default function StudentQuizzesPage() {
 
   if (error) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {error}
       </p>
     );
@@ -203,7 +203,7 @@ export default function StudentQuizzesPage() {
 
   if (subjects.length === 0) {
     return (
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-muted-foreground">
         No subjects have been assigned to your class yet.
       </p>
     );
@@ -234,7 +234,7 @@ export default function StudentQuizzesPage() {
           Quizzes
         </h1>
 
-        <p className="mt-1 text-gray-500">
+        <p className="mt-1 text-muted-foreground">
           Start available quizzes, track quizzes in progress,
           and review what you&apos;ve completed.
         </p>
@@ -274,7 +274,7 @@ export default function StudentQuizzesPage() {
         </h2>
 
         {filteredAvailable.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-500">
+          <p className="mt-3 text-sm text-muted-foreground">
             No quizzes are available right now.
           </p>
         ) : (
@@ -290,18 +290,18 @@ export default function StudentQuizzesPage() {
                       {quiz.title}
                     </p>
 
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {quiz.subjectName}
                     </p>
 
                     {quiz.description && (
-                      <p className="mt-1 text-sm text-gray-500">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {quiz.description}
                       </p>
                     )}
 
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span className="rounded-full bg-muted px-2 py-0.5">
                         {quiz.type === "TEST" ? "Test" : "Practice"}
                       </span>
 
@@ -349,7 +349,7 @@ export default function StudentQuizzesPage() {
         </h2>
 
         {filteredInProgress.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-500">
+          <p className="mt-3 text-sm text-muted-foreground">
             No quizzes in progress.
           </p>
         ) : (
@@ -363,12 +363,12 @@ export default function StudentQuizzesPage() {
                   {quiz.title}
                 </p>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {quiz.subjectName}
                 </p>
 
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-700">
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-700 dark:text-amber-300">
                     In Progress
                   </span>
 
@@ -380,7 +380,7 @@ export default function StudentQuizzesPage() {
                   )}
                 </div>
 
-                <p className="mt-3 text-xs text-gray-500">
+                <p className="mt-3 text-xs text-muted-foreground">
                   Resuming an in-progress quiz isn&apos;t available
                   yet. Contact your teacher if you need help with
                   this attempt.
@@ -398,7 +398,7 @@ export default function StudentQuizzesPage() {
         </h2>
 
         {filteredCompleted.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-500">
+          <p className="mt-3 text-sm text-muted-foreground">
             No completed quizzes yet.
           </p>
         ) : (
@@ -413,11 +413,11 @@ export default function StudentQuizzesPage() {
                     {quiz.title}
                   </p>
 
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {quiz.subjectName}
                   </p>
 
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Submitted{" "}
                     {new Date(quiz.submittedAt).toLocaleDateString()}
                   </p>
@@ -429,7 +429,7 @@ export default function StudentQuizzesPage() {
                       {quiz.score}
                     </p>
 
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground">
                       {quiz.percentage}%
                     </p>
                   </div>

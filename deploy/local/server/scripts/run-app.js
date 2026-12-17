@@ -157,6 +157,16 @@ async function main() {
     process.exit(1);
   }
 
+  // Load the shared past BECE questions. A failure here should not stop the
+  // school from using the rest of EduPulse, so it is only logged.
+  const questions = spawnSync(NODE, [path.join(__dirname, 'load-past-questions.js')], {
+    cwd: API_DIR,
+    env: baseEnv,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+  log(`past questions:\n${(questions.stdout || '') + (questions.stderr || '')}`.trim());
+
   supervise(
     'api',
     [path.join(API_DIR, 'dist', 'src', 'main.js')],

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { LogOut } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,9 @@ interface SidebarProps {
   roleLabel: string;
   navItems: SidebarNavItem[];
   onLogout: () => void;
+  /** Small screens: whether the slide-out menu is open. */
+  open?: boolean;
+  onClose?: () => void;
 }
 
 /** The section root (e.g. /student) is active only on exact match. */
@@ -29,12 +32,26 @@ function isActive(pathname: string, href: string, roots: string[]) {
   return pathname.startsWith(`${href}/`);
 }
 
-export default function Sidebar({ roleLabel, navItems, onLogout }: SidebarProps) {
+export default function Sidebar({ roleLabel, navItems, onLogout, open = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const roots = navItems.length ? [navItems[0].href] : [];
 
   return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
+    <aside
+      className={cn(
+        "fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:translate-x-0",
+        open ? "translate-x-0 shadow-2xl" : "-translate-x-full",
+      )}
+    >
+      {onClose && (
+        <button
+          onClick={onClose}
+          aria-label="Close menu"
+          className="absolute right-3 top-5 flex h-9 w-9 items-center justify-center rounded-lg text-sidebar-foreground hover:bg-sidebar-accent lg:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      )}
       <div className="px-6 pb-5 pt-6">
         <Link href={navItems[0]?.href ?? "/"} className="inline-block transition-opacity hover:opacity-90">
           <Logo tone="dark" />
@@ -73,7 +90,7 @@ export default function Sidebar({ roleLabel, navItems, onLogout }: SidebarProps)
                     <span
                       className={cn(
                         "rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
-                        active ? "bg-white/20" : "bg-brand/20 text-brand",
+                        active ? "bg-card/20" : "bg-brand/20 text-brand",
                       )}
                     >
                       {item.badge}

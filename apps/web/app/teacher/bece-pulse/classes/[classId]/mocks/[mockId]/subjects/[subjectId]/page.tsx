@@ -14,6 +14,7 @@ import {
   type MockRosterStudent,
 } from "@/services/bece-pulse-teacher.service";
 import { PageLoader } from "@/components/ui/page-loader";
+import { useApp } from "@/components/providers/app-providers";
 
 function StatusBadge({
   label,
@@ -27,7 +28,7 @@ function StatusBadge({
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
           ? "bg-brand-soft text-brand-strong"
-          : "bg-gray-100 text-gray-600"
+          : "bg-muted text-muted-foreground"
       }`}
     >
       {label}
@@ -48,6 +49,7 @@ function formatDate(date: string | null) {
 }
 
 export default function TeacherMockScoreEntryPage() {
+  const { notify } = useApp();
   const params = useParams();
   const classId = params?.classId as string;
   const mockId = params?.mockId as string;
@@ -269,6 +271,7 @@ export default function TeacherMockScoreEntryPage() {
       await submitMockResults(mockId, classId, subjectId, results);
 
       setSubmitSuccess(true);
+      notify("Scores saved.");
 
       await loadAll();
 
@@ -293,7 +296,7 @@ export default function TeacherMockScoreEntryPage() {
 
   if (loadError || !roster) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {loadError || "This Mock could not be found."}
       </p>
     );
@@ -314,7 +317,7 @@ export default function TeacherMockScoreEntryPage() {
 
       <Link
         href={`/teacher/bece-pulse/classes/${classId}`}
-        className="text-sm text-gray-500 hover:underline"
+        className="text-sm text-muted-foreground hover:underline"
       >
         ← Back to Mock
       </Link>
@@ -343,26 +346,26 @@ export default function TeacherMockScoreEntryPage() {
         </div>
 
         {formattedDate && (
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             {formattedDate}
           </p>
         )}
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Class: {className || classId}
         </p>
 
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted-foreground">
           Subject: {subjectName || subjectId}
         </p>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           This subject: {enteredCount} of {roster.students.length} scores entered.
         </p>
       </div>
 
       {isFinalized && (
-        <p className="mt-4 rounded-md border bg-white p-4 text-sm text-gray-700">
+        <p className="mt-4 rounded-md border bg-card p-4 text-sm text-foreground">
           This Mock&apos;s results for this class have been finalized.
           Scores can no longer be edited by teachers — contact an
           Administrator for corrections.
@@ -370,7 +373,7 @@ export default function TeacherMockScoreEntryPage() {
       )}
 
       {!isFinalized && isInactive && (
-        <p className="mt-4 rounded-md border bg-white p-4 text-sm text-gray-700">
+        <p className="mt-4 rounded-md border bg-card p-4 text-sm text-foreground">
           This Mock is inactive. Scores cannot be submitted until it is
           reactivated by an Administrator.
         </p>
@@ -400,7 +403,7 @@ export default function TeacherMockScoreEntryPage() {
             />
 
             {maxScoreWarning && (
-              <p className="mt-2 text-sm text-red-500">
+              <p className="mt-2 text-sm text-destructive">
                 {maxScoreWarning}
               </p>
             )}
@@ -408,7 +411,7 @@ export default function TeacherMockScoreEntryPage() {
 
           <div className="mt-6 overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b bg-gray-50">
+              <thead className="border-b bg-muted/50">
                 <tr>
                   <th className="px-4 py-2 text-left text-sm font-medium">
                     Student Name
@@ -457,7 +460,7 @@ export default function TeacherMockScoreEntryPage() {
                         {student.name}
                       </td>
 
-                      <td className="px-4 py-3 text-sm text-gray-500">
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
                         {student.studentCode ?? "—"}
                       </td>
 
@@ -510,7 +513,7 @@ export default function TeacherMockScoreEntryPage() {
               )}
 
               {submitError && (
-                <span className="text-sm text-red-500">
+                <span className="text-sm text-destructive">
                   {submitError}
                 </span>
               )}

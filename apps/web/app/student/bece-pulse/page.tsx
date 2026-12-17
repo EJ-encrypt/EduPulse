@@ -24,7 +24,7 @@ function StatusBadge({
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
           ? "bg-brand-soft text-brand-strong"
-          : "bg-gray-100 text-gray-600"
+          : "bg-muted text-muted-foreground"
       }`}
     >
       {label}
@@ -66,8 +66,8 @@ function ProjectionSubjectRow({ subject }: { subject: ProjectedSubject }) {
     <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
       <span>{subject.subjectName}</span>
 
-      <span className="flex items-center gap-3 text-gray-600">
-        <span className="font-medium text-gray-900">
+      <span className="flex items-center gap-3 text-muted-foreground">
+        <span className="font-medium text-foreground">
           Grade {subject.projectedGrade}
         </span>
 
@@ -135,19 +135,19 @@ function ProjectedAggregateCard() {
       </h2>
 
       {loading && (
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           Loading your projection...
         </p>
       )}
 
       {!loading && error && (
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           Your projection is temporarily unavailable. Please try again later.
         </p>
       )}
 
       {!loading && !error && projection?.status === "NOT_AVAILABLE" && (
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           {projection.reason}
         </p>
       )}
@@ -159,7 +159,7 @@ function ProjectedAggregateCard() {
             {projection.projectedAggregate!.lowerBound}–{projection.projectedAggregate!.upperBound}
           </p>
 
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             EduPulse estimate — not an official BECE result.
           </p>
 
@@ -170,18 +170,18 @@ function ProjectedAggregateCard() {
             </span>
           </p>
 
-          <p className="mt-1 text-sm text-gray-600">
+          <p className="mt-1 text-sm text-muted-foreground">
             {projection.explanation}
           </p>
 
           {projection.basedOnMock && (
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               Based on Mock {projection.basedOnMock.mockNumber} · {projection.basedOnMock.name}
             </p>
           )}
 
           <div className="mt-4">
-            <h3 className="text-xs font-semibold uppercase text-gray-500">
+            <h3 className="text-xs font-semibold uppercase text-muted-foreground">
               Core Subjects
             </h3>
 
@@ -195,7 +195,7 @@ function ProjectedAggregateCard() {
           </div>
 
           <div className="mt-4">
-            <h3 className="text-xs font-semibold uppercase text-gray-500">
+            <h3 className="text-xs font-semibold uppercase text-muted-foreground">
               Eligible Subjects
             </h3>
 
@@ -268,26 +268,26 @@ export default function StudentBecePulsePage() {
         BECE Pulse
       </h1>
 
-      <p className="mt-1 text-gray-500">
+      <p className="mt-1 text-muted-foreground">
         Track your Mock examination performance and aggregate.
       </p>
 
       <ProjectedAggregateCard />
 
       {loading && (
-        <p className="mt-6 text-gray-500">
+        <p className="mt-6 text-muted-foreground">
           Loading your Mocks...
         </p>
       )}
 
       {!loading && error && (
-        <p className="mt-6 text-red-500">
+        <p className="mt-6 text-destructive">
           {error}
         </p>
       )}
 
       {!loading && !error && mocks.length === 0 && (
-        <p className="mt-6 text-sm text-gray-500">
+        <p className="mt-6 text-sm text-muted-foreground">
           No Mocks are available for you yet.
         </p>
       )}
@@ -321,7 +321,7 @@ export default function StudentBecePulsePage() {
                   </div>
 
                   {formattedDate && (
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {formattedDate}
                     </p>
                   )}
@@ -339,12 +339,12 @@ export default function StudentBecePulsePage() {
                 {mock.finalized ? (
                   <Link
                     href={`/student/bece-pulse/mocks/${mock.mockId}`}
-                    className="shrink-0 rounded-md border px-4 py-2 text-sm hover:bg-gray-50"
+                    className="shrink-0 rounded-md border px-4 py-2 text-sm hover:bg-muted"
                   >
                     View Results
                   </Link>
                 ) : (
-                  <span className="shrink-0 text-sm text-gray-500">
+                  <span className="shrink-0 text-sm text-muted-foreground">
                     —
                   </span>
                 )}

@@ -11,6 +11,7 @@ import {
   TrendingUp,
   User,
   Settings,
+  Target,
 } from "lucide-react";
 
 import { getToken } from "@/lib/auth";
@@ -25,6 +26,7 @@ const TEACHER_NAV: SidebarNavItem[] = [
   { label: "Dashboard", href: "/teacher", icon: LayoutDashboard },
   { label: "Classes", href: "/teacher/classes", icon: BookOpen },
   { label: "Quizzes", href: "/teacher/quizzes", icon: ClipboardList },
+  { label: "Practice", href: "/teacher/practice", icon: Target, badge: "New" },
   { label: "BECE Pulse", href: "/teacher/bece-pulse", icon: ClipboardCheck },
   { label: "Performance", href: "/teacher/performance", icon: TrendingUp },
   { label: "Profile", href: "/teacher/profile", icon: User },
@@ -115,7 +117,7 @@ export default function TeacherLayout({
   if (forbidden) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-red-500">
+        <p className="text-destructive">
           You don&apos;t have access to this page.
         </p>
       </main>
@@ -125,7 +127,7 @@ export default function TeacherLayout({
   if (error) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-red-500">
+        <p className="text-destructive">
           {error}
         </p>
       </main>
@@ -148,7 +150,7 @@ export default function TeacherLayout({
           </h1>
 
           {teacher.email && (
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               {teacher.email}
             </p>
           )}

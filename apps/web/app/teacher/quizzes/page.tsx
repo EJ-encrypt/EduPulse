@@ -54,7 +54,7 @@ export default function TeacherQuizzesPage() {
             Quizzes
           </h1>
 
-          <p className="mt-1 text-gray-500">
+          <p className="mt-1 text-muted-foreground">
             Create and manage quizzes for your classes.
           </p>
         </div>
@@ -68,21 +68,21 @@ export default function TeacherQuizzesPage() {
       </div>
 
       {loading ? (
-        <p className="mt-6 text-gray-500">
+        <p className="mt-6 text-muted-foreground">
           Loading quizzes...
         </p>
       ) : error ? (
-        <p className="mt-6 text-red-500">
+        <p className="mt-6 text-destructive">
           {error}
         </p>
       ) : quizzes.length === 0 ? (
-        <div className="mt-6 ep-card p-6 text-sm text-gray-500">
+        <div className="mt-6 ep-card p-6 text-sm text-muted-foreground">
           You haven&apos;t created any quizzes yet.
         </div>
       ) : (
         <div className="mt-6 overflow-hidden ep-card">
           <table className="w-full">
-            <thead className="border-b bg-gray-50">
+            <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium">
                   Title
@@ -151,19 +151,19 @@ export default function TeacherQuizzesPage() {
                       className={`rounded-full px-2 py-1 text-xs font-medium ${
                         quiz.isPublished
                           ? "bg-brand-soft text-brand-strong"
-                          : "bg-gray-100 text-gray-600"
+                          : "bg-muted text-muted-foreground"
                       }`}
                     >
                       {quiz.isPublished ? "Published" : "Draft"}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-500">
+                  <td className="px-4 py-3 text-sm text-muted-foreground">
                     {new Date(quiz.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-3 text-sm">
                     <Link
                       href={`/teacher/quizzes/${quiz.id}`}
-                      className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                      className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
                     >
                       View Results
                     </Link>

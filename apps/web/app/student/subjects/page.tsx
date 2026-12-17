@@ -63,13 +63,13 @@ function QuizCard({
           </p>
 
           {quiz.description && (
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               {quiz.description}
             </p>
           )}
 
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-            <span className="rounded-full bg-gray-100 px-2 py-0.5">
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="rounded-full bg-muted px-2 py-0.5">
               {quiz.type === "TEST" ? "Test" : "Practice"}
             </span>
 
@@ -218,7 +218,7 @@ export default function StudentSubjectsPage() {
 
   if (subjectsError) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {subjectsError}
       </p>
     );
@@ -226,7 +226,7 @@ export default function StudentSubjectsPage() {
 
   if (subjects.length === 0) {
     return (
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-muted-foreground">
         No subjects have been assigned to your class yet.
       </p>
     );
@@ -260,11 +260,11 @@ export default function StudentSubjectsPage() {
       </div>
 
       {loadingData ? (
-        <p className="mt-6 text-gray-500">
+        <p className="mt-6 text-muted-foreground">
           Loading subject performance...
         </p>
       ) : dataError ? (
-        <p className="mt-6 text-red-500">
+        <p className="mt-6 text-destructive">
           {dataError}
         </p>
       ) : data && selectedSubject ? (
@@ -278,7 +278,7 @@ export default function StudentSubjectsPage() {
           {/* Stat tiles */}
           <div className="ep-stagger grid gap-4 md:grid-cols-3">
             <div className="ep-card p-6">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Quizzes Taken
               </p>
 
@@ -288,7 +288,7 @@ export default function StudentSubjectsPage() {
             </div>
 
             <div className="ep-card p-6">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Average Score
               </p>
 
@@ -298,7 +298,7 @@ export default function StudentSubjectsPage() {
             </div>
 
             <div className="ep-card p-6">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Available
               </p>
 
@@ -317,7 +317,7 @@ export default function StudentSubjectsPage() {
               </h2>
 
               {data.recentResults.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">
+                <p className="mt-3 text-sm text-muted-foreground">
                   Complete a quiz to see your performance here.
                 </p>
               ) : (
@@ -334,7 +334,7 @@ export default function StudentSubjectsPage() {
                         </span>
                       </div>
 
-                      <div className="mt-1 h-2 w-full rounded-full bg-gray-100">
+                      <div className="mt-1 h-2 w-full rounded-full bg-muted">
                         <div
                           className={`h-2 rounded-full ${
                             quiz.percentage >= 70
@@ -358,7 +358,7 @@ export default function StudentSubjectsPage() {
               </h2>
 
               {data.recentResults.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">
+                <p className="mt-3 text-sm text-muted-foreground">
                   No completed quizzes yet.
                 </p>
               ) : (
@@ -378,7 +378,7 @@ export default function StudentSubjectsPage() {
                         </p>
                       </div>
 
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         Submitted{" "}
                         {new Date(quiz.submittedAt).toLocaleDateString()}
                       </p>
@@ -396,17 +396,17 @@ export default function StudentSubjectsPage() {
               Areas to Improve
             </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Based on your lowest-scoring quizzes in this subject —
               this is not a topic-level diagnosis.
             </p>
 
             {data.completedQuizzes.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-500">
+              <p className="mt-3 text-sm text-muted-foreground">
                 Complete some quizzes to see areas to improve.
               </p>
             ) : data.areasToImprove.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-500">
+              <p className="mt-3 text-sm text-muted-foreground">
                 No specific areas of concern right now — nice work.
               </p>
             ) : (
@@ -420,7 +420,7 @@ export default function StudentSubjectsPage() {
                       {area.quizTitle}
                     </p>
 
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Scored {area.percentage}%
                     </p>
                   </div>
@@ -438,7 +438,7 @@ export default function StudentSubjectsPage() {
               </h2>
 
               {data.availableQuizzes.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">
+                <p className="mt-3 text-sm text-muted-foreground">
                   No quizzes are available for this subject right now.
                 </p>
               ) : (
@@ -462,7 +462,7 @@ export default function StudentSubjectsPage() {
               </h2>
 
               {data.recommendedPractice.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">
+                <p className="mt-3 text-sm text-muted-foreground">
                   No practice recommendations right now.
                 </p>
               ) : (

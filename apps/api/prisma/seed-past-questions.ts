@@ -55,6 +55,8 @@ async function main() {
         correctAnswer: q.correctAnswer,
         explanation: q.explanation ?? null,
         isSample: q.isSample ?? false,
+        // Files in this folder form the shared bank for every school.
+        schoolId: null,
       };
       await prisma.pastQuestion.upsert({ where: { id: q.id }, create: { id: q.id, ...data }, update: data });
     }

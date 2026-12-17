@@ -23,7 +23,7 @@ function StatusBadge({
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
           ? "bg-brand-soft text-brand-strong"
-          : "bg-gray-100 text-gray-600"
+          : "bg-muted text-muted-foreground"
       }`}
     >
       {label}
@@ -52,11 +52,11 @@ function StudentResultDetail({ student }: { student: MockClassResultStudent }) {
       </p>
 
       <div className="mt-3">
-        <h4 className="text-xs font-semibold uppercase text-gray-500">
+        <h4 className="text-xs font-semibold uppercase text-muted-foreground">
           Core
         </h4>
 
-        <ul className="mt-1 divide-y rounded-md border bg-white">
+        <ul className="mt-1 divide-y rounded-md border bg-card">
           {student.core.map((subject) => (
             <li
               key={subject.subjectId}
@@ -70,11 +70,11 @@ function StudentResultDetail({ student }: { student: MockClassResultStudent }) {
       </div>
 
       <div className="mt-3">
-        <h4 className="text-xs font-semibold uppercase text-gray-500">
+        <h4 className="text-xs font-semibold uppercase text-muted-foreground">
           Eligible
         </h4>
 
-        <ul className="mt-1 divide-y rounded-md border bg-white">
+        <ul className="mt-1 divide-y rounded-md border bg-card">
           {student.eligible.map((subject) => (
             <li
               key={subject.subjectId}
@@ -178,12 +178,12 @@ export default function TeacherMockClassResultsPage() {
       <div>
         <Link
           href={`/teacher/bece-pulse/classes/${classId}`}
-          className="text-sm text-gray-500 hover:underline"
+          className="text-sm text-muted-foreground hover:underline"
         >
           ← Back to Mock
         </Link>
 
-        <p className="mt-4 rounded-md border bg-white p-4 text-sm text-gray-700">
+        <p className="mt-4 rounded-md border bg-card p-4 text-sm text-foreground">
           Mock results are not available yet. Teachers must complete all
           required scores before class results are released.
         </p>
@@ -193,7 +193,7 @@ export default function TeacherMockClassResultsPage() {
 
   if (loadError || !results) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {loadError || "This Mock's results could not be found."}
       </p>
     );
@@ -206,7 +206,7 @@ export default function TeacherMockClassResultsPage() {
 
       <Link
         href={`/teacher/bece-pulse/classes/${classId}`}
-        className="text-sm text-gray-500 hover:underline"
+        className="text-sm text-muted-foreground hover:underline"
       >
         ← Back to Mock
       </Link>
@@ -230,16 +230,16 @@ export default function TeacherMockClassResultsPage() {
         </div>
 
         {formattedDate && (
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             {formattedDate}
           </p>
         )}
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Class: {results.className}
         </p>
 
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted-foreground">
           {results.students.length} student{results.students.length === 1 ? "" : "s"}
         </p>
       </div>
@@ -247,7 +247,7 @@ export default function TeacherMockClassResultsPage() {
       <div className="mt-6 overflow-hidden ep-card">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="border-b bg-gray-50">
+            <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-2 text-left text-sm font-medium">
                   Rank
@@ -288,7 +288,7 @@ export default function TeacherMockClassResultsPage() {
                         {student.name}
                       </td>
 
-                      <td className="px-4 py-3 text-sm text-gray-500">
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
                         {student.studentCode ?? "—"}
                       </td>
 
@@ -302,7 +302,7 @@ export default function TeacherMockClassResultsPage() {
                           onClick={() => toggleStudent(student.studentId)}
                           aria-expanded={isExpanded}
                           aria-label={`${isExpanded ? "Hide" : "View"} result detail for ${student.name}`}
-                          className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                          className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
                         >
                           {isExpanded ? "Hide detail" : "View detail"}
                         </button>
@@ -310,7 +310,7 @@ export default function TeacherMockClassResultsPage() {
                     </tr>
 
                     {isExpanded && (
-                      <tr className="border-b bg-gray-50 last:border-b-0">
+                      <tr className="border-b bg-muted/50 last:border-b-0">
                         <td colSpan={5} className="px-4 py-4">
                           <StudentResultDetail student={student} />
                         </td>

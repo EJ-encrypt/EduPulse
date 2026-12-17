@@ -37,6 +37,11 @@ export function normaliseSubject(name: string): string {
   return SUBJECT_ALIASES[key] ?? key;
 }
 
+/** The shared bank plus questions the student's own school uploaded. */
+function visibleTo(schoolId: string | null): Prisma.PastQuestionWhereInput {
+  return { OR: [{ schoolId: null }, ...(schoolId ? [{ schoolId }] : [])] };
+}
+
 function toQuestionView(q: PastQuestion) {
   return {
     id: q.id,
@@ -64,9 +69,10 @@ export class PracticeService {
 
   /** The student's class subjects, each with its past-question topics. */
   async getCatalog(studentId: string) {
-    const subjects = await this.getStudentSubjects(studentId);
+    const { subjects, schoolId } = await this.getStudentContext(studentId);
     const counts = await this.prisma.pastQuestion.groupBy({
       by: ['subject', 'topic'],
+      where: visibleTo(schoolId),
       _count: { _all: true },
     });
 
@@ -88,13 +94,13 @@ export class PracticeService {
   }
 
   async start(studentId: string, dto: StartPracticeDto) {
-    const subjects = await this.getStudentSubjects(studentId);
+    const { subjects, schoolId } = await this.getStudentContext(studentId);
     const subject = subjects.find((s) => s.id === dto.subjectId);
     if (!subject) {
       throw new ForbiddenException('That subject is not offered in your class.');
     }
 
-    const candidates = await this.questionsForSubject(subject.name, dto.topic);
+    const candidates = await this.questionsForSubject(subject.name, schoolId, dto.topic);
     if (!candidates.length) {
       throw new NotFoundException('There are no practice questions for this selection yet.');
     }
@@ -240,10 +246,10 @@ export class PracticeService {
     }));
   }
 
-  private async getStudentSubjects(studentId: string) {
+  private async getStudentContext(studentId: string) {
     const student = await this.prisma.user.findUnique({
       where: { id: studentId },
-      select: { classId: true },
+      select: { classId: true, schoolId: true },
     });
     if (!student?.classId) {
       throw new ForbiddenException('You are not assigned to a class yet.');
@@ -252,19 +258,20 @@ export class PracticeService {
       where: { classId: student.classId },
       include: { subject: { select: { id: true, name: true } } },
     });
-    return classSubjects.map((cs) => cs.subject);
+    return { subjects: classSubjects.map((cs) => cs.subject), schoolId: student.schoolId };
   }
 
-  private async questionsForSubject(subjectName: string, topic?: string) {
+  private async questionsForSubject(subjectName: string, schoolId: string | null, topic?: string) {
     const key = normaliseSubject(subjectName);
     const names = await this.prisma.pastQuestion.findMany({
+      where: visibleTo(schoolId),
       distinct: ['subject'],
       select: { subject: true },
     });
     const matching = names.map((n) => n.subject).filter((n) => normaliseSubject(n) === key);
     if (!matching.length) return [];
     return this.prisma.pastQuestion.findMany({
-      where: { subject: { in: matching }, ...(topic && { topic }) },
+      where: { ...visibleTo(schoolId), subject: { in: matching }, ...(topic && { topic }) },
     });
   }
 

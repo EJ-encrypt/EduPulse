@@ -18,6 +18,7 @@ import {
   type BeceSubjectCategory,
   type BeceSubjectConfigEntry,
 } from "@/services/bece-pulse.service";
+import { useApp } from "@/components/providers/app-providers";
 
 interface Subject {
   id: string;
@@ -55,6 +56,7 @@ interface SubjectPerformance {
 }
 
 export default function SubjectsPage() {
+  const { notify } = useApp();
   const [subjects, setSubjects] =
     useState<Subject[]>([]);
 
@@ -428,6 +430,7 @@ export default function SubjectsPage() {
 
       setNewTopicName("");
       setShowAddTopicForm(false);
+      notify("Topic added.");
     } catch (err: any) {
       setCreateTopicError(
         err.response?.data?.message ||
@@ -459,6 +462,7 @@ export default function SubjectsPage() {
       );
 
       setEditingTopicId(null);
+      notify("Topic renamed.");
     } catch (err: any) {
       setTopicActionError(
         err.response?.data?.message ||
@@ -483,6 +487,7 @@ export default function SubjectsPage() {
           item.id === topic.id ? updated : item,
         ),
       );
+      notify(updated.isActive ? "Topic turned on." : "Topic turned off.");
     } catch (err: any) {
       setTopicActionError(
         err.response?.data?.message ||
@@ -504,23 +509,23 @@ export default function SubjectsPage() {
     ) ?? null;
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div>
         <h1 className="text-3xl font-bold">
           Subjects
         </h1>
 
-        <p className="mt-1 text-gray-500">
+        <p className="mt-1 text-muted-foreground">
           Inspect student performance by subject and class.
         </p>
       </div>
 
       {loading ? (
-        <p className="mt-6 text-gray-500">
+        <p className="mt-6 text-muted-foreground">
           Loading subjects...
         </p>
       ) : loadError ? (
-        <p className="mt-6 text-red-500">
+        <p className="mt-6 text-destructive">
           {loadError}
         </p>
       ) : (
@@ -585,7 +590,7 @@ export default function SubjectsPage() {
 
                 {!loadingCompatibleClasses &&
                   compatibleClasses.length === 0 && (
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       No classes offer this subject yet.
                     </p>
                   )}
@@ -655,28 +660,28 @@ export default function SubjectsPage() {
               )}
 
               {createTopicError && (
-                <p className="mt-2 text-sm text-red-500">
+                <p className="mt-2 text-sm text-destructive">
                   {createTopicError}
                 </p>
               )}
 
               {topicActionError && (
-                <p className="mt-2 text-sm text-red-500">
+                <p className="mt-2 text-sm text-destructive">
                   {topicActionError}
                 </p>
               )}
 
               <div className="mt-4">
                 {loadingTopics ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     Loading topics...
                   </p>
                 ) : topicsError ? (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {topicsError}
                   </p>
                 ) : topics.length === 0 ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     No topics have been added for this subject
                     yet.
                   </p>
@@ -734,7 +739,7 @@ export default function SubjectsPage() {
                                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                                   topic.isActive
                                     ? "bg-brand-soft text-brand-strong"
-                                    : "bg-gray-100 text-gray-600"
+                                    : "bg-muted text-muted-foreground"
                                 }`}
                               >
                                 {topic.isActive
@@ -786,7 +791,7 @@ export default function SubjectsPage() {
               BECE Subject Configuration
             </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Choose which of a class&apos;s offered subjects count toward
               BECE Pulse, and whether each is Core or Eligible.
             </p>
@@ -821,15 +826,15 @@ export default function SubjectsPage() {
             {selectedBeceClassId && (
               <div className="mt-4">
                 {loadingBeceConfig ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     Loading BECE subject configuration...
                   </p>
                 ) : beceConfigError ? (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {beceConfigError}
                   </p>
                 ) : beceConfigSubjects.length === 0 ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     This class has no subjects assigned yet. Assign
                     subjects to this class before configuring BECE Pulse.
                   </p>
@@ -889,7 +894,7 @@ export default function SubjectsPage() {
                       )}
 
                       {beceSaveError && (
-                        <span className="text-sm text-red-500">
+                        <span className="text-sm text-destructive">
                           {beceSaveError}
                         </span>
                       )}
@@ -907,21 +912,21 @@ export default function SubjectsPage() {
               </h2>
 
               {loadingPerformance ? (
-                <p className="mt-4 text-sm text-gray-500">
+                <p className="mt-4 text-sm text-muted-foreground">
                   Loading performance data...
                 </p>
               ) : performanceError ? (
-                <p className="mt-4 text-sm text-red-500">
+                <p className="mt-4 text-sm text-destructive">
                   {performanceError}
                 </p>
               ) : !performance || performance.students.length === 0 ? (
-                <p className="mt-4 text-sm text-gray-500">
+                <p className="mt-4 text-sm text-muted-foreground">
                   No students are enrolled in this class yet.
                 </p>
               ) : (
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full">
-                    <thead className="border-b bg-gray-50">
+                    <thead className="border-b bg-muted/50">
                       <tr>
                         <th className="px-4 py-2 text-left text-sm font-medium">
                           Student
@@ -951,7 +956,7 @@ export default function SubjectsPage() {
                             {student.name}
                           </td>
 
-                          <td className="px-4 py-3 text-sm text-gray-500">
+                          <td className="px-4 py-3 text-sm text-muted-foreground">
                             {student.studentCode}
                           </td>
 

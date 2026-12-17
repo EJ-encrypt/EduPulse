@@ -1,3 +1,5 @@
+import { InsightsModule } from './insights/insights.module';
+import { AccountModule } from './account/account.module';
 import { PracticeModule } from './practice/practice.module';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
@@ -57,6 +59,8 @@ import { BecePulseModule } from './bece-pulse/bece-pulse.module';
   TopicsModule,
   BecePulseModule,
   PracticeModule,
+  InsightsModule,
+  AccountModule,
 ],
   controllers: [AppController],
   providers: [AppService],

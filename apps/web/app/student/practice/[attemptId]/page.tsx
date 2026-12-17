@@ -26,6 +26,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/utils";
+import { useApp } from "@/components/providers/app-providers";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -33,6 +34,7 @@ export default function PracticeSessionPage() {
   const params = useParams();
   const router = useRouter();
   const attemptId = params?.attemptId as string;
+  const { preferences } = useApp();
 
   const [session, setSession] = useState<PracticeReview | null>(null);
   const [index, setIndex] = useState(0);
@@ -310,10 +312,10 @@ export default function PracticeSessionPage() {
           <div
             className={cn(
               "ep-fade-up mt-6 rounded-xl border p-4",
-              question.correct ? "border-primary/30 bg-brand-soft/60" : "border-amber-300/60 bg-amber-50",
+              question.correct ? "border-primary/30 bg-brand-soft/60" : "border-amber-500/40 bg-amber-500/10",
             )}
           >
-            <p className={cn("font-semibold", question.correct ? "text-brand-strong" : "text-amber-800")}>
+            <p className={cn("font-semibold", question.correct ? "text-brand-strong" : "text-amber-700 dark:text-amber-300")}>
               {question.correct ? "Correct!" : `Not quite. The answer is ${LETTERS[(question.correctAnswer ?? 1) - 1]}.`}
             </p>
             {question.explanation && (
@@ -337,7 +339,7 @@ export default function PracticeSessionPage() {
           </button>
 
           <span className="hidden text-xs text-muted-foreground sm:block">
-            {answered ? "Press Enter to continue" : "Tip: press A, B, C or D to answer"}
+            {preferences.showTips && (answered ? "Press Enter to continue" : "Tip: press A, B, C or D to answer")}
           </span>
 
           {answered ? (

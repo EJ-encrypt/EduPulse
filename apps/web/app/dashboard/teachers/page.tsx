@@ -10,6 +10,7 @@ import {
 import { getSchoolClasses } from "@/services/classes.service";
 import { getSubjects } from "@/services/subjects.service";
 import { createTeachingAssignment } from "@/services/teaching-assignments.service";
+import { useApp } from "@/components/providers/app-providers";
 
 interface TeacherAssignment {
   classId: string;
@@ -79,6 +80,7 @@ interface CreatedTeacherCredentials {
 }
 
 export default function TeachersPage() {
+  const { notify } = useApp();
   const [teachers, setTeachers] =
     useState<Teacher[]>([]);
 
@@ -209,6 +211,7 @@ export default function TeachersPage() {
         lastName: lastName.trim(),
         email: email.trim(),
       });
+      notify(`${data.firstName} ${data.lastName} added.`);
 
       setCreatedCredentials({
         name: `${data.firstName} ${data.lastName}`,
@@ -363,6 +366,7 @@ export default function TeachersPage() {
       );
 
       setStatusTarget(null);
+      notify(nextIsActive ? `${statusTarget.name} reactivated.` : `${statusTarget.name} deactivated.`);
 
       await loadAll();
     } catch (err: any) {
@@ -388,14 +392,14 @@ export default function TeachersPage() {
   );
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">
             Teachers
           </h1>
 
-          <p className="mt-1 text-gray-500">
+          <p className="mt-1 text-muted-foreground">
             Manage teachers in your school.
           </p>
         </div>
@@ -438,7 +442,7 @@ export default function TeachersPage() {
             Add Teacher
           </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             A temporary password will be generated
             automatically.
           </p>
@@ -496,7 +500,7 @@ export default function TeachersPage() {
             </div>
 
             {createError && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-destructive">
                 {createError}
               </p>
             )}
@@ -532,12 +536,12 @@ export default function TeachersPage() {
 
       {/* One-time credentials panel */}
       {createdCredentials && (
-        <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-6">
+        <div className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-6">
           <h2 className="text-xl font-semibold">
             Teacher Created Successfully
           </h2>
 
-          <p className="mt-1 text-sm font-medium text-amber-800">
+          <p className="mt-1 text-sm font-medium text-amber-700 dark:text-amber-300">
             Save this password now — it will not be
             shown again.
           </p>
@@ -575,7 +579,7 @@ export default function TeachersPage() {
             Assign Teacher
           </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             Select a teacher, then check exactly which
             subjects apply to each class. Only checked
             combinations are assigned.
@@ -591,7 +595,7 @@ export default function TeachersPage() {
               </label>
 
               {teachers.length === 0 ? (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   No teachers have been added yet.
                 </p>
               ) : (
@@ -625,7 +629,7 @@ export default function TeachersPage() {
 
               {classes.length === 0 ||
               subjects.length === 0 ? (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   {classes.length === 0
                     ? "No classes have been created yet."
                     : "No subjects have been created yet."}
@@ -665,7 +669,7 @@ export default function TeachersPage() {
                               key={subject.id}
                               className={`flex items-center gap-2 text-sm ${
                                 alreadyAssigned
-                                  ? "text-gray-400"
+                                  ? "text-muted-foreground"
                                   : ""
                               }`}
                             >
@@ -694,7 +698,7 @@ export default function TeachersPage() {
               )}
 
               {selectedPairs.size > 0 && (
-                <p className="mt-2 text-sm text-gray-600">
+                <p className="mt-2 text-sm text-muted-foreground">
                   {selectedPairs.size} new assignment
                   {selectedPairs.size === 1 ? "" : "s"}{" "}
                   selected.
@@ -703,7 +707,7 @@ export default function TeachersPage() {
             </div>
 
             {assignError && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-destructive">
                 {assignError}
               </p>
             )}
@@ -750,20 +754,20 @@ export default function TeachersPage() {
       {/* Teacher list */}
       <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
-          <div className="p-6 text-gray-500">
+          <div className="p-6 text-muted-foreground">
             Loading teachers...
           </div>
         ) : loadError ? (
-          <div className="p-6 text-red-500">
+          <div className="p-6 text-destructive">
             {loadError}
           </div>
         ) : teachers.length === 0 ? (
-          <div className="p-6 text-gray-500">
+          <div className="p-6 text-muted-foreground">
             No teachers have been added yet.
           </div>
         ) : (
           <table className="w-full">
-            <thead className="border-b bg-gray-50">
+            <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-6 py-3 text-left">
                   Name
@@ -816,7 +820,7 @@ export default function TeachersPage() {
                             setStatusTarget(teacher);
                             setStatusError("");
                           }}
-                          className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                          className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
                         >
                           {teacher.isActive
                             ? "Deactivate"
@@ -837,7 +841,7 @@ export default function TeachersPage() {
                                   {group.className}
                                 </p>
 
-                                <ul className="ml-4 list-inside list-disc text-sm text-gray-600">
+                                <ul className="ml-4 list-inside list-disc text-sm text-muted-foreground">
                                   {group.subjects.map(
                                     (subject) => (
                                       <li
@@ -886,7 +890,7 @@ export default function TeachersPage() {
                 : "Reactivate teacher?"}
             </h3>
 
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-sm text-muted-foreground">
               {statusTarget.isActive ? (
                 <>
                   <strong>{statusTarget.name}</strong>
@@ -907,7 +911,7 @@ export default function TeachersPage() {
             </p>
 
             {statusError && (
-              <p className="mt-3 text-sm text-red-500">
+              <p className="mt-3 text-sm text-destructive">
                 {statusError}
               </p>
             )}

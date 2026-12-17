@@ -7,6 +7,7 @@ import {
   updateStudentStatus,
 } from "@/services/students.service";
 import { getSchoolClasses } from "@/services/classes.service";
+import { useApp } from "@/components/providers/app-providers";
 
 interface Student {
   id: string;
@@ -29,6 +30,7 @@ interface CreatedStudent {
 }
 
 export default function StudentsPage() {
+  const { notify } = useApp();
   const [students, setStudents] =
     useState<Student[]>([]);
 
@@ -142,6 +144,7 @@ export default function StudentsPage() {
         lastName: lastName.trim(),
         classId,
       });
+      notify(`${data.student.firstName} ${data.student.lastName} added.`);
 
       setCreatedStudent({
   studentId: data.credentials.studentId,
@@ -192,6 +195,7 @@ export default function StudentsPage() {
       );
 
       setStatusTarget(null);
+      notify(nextIsActive ? `${statusTarget.name} reactivated.` : `${statusTarget.name} deactivated.`);
 
       await loadStudents();
     } catch (err: any) {
@@ -205,14 +209,14 @@ export default function StudentsPage() {
   }
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">
             Students
           </h1>
 
-          <p className="mt-1 text-gray-500">
+          <p className="mt-1 text-muted-foreground">
             Manage students in your school.
           </p>
         </div>
@@ -235,7 +239,7 @@ export default function StudentsPage() {
             Add Student
           </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             Student ID and password will be generated
             automatically.
           </p>
@@ -304,7 +308,7 @@ export default function StudentsPage() {
             </div>
 
             {error && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -344,7 +348,7 @@ export default function StudentsPage() {
             Student Created Successfully
           </h2>
 
-          <p className="mt-1 text-sm text-gray-600">
+          <p className="mt-1 text-sm text-muted-foreground">
             Save these login credentials and provide
             them to the student.
           </p>
@@ -377,16 +381,16 @@ export default function StudentsPage() {
 
       <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
-          <div className="p-6 text-gray-500">
+          <div className="p-6 text-muted-foreground">
             Loading students...
           </div>
         ) : students.length === 0 ? (
-          <div className="p-6 text-gray-500">
+          <div className="p-6 text-muted-foreground">
             No students have been added yet.
           </div>
         ) : (
           <table className="w-full">
-            <thead className="border-b bg-gray-50">
+            <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-6 py-3 text-left">
                   Student ID
@@ -438,7 +442,7 @@ export default function StudentsPage() {
                           setStatusTarget(student);
                           setStatusError("");
                         }}
-                        className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                        className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
                       >
                         {student.isActive
                           ? "Deactivate"
@@ -473,7 +477,7 @@ export default function StudentsPage() {
                 : "Reactivate student?"}
             </h3>
 
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-sm text-muted-foreground">
               {statusTarget.isActive ? (
                 <>
                   <strong>{statusTarget.name}</strong>
@@ -494,7 +498,7 @@ export default function StudentsPage() {
             </p>
 
             {statusError && (
-              <p className="mt-3 text-sm text-red-500">
+              <p className="mt-3 text-sm text-destructive">
                 {statusError}
               </p>
             )}

@@ -113,13 +113,13 @@ export default function QuizReviewPage() {
   if (error || !review) {
     return (
       <div>
-        <p className="text-red-500">
+        <p className="text-destructive">
           {error || "This review could not be found."}
         </p>
 
         <Link
           href="/student/results"
-          className="mt-4 inline-block text-sm text-gray-500 hover:underline"
+          className="mt-4 inline-block text-sm text-muted-foreground hover:underline"
         >
           ← Back to Results
         </Link>
@@ -139,7 +139,7 @@ export default function QuizReviewPage() {
 
       <Link
         href="/student/results"
-        className="text-sm text-gray-500 hover:underline"
+        className="text-sm text-muted-foreground hover:underline"
       >
         ← Back to Results
       </Link>
@@ -150,27 +150,27 @@ export default function QuizReviewPage() {
           {review.quizTitle}
         </h1>
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           {review.subject}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
           <div>
-            <p className="text-sm text-gray-500">Score</p>
+            <p className="text-sm text-muted-foreground">Score</p>
             <p className="mt-1 text-xl font-bold">
               {review.score ?? 0} / {review.totalMarks}
             </p>
           </div>
 
           <div>
-            <p className="text-sm text-gray-500">Percentage</p>
+            <p className="text-sm text-muted-foreground">Percentage</p>
             <p className="mt-1 text-xl font-bold">
               {percentage}%
             </p>
           </div>
 
           <div>
-            <p className="text-sm text-gray-500">Submitted</p>
+            <p className="text-sm text-muted-foreground">Submitted</p>
             <p className="mt-1 text-xl font-bold">
               {new Date(review.submittedAt).toLocaleDateString()}
             </p>
@@ -186,7 +186,7 @@ export default function QuizReviewPage() {
             className="ep-card p-6"
           >
             <div className="flex items-start justify-between gap-4">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Question {q.number}
               </p>
 
@@ -194,7 +194,7 @@ export default function QuizReviewPage() {
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
                   q.isCorrect
                     ? "bg-brand-soft text-brand-strong"
-                    : "bg-red-100 text-red-700"
+                    : "bg-destructive/10 text-destructive"
                 }`}
               >
                 {q.isCorrect ? "✓ Correct" : "✗ Incorrect"}
@@ -207,13 +207,13 @@ export default function QuizReviewPage() {
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Your answer
                 </p>
 
                 <p
                   className={`mt-1 font-medium ${
-                    q.isCorrect ? "text-brand-strong" : "text-red-700"
+                    q.isCorrect ? "text-brand-strong" : "text-destructive"
                   }`}
                 >
                   {describeAnswer(q.options, q.yourAnswer)}
@@ -222,7 +222,7 @@ export default function QuizReviewPage() {
 
               {!q.isCorrect && (
                 <div>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-muted-foreground">
                     Correct answer
                   </p>
 

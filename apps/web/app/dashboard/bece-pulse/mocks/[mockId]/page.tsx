@@ -13,6 +13,7 @@ import {
   type BeceSubjectConfigEntry,
 } from "@/services/bece-pulse.service";
 import { PageLoader } from "@/components/ui/page-loader";
+import { useApp } from "@/components/providers/app-providers";
 
 interface SchoolClass {
   id: string;
@@ -31,7 +32,7 @@ function StatusBadge({
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
           ? "bg-brand-soft text-brand-strong"
-          : "bg-gray-100 text-gray-600"
+          : "bg-muted text-muted-foreground"
       }`}
     >
       {label}
@@ -52,6 +53,7 @@ function formatDate(date: string | null) {
 }
 
 export default function BecePulseMockDetailPage() {
+  const { notify } = useApp();
   const params = useParams();
   const mockId = params?.mockId as string;
 
@@ -212,6 +214,7 @@ export default function BecePulseMockDetailPage() {
       await updateMockStatus(mockId, !mock.isActive);
       await loadAll();
       setStatusSuccess(true);
+      notify(mock.isActive ? "Mock closed." : "Mock opened.");
     } catch (err: any) {
       setStatusError(
         err.response?.data?.message ||
@@ -224,7 +227,7 @@ export default function BecePulseMockDetailPage() {
 
   if (loading) {
     return (
-      <main className="p-8">
+      <main className="p-4 sm:p-6 lg:p-8">
         <PageLoader label="Loading Mock…" />
       </main>
     );
@@ -232,8 +235,8 @@ export default function BecePulseMockDetailPage() {
 
   if (loadError || !mock) {
     return (
-      <main className="p-8">
-        <p className="text-sm text-red-500">
+      <main className="p-4 sm:p-6 lg:p-8">
+        <p className="text-sm text-destructive">
           {loadError || "This Mock could not be found."}
         </p>
       </main>
@@ -250,7 +253,7 @@ export default function BecePulseMockDetailPage() {
   const formattedDate = formatDate(mock.date);
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div className="flex items-center gap-3">
         <h1 className="text-3xl font-bold">
           Mock {mock.mockNumber} · {mock.name}
@@ -263,7 +266,7 @@ export default function BecePulseMockDetailPage() {
       </div>
 
       {formattedDate && (
-        <p className="mt-1 text-gray-500">
+        <p className="mt-1 text-muted-foreground">
           {formattedDate}
         </p>
       )}
@@ -273,20 +276,20 @@ export default function BecePulseMockDetailPage() {
           Participating Classes
         </h2>
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           {totalParticipating === 0
             ? "No classes are currently participating in this Mock."
             : `${completeCount} of ${totalParticipating} participating classes complete`}
         </p>
 
-        <p className="mt-3 text-sm text-gray-500">
+        <p className="mt-3 text-sm text-muted-foreground">
           Selecting a class saves its current BECE subject configuration
           with this Mock. Later changes to a class&apos;s BECE
           configuration will not affect Mocks it has already joined.
         </p>
 
         {allClasses.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-500">
+          <p className="mt-4 text-sm text-muted-foreground">
             No classes have been added to this school yet.
           </p>
         ) : (
@@ -355,7 +358,7 @@ export default function BecePulseMockDetailPage() {
           )}
 
           {participationError && (
-            <span className="text-sm text-red-500">
+            <span className="text-sm text-destructive">
               {participationError}
             </span>
           )}
@@ -383,7 +386,7 @@ export default function BecePulseMockDetailPage() {
           )}
 
           {statusError && (
-            <span className="text-sm text-red-500">
+            <span className="text-sm text-destructive">
               {statusError}
             </span>
           )}

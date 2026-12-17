@@ -113,13 +113,13 @@ export default function TeacherQuizResultsPage() {
   if (error || !analytics || !results) {
     return (
       <div>
-        <p className="text-red-500">
+        <p className="text-destructive">
           {error || "This quiz's results could not be found."}
         </p>
 
         <Link
           href="/teacher/quizzes"
-          className="mt-4 inline-block text-sm text-gray-500 hover:underline"
+          className="mt-4 inline-block text-sm text-muted-foreground hover:underline"
         >
           ← Back to Quizzes
         </Link>
@@ -131,7 +131,7 @@ export default function TeacherQuizResultsPage() {
     <div>
       <Link
         href="/teacher/quizzes"
-        className="text-sm text-gray-500 hover:underline"
+        className="text-sm text-muted-foreground hover:underline"
       >
         ← Back to Quizzes
       </Link>
@@ -142,7 +142,7 @@ export default function TeacherQuizResultsPage() {
           {analytics.quizTitle}
         </h1>
 
-        <p className="mt-1 text-gray-500">
+        <p className="mt-1 text-muted-foreground">
           {analytics.className} • {analytics.subjectName}
         </p>
       </div>
@@ -150,7 +150,7 @@ export default function TeacherQuizResultsPage() {
       {/* Analytics cards */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="ep-card p-5">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Attempts
           </p>
           <p className="mt-1 text-2xl font-bold">
@@ -159,19 +159,19 @@ export default function TeacherQuizResultsPage() {
         </div>
 
         <div className="ep-card p-5">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Average Score
           </p>
           <p className="mt-1 text-2xl font-bold">
             <AnimatedValue value={analytics.averageScore.marks} />
           </p>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             {analytics.averageScore.percentage}%
           </p>
         </div>
 
         <div className="ep-card p-5">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Highest Score
           </p>
           <p className="mt-1 text-2xl font-bold">
@@ -180,7 +180,7 @@ export default function TeacherQuizResultsPage() {
         </div>
 
         <div className="ep-card p-5">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Lowest Score
           </p>
           <p className="mt-1 text-2xl font-bold">
@@ -189,7 +189,7 @@ export default function TeacherQuizResultsPage() {
         </div>
 
         <div className="ep-card p-5">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Pass Rate
           </p>
           <p className="mt-1 text-2xl font-bold">
@@ -205,13 +205,13 @@ export default function TeacherQuizResultsPage() {
         </h2>
 
         {results.results.length === 0 ? (
-          <div className="mt-3 ep-card p-6 text-sm text-gray-500">
+          <div className="mt-3 ep-card p-6 text-sm text-muted-foreground">
             No students have submitted this quiz yet.
           </div>
         ) : (
           <div className="mt-3 overflow-hidden ep-card">
             <table className="w-full">
-              <thead className="border-b bg-gray-50">
+              <thead className="border-b bg-muted/50">
                 <tr>
                   <th className="px-4 py-3 text-left text-sm font-medium">
                     Student
@@ -251,7 +251,7 @@ export default function TeacherQuizResultsPage() {
                         <span
                           className={`rounded-full px-2 py-1 text-xs font-medium ${
                             belowPassThreshold
-                              ? "bg-red-100 text-red-700"
+                              ? "bg-destructive/10 text-destructive"
                               : "bg-brand-soft text-brand-strong"
                           }`}
                         >
@@ -259,7 +259,7 @@ export default function TeacherQuizResultsPage() {
                         </span>
                       </td>
 
-                      <td className="px-4 py-3 text-sm text-gray-500">
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
                         {new Date(row.submittedAt).toLocaleDateString()}
                       </td>
                     </tr>

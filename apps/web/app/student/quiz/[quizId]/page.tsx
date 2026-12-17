@@ -193,7 +193,7 @@ export default function TakeQuizPage() {
   if (phase === "starting") {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">
+        <p className="text-muted-foreground">
           Starting quiz...
         </p>
       </main>
@@ -208,7 +208,7 @@ export default function TakeQuizPage() {
             This quiz couldn&apos;t be started
           </h1>
 
-          <p className="mt-2 text-sm text-gray-600">
+          <p className="mt-2 text-sm text-muted-foreground">
             {startError}
           </p>
 
@@ -231,7 +231,7 @@ export default function TakeQuizPage() {
             We couldn&apos;t submit your quiz
           </h1>
 
-          <p className="mt-2 text-sm text-gray-600">
+          <p className="mt-2 text-sm text-muted-foreground">
             {submitError}
           </p>
 
@@ -273,7 +273,7 @@ export default function TakeQuizPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-6">
+    <main className="min-h-screen bg-muted/50 p-6">
       <div className="mx-auto max-w-3xl">
 
         {/* Header */}
@@ -284,12 +284,12 @@ export default function TakeQuizPage() {
                 {quiz.title}
               </h1>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {quiz.className} • {quiz.subjectName}
               </p>
 
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                <span className="rounded-full bg-gray-100 px-2 py-0.5">
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span className="rounded-full bg-muted px-2 py-0.5">
                   {quiz.type === "TEST" ? "Test" : "Practice"}
                 </span>
 
@@ -305,14 +305,14 @@ export default function TakeQuizPage() {
             </div>
 
             <div className="shrink-0 text-right">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Time Remaining
               </p>
 
               <p
                 className={`mt-1 font-mono text-3xl font-bold ${
                   remainingMs !== null && remainingMs < 60000
-                    ? "text-red-600"
+                    ? "text-destructive"
                     : ""
                 }`}
               >
@@ -325,7 +325,7 @@ export default function TakeQuizPage() {
         </div>
 
         {phase === "submitting" && (
-          <p className="mt-4 text-center text-sm text-gray-500">
+          <p className="mt-4 text-center text-sm text-muted-foreground">
             {timeIsUp
               ? "Time's up — submitting your quiz..."
               : "Submitting your quiz..."}
@@ -349,7 +349,7 @@ export default function TakeQuizPage() {
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : isAnswered
                       ? "bg-brand-soft text-brand-strong"
-                      : "border bg-white text-gray-600"
+                      : "border bg-card text-muted-foreground"
                 }`}
               >
                 {index + 1}
@@ -361,7 +361,7 @@ export default function TakeQuizPage() {
         {/* Question */}
         {currentQuestion && (
           <div className="mt-6 ep-card p-6">
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               Question {currentIndex + 1} of {totalQuestions}
             </p>
 
@@ -379,8 +379,8 @@ export default function TakeQuizPage() {
                     key={option.value}
                     className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm ${
                       isSelected
-                        ? "border-primary bg-gray-50"
-                        : "hover:bg-gray-50"
+                        ? "border-primary bg-muted/50"
+                        : "hover:bg-muted"
                     } ${isReadOnly ? "cursor-not-allowed opacity-70" : ""}`}
                   >
                     <input
@@ -456,12 +456,12 @@ export default function TakeQuizPage() {
               Submit this quiz?
             </h3>
 
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-sm text-muted-foreground">
               You won&apos;t be able to change your answers
               afterward.
             </p>
 
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               {Object.keys(answers).length} of {totalQuestions}{" "}
               question{totalQuestions === 1 ? "" : "s"} answered.
             </p>

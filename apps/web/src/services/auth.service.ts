@@ -1,4 +1,5 @@
 import api from "@/lib/axios";
+import { clearCachedPreferences } from "@/lib/preferences";
 
 import {
   removeToken,
@@ -39,6 +40,9 @@ export async function logout() {
   } finally {
 
     removeToken();
+
+    // Shared lab PCs: the next person shouldn't inherit this user's theme.
+    clearCachedPreferences();
 
   }
 

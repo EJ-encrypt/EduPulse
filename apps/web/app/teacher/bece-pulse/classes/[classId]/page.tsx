@@ -22,7 +22,7 @@ function StatusBadge({
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
           ? "bg-brand-soft text-brand-strong"
-          : "bg-gray-100 text-gray-600"
+          : "bg-muted text-muted-foreground"
       }`}
     >
       {label}
@@ -106,7 +106,7 @@ export default function TeacherClassMocksPage() {
 
   if (error) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {error}
       </p>
     );
@@ -117,7 +117,7 @@ export default function TeacherClassMocksPage() {
 
       <Link
         href="/teacher/bece-pulse"
-        className="text-sm text-gray-500 hover:underline"
+        className="text-sm text-muted-foreground hover:underline"
       >
         ← Back to BECE Pulse
       </Link>
@@ -126,12 +126,12 @@ export default function TeacherClassMocksPage() {
         BECE Pulse · {className}
       </h1>
 
-      <p className="mt-1 text-gray-500">
+      <p className="mt-1 text-muted-foreground">
         Select a Mock to enter or review scores.
       </p>
 
       {mocks.length === 0 ? (
-        <p className="mt-6 text-sm text-gray-500">
+        <p className="mt-6 text-sm text-muted-foreground">
           No Mocks have been set up for this class yet.
         </p>
       ) : (
@@ -163,7 +163,7 @@ export default function TeacherClassMocksPage() {
                 </div>
 
                 {formattedDate && (
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {formattedDate}
                   </p>
                 )}
@@ -174,7 +174,7 @@ export default function TeacherClassMocksPage() {
                   </h3>
 
                   {mock.mySubjects.length === 0 ? (
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       You are not assigned to any BECE subject for this Mock.
                     </p>
                   ) : (
@@ -183,7 +183,7 @@ export default function TeacherClassMocksPage() {
                         <li key={subject.subjectId}>
                           <Link
                             href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/subjects/${subject.subjectId}`}
-                            className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                            className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
                           >
                             {subject.subjectName}
                           </Link>
@@ -201,12 +201,12 @@ export default function TeacherClassMocksPage() {
                   {mock.finalized ? (
                     <Link
                       href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/results`}
-                      className="mt-2 inline-block rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                      className="mt-2 inline-block rounded-md border px-3 py-1 text-sm hover:bg-muted"
                     >
                       View Results
                     </Link>
                   ) : (
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Results not available — this Mock is still Pending for this class.
                     </p>
                   )}
@@ -227,7 +227,7 @@ export default function TeacherClassMocksPage() {
                           {subject.subjectName}
                         </span>
 
-                        <span className="text-gray-500">
+                        <span className="text-muted-foreground">
                           {subject.submittedCount} / {subject.totalStudents}
                         </span>
                       </li>

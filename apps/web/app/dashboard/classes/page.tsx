@@ -14,6 +14,7 @@ import {
   getClassSubjects,
   assignSubjectToClass,
 } from "@/services/class-subjects.service";
+import { useApp } from "@/components/providers/app-providers";
 
 interface SchoolClass {
   id: string;
@@ -48,6 +49,7 @@ interface ClassDetails {
 }
 
 export default function ClassesPage() {
+  const { notify } = useApp();
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -189,6 +191,7 @@ export default function ClassesPage() {
       const newClass = await createClass({
         level: level.trim(),
       });
+      notify(`Class ${newClass.level} created.`);
 
       let subjectsSummary = "";
 
@@ -264,14 +267,14 @@ export default function ClassesPage() {
     ) ?? null;
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">
             Classes
           </h1>
 
-          <p className="mt-1 text-gray-500">
+          <p className="mt-1 text-muted-foreground">
             Set up classes and the subjects they offer.
           </p>
         </div>
@@ -326,7 +329,7 @@ export default function ClassesPage() {
               </label>
 
               {subjects.length === 0 ? (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   No subjects are available for this
                   school yet.
                 </p>
@@ -335,7 +338,7 @@ export default function ClassesPage() {
                   {subjects.map((subject) => (
                     <label
                       key={subject.id}
-                      className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-gray-50"
+                      className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"
                     >
                       <input
                         type="checkbox"
@@ -356,7 +359,7 @@ export default function ClassesPage() {
             </div>
 
             {error && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -391,16 +394,16 @@ export default function ClassesPage() {
 
       <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
-          <div className="p-6 text-gray-500">
+          <div className="p-6 text-muted-foreground">
             Loading classes...
           </div>
         ) : classes.length === 0 ? (
-          <div className="p-6 text-gray-500">
+          <div className="p-6 text-muted-foreground">
             No classes have been added yet.
           </div>
         ) : (
           <table className="w-full">
-            <thead className="border-b bg-gray-50">
+            <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-6 py-3 text-left">
                   Class
@@ -420,8 +423,8 @@ export default function ClassesPage() {
                     onClick={() =>
                       toggleClassSelection(schoolClass.id)
                     }
-                    className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${
-                      isSelected ? "bg-gray-50 font-medium" : ""
+                    className={`cursor-pointer border-b last:border-b-0 hover:bg-muted ${
+                      isSelected ? "bg-muted/50 font-medium" : ""
                     }`}
                   >
                     <td className="px-6 py-4">
@@ -445,7 +448,7 @@ export default function ClassesPage() {
             </h2>
 
             {classDetails && (
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {classDetails.students.length} student
                 {classDetails.students.length === 1
                   ? ""
@@ -455,11 +458,11 @@ export default function ClassesPage() {
           </div>
 
           {loadingWorkspace ? (
-            <p className="mt-4 text-sm text-gray-500">
+            <p className="mt-4 text-sm text-muted-foreground">
               Loading class details...
             </p>
           ) : workspaceError ? (
-            <p className="mt-4 text-sm text-red-500">
+            <p className="mt-4 text-sm text-destructive">
               {workspaceError}
             </p>
           ) : (
@@ -470,7 +473,7 @@ export default function ClassesPage() {
                 </h3>
 
                 {assignedSubjects.length === 0 ? (
-                  <p className="mt-2 text-sm text-gray-500">
+                  <p className="mt-2 text-sm text-muted-foreground">
                     No subjects have been assigned to
                     this class yet.
                   </p>
@@ -479,7 +482,7 @@ export default function ClassesPage() {
                     {assignedSubjects.map((assignment) => (
                       <li
                         key={assignment.id}
-                        className="rounded-full bg-gray-100 px-3 py-1 text-sm"
+                        className="rounded-full bg-muted px-3 py-1 text-sm"
                       >
                         {assignment.subject.name}
                       </li>
@@ -495,7 +498,7 @@ export default function ClassesPage() {
 
                 {!classDetails ||
                 classDetails.students.length === 0 ? (
-                  <p className="mt-2 text-sm text-gray-500">
+                  <p className="mt-2 text-sm text-muted-foreground">
                     No students are enrolled in this
                     class yet.
                   </p>
@@ -511,7 +514,7 @@ export default function ClassesPage() {
                           {student.lastName}
                         </span>
 
-                        <span className="text-gray-500">
+                        <span className="text-muted-foreground">
                           {student.studentId}
                         </span>
                       </li>

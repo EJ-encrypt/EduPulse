@@ -19,6 +19,8 @@ function corsOrigins(): string[] {
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Past-question uploads can hold a few hundred questions.
+  app.useBodyParser('json', { limit: '2mb' });
 
   // Behind a hosting platform's load balancer every request appears to come
   // from the proxy. Trusting it makes req.ip the real client address, which

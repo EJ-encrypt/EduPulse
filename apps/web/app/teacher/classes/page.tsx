@@ -170,7 +170,7 @@ export default function TeacherClassesPage() {
 
   if (error) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {error}
       </p>
     );
@@ -281,13 +281,13 @@ export default function TeacherClassesPage() {
           Classes
         </h1>
 
-        <p className="mt-1 text-gray-500">
+        <p className="mt-1 text-muted-foreground">
           Select a class and subject to see class-wide performance.
         </p>
       </div>
 
       {classes.length === 0 ? (
-        <p className="mt-6 text-sm text-gray-500">
+        <p className="mt-6 text-sm text-muted-foreground">
           You have no assigned classes yet. Contact your
           school administrator.
         </p>
@@ -355,11 +355,11 @@ export default function TeacherClassesPage() {
               </h2>
 
               {loadingPerformance ? (
-                <p className="mt-3 text-sm text-gray-500">
+                <p className="mt-3 text-sm text-muted-foreground">
                   Loading class performance...
                 </p>
               ) : performanceError ? (
-                <p className="mt-3 text-sm text-red-500">
+                <p className="mt-3 text-sm text-destructive">
                   {performanceError}
                 </p>
               ) : (
@@ -367,7 +367,7 @@ export default function TeacherClassesPage() {
                   {/* Analytics cards */}
                   <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="ep-card p-5">
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         Quizzes Taken
                       </p>
                       <p className="mt-1 text-2xl font-bold">
@@ -376,7 +376,7 @@ export default function TeacherClassesPage() {
                     </div>
 
                     <div className="ep-card p-5">
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         Class Average
                       </p>
                       <p className="mt-1 text-2xl font-bold">
@@ -387,7 +387,7 @@ export default function TeacherClassesPage() {
                     </div>
 
                     <div className="ep-card p-5">
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         Highest Average
                       </p>
                       <p className="mt-1 text-2xl font-bold">
@@ -398,7 +398,7 @@ export default function TeacherClassesPage() {
                     </div>
 
                     <div className="ep-card p-5">
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         Lowest Average
                       </p>
                       <p className="mt-1 text-2xl font-bold">
@@ -409,7 +409,7 @@ export default function TeacherClassesPage() {
                     </div>
 
                     <div className="ep-card p-5">
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         Highest Score
                       </p>
                       {highestScoreEntry ? (
@@ -417,7 +417,7 @@ export default function TeacherClassesPage() {
                           <p className="mt-1 text-2xl font-bold">
                             <AnimatedValue value={highestScoreEntry.percentage} suffix="%" />
                           </p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-muted-foreground">
                             {highestScoreEntry.studentName}
                           </p>
                         </>
@@ -429,7 +429,7 @@ export default function TeacherClassesPage() {
                     </div>
 
                     <div className="ep-card p-5">
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         Lowest Score
                       </p>
                       {lowestScoreEntry ? (
@@ -437,7 +437,7 @@ export default function TeacherClassesPage() {
                           <p className="mt-1 text-2xl font-bold">
                             <AnimatedValue value={lowestScoreEntry.percentage} suffix="%" />
                           </p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-muted-foreground">
                             {lowestScoreEntry.studentName}
                           </p>
                         </>
@@ -457,13 +457,13 @@ export default function TeacherClassesPage() {
 
                     <div className="mt-3 overflow-hidden ep-card">
                       {ranking.length === 0 ? (
-                        <div className="p-6 text-sm text-gray-500">
+                        <div className="p-6 text-sm text-muted-foreground">
                           No students are enrolled in this
                           class yet.
                         </div>
                       ) : (
                         <table className="w-full">
-                          <thead className="border-b bg-gray-50">
+                          <thead className="border-b bg-muted/50">
                             <tr>
                               <th className="px-6 py-3 text-left">
                                 Rank

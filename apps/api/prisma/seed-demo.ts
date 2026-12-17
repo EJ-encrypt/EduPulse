@@ -18,6 +18,7 @@ import { BeceSubjectCategory, PrismaClient, QuizType, Role } from '@prisma/clien
 import * as bcrypt from 'bcrypt';
 import { FIXED_SUBJECT_CATALOG } from '../src/subjects/fixed-subject-catalog';
 import { rawScoreToGrade } from '../src/bece-pulse/grading/mock-grading.util';
+import { ensureDemoMocks } from './seed-demo-mocks';
 
 const prisma = new PrismaClient();
 
@@ -93,7 +94,8 @@ const ENGLISH_QUIZ: Q[] = [
 async function main() {
   const existing = await prisma.school.findFirst({ where: { name: SCHOOL_NAME } });
   if (existing) {
-    console.log(`"${SCHOOL_NAME}" already exists; nothing to do.`);
+    console.log(`"${SCHOOL_NAME}" already exists; checking its mock data.`);
+    await ensureDemoMocks(prisma);
     return;
   }
 
@@ -408,6 +410,9 @@ async function main() {
             password: ${TEACHER_PASSWORD}
   Students  STU-001 to STU-008 (JHS 3), STU-009 to STU-012 (JHS 2)
             choose "${SCHOOL_NAME}" on the student login, password: ${STUDENT_PASSWORD}`);
+
+  // Electives for Mock 1 and a second Mock, so aggregates can be calculated.
+  await ensureDemoMocks(prisma);
 }
 
 main()

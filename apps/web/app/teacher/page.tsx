@@ -11,6 +11,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ClassInsights } from "@/components/teacher/class-insights";
 
 import {
   getTeacherDashboard,
@@ -175,7 +176,7 @@ export default function TeacherDashboardPage() {
 
   if (error) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {error}
       </p>
     );
@@ -252,7 +253,7 @@ export default function TeacherDashboardPage() {
           </h2>
 
           {classes.length === 0 ? (
-            <p className="mt-3 text-sm text-gray-500">
+            <p className="mt-3 text-sm text-muted-foreground">
               You have no assigned classes yet. Contact
               your school administrator.
             </p>
@@ -267,7 +268,7 @@ export default function TeacherDashboardPage() {
                     {schoolClass.level}
                   </p>
 
-                  <ul className="mt-2 space-y-1 text-sm text-gray-600">
+                  <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
                     {schoolClass.subjects.map((subject) => (
                       <li key={subject.id}>
                         • {subject.name}
@@ -340,34 +341,7 @@ export default function TeacherDashboardPage() {
               </div>
 
               {selectedClass && selectedSubject && (
-                <div className="mt-6 ep-card p-6">
-                  <p className="font-semibold">
-                    {selectedClass.level} — {selectedSubject.name}
-                  </p>
-
-                  {loadingPerformance ? (
-                    <p className="mt-2 text-sm text-gray-500">
-                      Loading...
-                    </p>
-                  ) : (
-                    performance && (
-                      <p className="mt-2 text-sm text-gray-500">
-                        {performance.students.length} student
-                        {performance.students.length === 1
-                          ? ""
-                          : "s"}{" "}
-                        enrolled in this class.
-                      </p>
-                    )
-                  )}
-
-                  <p className="mt-4 text-sm text-gray-500">
-                    Quizzes, student performance, class
-                    performance, and analytics for this
-                    class and subject will appear here in
-                    a future update.
-                  </p>
-                </div>
+                <ClassInsights classId={selectedClass.id} subjectId={selectedSubject.id} />
               )}
             </>
           )}

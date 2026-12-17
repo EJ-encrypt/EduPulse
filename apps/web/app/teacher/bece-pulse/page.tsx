@@ -64,7 +64,7 @@ export default function TeacherBecePulsePage() {
 
   if (error) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {error}
       </p>
     );
@@ -77,12 +77,12 @@ export default function TeacherBecePulsePage() {
         BECE Pulse
       </h1>
 
-      <p className="mt-1 text-gray-500">
+      <p className="mt-1 text-muted-foreground">
         Enter and manage Mock examination scores for your classes.
       </p>
 
       {classes.length === 0 ? (
-        <p className="mt-6 text-sm text-gray-500">
+        <p className="mt-6 text-sm text-muted-foreground">
           You have no assigned classes yet. Contact your school administrator.
         </p>
       ) : (
@@ -98,7 +98,7 @@ export default function TeacherBecePulsePage() {
                     {schoolClass.level}
                   </p>
 
-                  <p className="mt-0.5 text-sm text-gray-500">
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     {schoolClass.subjects.length} subject
                     {schoolClass.subjects.length === 1 ? "" : "s"} assigned
                   </p>
@@ -106,7 +106,7 @@ export default function TeacherBecePulsePage() {
 
                 <Link
                   href={`/teacher/bece-pulse/classes/${schoolClass.id}`}
-                  className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                  className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
                 >
                   Select
                 </Link>

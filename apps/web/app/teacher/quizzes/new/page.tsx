@@ -12,6 +12,7 @@ import {
 } from "@/services/quiz.service";
 import { getSubjectTopics, type Topic } from "@/services/topics.service";
 import { PageLoader } from "@/components/ui/page-loader";
+import { useApp } from "@/components/providers/app-providers";
 
 interface ClassGroup {
   id: string;
@@ -72,6 +73,7 @@ function makeEmptyQuestion(localId: string): LocalQuestion {
 }
 
 export default function NewQuizPage() {
+  const { notify } = useApp();
   const nextLocalId = useRef(1);
 
   const [classes, setClasses] =
@@ -391,6 +393,7 @@ export default function NewQuizPage() {
         ...savedQuiz,
         isPublished: true,
       });
+      notify("Quiz published. Students can take it now.");
     } catch (err: any) {
       setPublishError(
         err.response?.data?.message ||
@@ -409,7 +412,7 @@ export default function NewQuizPage() {
 
   if (loadError) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {loadError}
       </p>
     );
@@ -417,7 +420,7 @@ export default function NewQuizPage() {
 
   if (classes.length === 0) {
     return (
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-muted-foreground">
         You have no assigned classes yet. Contact your
         school administrator.
       </p>
@@ -434,7 +437,7 @@ export default function NewQuizPage() {
 
           <Link
             href="/teacher/quizzes"
-            className="text-sm text-gray-500 hover:underline"
+            className="text-sm text-muted-foreground hover:underline"
           >
             Back to Quizzes
           </Link>
@@ -451,7 +454,7 @@ export default function NewQuizPage() {
                 className={`rounded-full px-3 py-1 text-xs font-medium ${
                   savedQuiz.isPublished
                     ? "bg-brand-soft text-brand-strong"
-                    : "bg-gray-100 text-gray-600"
+                    : "bg-muted text-muted-foreground"
                 }`}
               >
                 {savedQuiz.isPublished ? "Published" : "Draft"}
@@ -460,29 +463,29 @@ export default function NewQuizPage() {
 
             <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <dt className="text-sm text-gray-500">Title</dt>
+                <dt className="text-sm text-muted-foreground">Title</dt>
                 <dd className="font-medium">{savedQuiz.title}</dd>
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">Class</dt>
+                <dt className="text-sm text-muted-foreground">Class</dt>
                 <dd className="font-medium">{savedQuiz.className}</dd>
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">Subject</dt>
+                <dt className="text-sm text-muted-foreground">Subject</dt>
                 <dd className="font-medium">{savedQuiz.subjectName}</dd>
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">Type</dt>
+                <dt className="text-sm text-muted-foreground">Type</dt>
                 <dd className="font-medium">
                   {savedQuiz.type === "PRACTICE" ? "Practice" : "Test"}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">Duration</dt>
+                <dt className="text-sm text-muted-foreground">Duration</dt>
                 <dd className="font-medium">
                   {savedQuiz.durationMinutes
                     ? `${savedQuiz.durationMinutes} min`
@@ -491,7 +494,7 @@ export default function NewQuizPage() {
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">
+                <dt className="text-sm text-muted-foreground">
                   Number of Questions
                 </dt>
                 <dd className="font-medium">
@@ -500,7 +503,7 @@ export default function NewQuizPage() {
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">Total Marks</dt>
+                <dt className="text-sm text-muted-foreground">Total Marks</dt>
                 <dd className="font-medium">{savedQuiz.totalMarks}</dd>
               </div>
             </dl>
@@ -521,14 +524,14 @@ export default function NewQuizPage() {
                         Question {index + 1}
                       </p>
 
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         {q.marks} mark{q.marks === 1 ? "" : "s"}
                       </p>
                     </div>
 
                     <p className="mt-2 text-sm">{q.question}</p>
 
-                    <ul className="mt-2 space-y-1 text-sm text-gray-600">
+                    <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
                       {(
                         [
                           ["A", q.optionA],
@@ -558,7 +561,7 @@ export default function NewQuizPage() {
             </div>
 
             {publishError && (
-              <p className="mt-4 text-sm text-red-500">
+              <p className="mt-4 text-sm text-destructive">
                 {publishError}
               </p>
             )}
@@ -599,14 +602,14 @@ export default function NewQuizPage() {
             Create Quiz
           </h1>
 
-          <p className="mt-1 text-gray-500">
+          <p className="mt-1 text-muted-foreground">
             Build a multiple-choice quiz for one of your classes.
           </p>
         </div>
 
         <Link
           href="/teacher/quizzes"
-          className="text-sm text-gray-500 hover:underline"
+          className="text-sm text-muted-foreground hover:underline"
         >
           Back to Quizzes
         </Link>
@@ -625,7 +628,7 @@ export default function NewQuizPage() {
         </h2>
 
         {detailsLocked && (
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Quiz details are locked once the draft has been saved.
           </p>
         )}
@@ -640,7 +643,7 @@ export default function NewQuizPage() {
               value={classId}
               onChange={(e) => handleClassChange(e.target.value)}
               disabled={detailsLocked}
-              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+              className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             >
               <option value="">Select a class</option>
 
@@ -661,7 +664,7 @@ export default function NewQuizPage() {
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
               disabled={detailsLocked || !selectedClass}
-              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+              className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             >
               <option value="">Select a subject</option>
 
@@ -684,7 +687,7 @@ export default function NewQuizPage() {
               onChange={(e) => setTitle(e.target.value)}
               disabled={detailsLocked}
               placeholder="e.g. Fractions Practice Quiz"
-              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+              className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             />
           </div>
 
@@ -698,7 +701,7 @@ export default function NewQuizPage() {
               onChange={(e) => setDescription(e.target.value)}
               disabled={detailsLocked}
               rows={2}
-              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+              className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             />
           </div>
 
@@ -713,7 +716,7 @@ export default function NewQuizPage() {
                 setType(e.target.value as "PRACTICE" | "TEST")
               }
               disabled={detailsLocked}
-              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+              className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             >
               {QUIZ_TYPES.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -735,7 +738,7 @@ export default function NewQuizPage() {
               onChange={(e) => setDurationMinutes(e.target.value)}
               disabled={detailsLocked}
               placeholder="e.g. 20"
-              className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+              className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             />
           </div>
         </div>
@@ -748,7 +751,7 @@ export default function NewQuizPage() {
         </h2>
 
         {questions.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-muted-foreground">
             No questions added yet.
           </p>
         ) : (
@@ -765,7 +768,7 @@ export default function NewQuizPage() {
                     <p className="font-medium">
                       Question {index + 1}
                       {locked && (
-                        <span className="ml-2 text-xs font-normal text-gray-500">
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
                           (saved)
                         </span>
                       )}
@@ -785,7 +788,7 @@ export default function NewQuizPage() {
                               marks: Number(e.target.value),
                             })
                           }
-                          className="w-16 rounded-md border p-1 text-center disabled:bg-gray-50 disabled:opacity-70"
+                          className="w-16 rounded-md border p-1 text-center disabled:bg-muted disabled:opacity-70"
                         />
                       </div>
 
@@ -794,7 +797,7 @@ export default function NewQuizPage() {
                           onClick={() =>
                             handleRemoveQuestion(q.localId)
                           }
-                          className="text-sm text-red-500 hover:underline"
+                          className="text-sm text-destructive hover:underline"
                         >
                           Remove
                         </button>
@@ -813,7 +816,7 @@ export default function NewQuizPage() {
                         })
                       }
                       placeholder="Question text"
-                      className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                      className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                     />
                   </div>
 
@@ -829,7 +832,7 @@ export default function NewQuizPage() {
                             optionA: e.target.value,
                           })
                         }
-                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                        className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                       />
                     </div>
 
@@ -844,7 +847,7 @@ export default function NewQuizPage() {
                             optionB: e.target.value,
                           })
                         }
-                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                        className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                       />
                     </div>
 
@@ -859,7 +862,7 @@ export default function NewQuizPage() {
                             optionC: e.target.value,
                           })
                         }
-                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                        className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                       />
                     </div>
 
@@ -874,7 +877,7 @@ export default function NewQuizPage() {
                             optionD: e.target.value,
                           })
                         }
-                        className="w-full rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                        className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                       />
                     </div>
                   </div>
@@ -892,7 +895,7 @@ export default function NewQuizPage() {
                           correctAnswer: Number(e.target.value),
                         })
                       }
-                      className="rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                      className="rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                     >
                       {ANSWER_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -915,7 +918,7 @@ export default function NewQuizPage() {
                           topicId: e.target.value,
                         })
                       }
-                      className="rounded-md border p-2 disabled:bg-gray-50 disabled:opacity-70"
+                      className="rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
                     >
                       <option value="">
                         {!subjectId
@@ -949,14 +952,14 @@ export default function NewQuizPage() {
           </button>
         )}
 
-        <div className="mt-6 flex items-center justify-between border-t pt-4 text-sm text-gray-600">
+        <div className="mt-6 flex items-center justify-between border-t pt-4 text-sm text-muted-foreground">
           <span>Questions: {questions.length}</span>
           <span>Total Marks: {totalMarks}</span>
         </div>
       </div>
 
       {saveError && (
-        <p className="mt-4 text-sm text-red-500">
+        <p className="mt-4 text-sm text-destructive">
           {saveError}
         </p>
       )}

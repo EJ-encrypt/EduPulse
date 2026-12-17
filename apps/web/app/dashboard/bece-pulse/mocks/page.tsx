@@ -9,6 +9,7 @@ import {
   createMock,
   type MockListItem,
 } from "@/services/bece-pulse.service";
+import { useApp } from "@/components/providers/app-providers";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -25,6 +26,7 @@ function formatDate(date: string | null) {
 }
 
 export default function BecePulseMocksPage() {
+  const { notify } = useApp();
   const router = useRouter();
 
   const [mocks, setMocks] = useState<MockListItem[]>([]);
@@ -94,6 +96,7 @@ export default function BecePulseMocksPage() {
         date: date || undefined,
       });
 
+      notify(`${trimmedName} created.`);
       router.push(`/dashboard/bece-pulse/mocks/${created.id}`);
     } catch (err: any) {
       setCreateError(
@@ -105,14 +108,14 @@ export default function BecePulseMocksPage() {
   }
 
   return (
-    <main className="p-8">
+    <main className="p-4 sm:p-6 lg:p-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">
             BECE Pulse
           </h1>
 
-          <p className="mt-1 text-gray-500">
+          <p className="mt-1 text-muted-foreground">
             Manage school Mock examinations and their participating classes.
           </p>
         </div>
@@ -185,7 +188,7 @@ export default function BecePulseMocksPage() {
             </div>
 
             {createError && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-destructive">
                 {createError}
               </p>
             )}
@@ -219,15 +222,15 @@ export default function BecePulseMocksPage() {
 
       <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
-          <div className="p-6 text-gray-500">
+          <div className="p-6 text-muted-foreground">
             Loading Mocks...
           </div>
         ) : loadError ? (
-          <div className="p-6 text-sm text-red-500">
+          <div className="p-6 text-sm text-destructive">
             {loadError}
           </div>
         ) : mocks.length === 0 ? (
-          <div className="p-6 text-center text-gray-500">
+          <div className="p-6 text-center text-muted-foreground">
             <p>
               No BECE Mocks have been created yet.
             </p>
@@ -249,7 +252,7 @@ export default function BecePulseMocksPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b bg-gray-50">
+              <thead className="border-b bg-muted/50">
                 <tr>
                   <th className="px-6 py-3 text-left text-sm font-medium">
                     Mock Number
@@ -291,7 +294,7 @@ export default function BecePulseMocksPage() {
                       {mock.name}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-gray-500">
+                    <td className="px-6 py-4 text-sm text-muted-foreground">
                       {formatDate(mock.date)}
                     </td>
 
@@ -304,7 +307,7 @@ export default function BecePulseMocksPage() {
                         className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                           mock.isActive
                             ? "bg-brand-soft text-brand-strong"
-                            : "bg-gray-100 text-gray-600"
+                            : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {mock.isActive ? "Active" : "Inactive"}
@@ -314,7 +317,7 @@ export default function BecePulseMocksPage() {
                     <td className="px-6 py-4 text-sm">
                       <Link
                         href={`/dashboard/bece-pulse/mocks/${mock.id}`}
-                        className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
+                        className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
                       >
                         View
                       </Link>

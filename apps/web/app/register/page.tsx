@@ -62,7 +62,7 @@ export default function RegisterPage() {
             Register Your School
           </h1>
 
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Create your EduPulse school administrator account.
           </p>
         </div>
@@ -121,7 +121,7 @@ export default function RegisterPage() {
         />
 
         {error && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-destructive">
             {error}
           </p>
         )}

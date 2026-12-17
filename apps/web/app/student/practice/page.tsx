@@ -44,8 +44,13 @@ export default function StudentPracticePage() {
         const [subjects, history] = await Promise.all([getPracticeCatalog(), getPracticeHistory()]);
         setCatalog(subjects);
         setRecent(history.slice(0, 4));
-        const first = subjects.find((s) => s.questionCount > 0);
+        // Weak Areas links here with ?subjectId=…&topic=… to preselect.
+        const params = new URLSearchParams(window.location.search);
+        const wanted = subjects.find((s) => s.subjectId === params.get("subjectId") && s.questionCount > 0);
+        const first = wanted ?? subjects.find((s) => s.questionCount > 0);
         if (first) setSubjectId(first.subjectId);
+        const wantedTopic = params.get("topic");
+        if (wanted && wantedTopic && wanted.topics.some((t) => t.name === wantedTopic)) setTopic(wantedTopic);
       } catch (err: any) {
         setError(err.response?.data?.message || "Failed to load practice.");
       } finally {

@@ -22,7 +22,7 @@ function StatusBadge({
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
           ? "bg-brand-soft text-brand-strong"
-          : "bg-gray-100 text-gray-600"
+          : "bg-muted text-muted-foreground"
       }`}
     >
       {label}
@@ -116,12 +116,12 @@ export default function StudentMockDetailPage() {
       <div>
         <Link
           href="/student/bece-pulse"
-          className="text-sm text-gray-500 hover:underline"
+          className="text-sm text-muted-foreground hover:underline"
         >
           ← Back to BECE Pulse
         </Link>
 
-        <p className="mt-4 rounded-md border bg-white p-4 text-sm text-gray-700">
+        <p className="mt-4 rounded-md border bg-card p-4 text-sm text-foreground">
           Results pending. Your Mock results will be available once all
           required subjects have been entered for your class.
         </p>
@@ -131,7 +131,7 @@ export default function StudentMockDetailPage() {
 
   if (loadError || !result) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {loadError || "This Mock's results could not be found."}
       </p>
     );
@@ -144,7 +144,7 @@ export default function StudentMockDetailPage() {
 
       <Link
         href="/student/bece-pulse"
-        className="text-sm text-gray-500 hover:underline"
+        className="text-sm text-muted-foreground hover:underline"
       >
         ← Back to BECE Pulse
       </Link>
@@ -167,18 +167,18 @@ export default function StudentMockDetailPage() {
         </div>
 
         {formattedDate && (
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             {formattedDate}
           </p>
         )}
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Class: {result.className}
         </p>
       </div>
 
       <div className="mt-6 ep-card p-6">
-        <p className="text-sm font-medium text-gray-500">
+        <p className="text-sm font-medium text-muted-foreground">
           Mock Aggregate
         </p>
 
@@ -188,7 +188,7 @@ export default function StudentMockDetailPage() {
       </div>
 
       <div className="mt-6">
-        <h3 className="text-sm font-semibold uppercase text-gray-500">
+        <h3 className="text-sm font-semibold uppercase text-muted-foreground">
           Core
         </h3>
 
@@ -206,7 +206,7 @@ export default function StudentMockDetailPage() {
       </div>
 
       <div className="mt-6">
-        <h3 className="text-sm font-semibold uppercase text-gray-500">
+        <h3 className="text-sm font-semibold uppercase text-muted-foreground">
           Eligible Subjects
         </h3>
 

@@ -69,6 +69,17 @@ that time. Each backup is saved on the server and copied to the USB drive.
 Log files are in **C:\EduPulse\logs** if more detail is needed (supervisor.log, api.log,
 web.log, backup.log).
 
+## Past BECE questions for Practice
+
+Each time EduPulse starts, it loads the past questions that ship with it, so
+updates that include new questions appear without extra steps. The school
+administrator can also upload the school's own questions under
+**Past Questions** in the admin menu (a CSV from Excel, or a JSON file).
+
+The bundled BECE-style sample questions are not from real papers, so they are
+not loaded. To load them for a trial, add `LOAD_SAMPLE_QUESTIONS=1` to
+`config\edupulse.env` and use **Restart EduPulse**.
+
 ## Updating EduPulse
 
 1. Make a backup with **Back up EduPulse now**.

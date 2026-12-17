@@ -1,0 +1,51 @@
+import { Controller, Get, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { Role } from '@prisma/client';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { InsightsService } from './insights.service';
+
+@Controller('insights')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class InsightsController {
+  constructor(private readonly insights: InsightsService) {}
+
+  @Get('student/standing')
+  @Roles(Role.STUDENT)
+  studentStanding(@Req() req: any) {
+    return this.insights.getStudentStanding(req.user.id);
+  }
+
+  @Get('student/weak-areas')
+  @Roles(Role.STUDENT)
+  studentWeakAreas(@Req() req: any) {
+    return this.insights.getStudentWeakAreas(req.user.id);
+  }
+
+  @Get('teacher/class-subject')
+  @Roles(Role.TEACHER)
+  teacherClassSubject(
+    @Req() req: any,
+    @Query('classId', ParseUUIDPipe) classId: string,
+    @Query('subjectId', ParseUUIDPipe) subjectId: string,
+  ) {
+    return this.insights.getTeacherClassSubject(req.user.id, classId, subjectId);
+  }
+
+  @Get('teacher/practice')
+  @Roles(Role.TEACHER)
+  teacherPractice(
+    @Req() req: any,
+    @Query('classId', ParseUUIDPipe) classId: string,
+    @Query('subjectId', ParseUUIDPipe) subjectId: string,
+  ) {
+    return this.insights.getTeacherPractice(req.user.id, classId, subjectId);
+  }
+
+  @Get('admin/reports')
+  @Roles(Role.SCHOOL_ADMIN)
+  adminReports(@Req() req: any) {
+    return this.insights.getAdminReports(req.user.schoolId);
+  }
+}

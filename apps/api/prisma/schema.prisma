@@ -37,6 +37,8 @@ model User {
   passwordHash     String
   schoolId         String?
   refreshTokenHash String?
+  // Per-user settings (theme, motion, notifications). See users/preferences.
+  preferences      Json?
 
   teachingAssignments TeachingAssignment[]
 
@@ -366,11 +368,15 @@ model PastQuestion {
   correctAnswer Int
   explanation   String?
   isSample      Boolean @default(false)
+  // null = shared bank loaded by EduPulse; otherwise uploaded by that
+  // school's admin and visible only to its students.
+  schoolId      String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([subject, topic])
+  @@index([schoolId])
 }
 
 model PracticeAttempt {

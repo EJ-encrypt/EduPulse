@@ -11,6 +11,9 @@ import {
   FileCheck2,
   TrendingUp,
   Target,
+  AlertTriangle,
+  User,
+  Settings,
 } from "lucide-react";
 
 import { getToken } from "@/lib/auth";
@@ -21,7 +24,6 @@ import DashboardShell from "@/components/layout/dashboard-shell";
 import { PageLoader } from "@/components/ui/page-loader";
 import type { SidebarNavItem } from "@/components/layout/sidebar";
 
-// Weak Areas, Profile and Settings were removed until those pages exist.
 const STUDENT_NAV: SidebarNavItem[] = [
   { label: "Dashboard", href: "/student", icon: LayoutDashboard },
   { label: "Subjects", href: "/student/subjects", icon: BookOpen },
@@ -30,6 +32,9 @@ const STUDENT_NAV: SidebarNavItem[] = [
   { label: "Results", href: "/student/results", icon: FileCheck2 },
   { label: "BECE Pulse", href: "/student/bece-pulse", icon: ClipboardCheck },
   { label: "Performance", href: "/student/performance", icon: TrendingUp },
+  { label: "Weak Areas", href: "/student/weak-areas", icon: AlertTriangle },
+  { label: "Profile", href: "/student/profile", icon: User },
+  { label: "Settings", href: "/student/settings", icon: Settings },
 ];
 
 interface StudentIdentity {
@@ -110,7 +115,7 @@ export default function StudentLayout({
   if (forbidden) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-red-500">
+        <p className="text-destructive">
           You don&apos;t have access to this page.
         </p>
       </main>
@@ -120,7 +125,7 @@ export default function StudentLayout({
   if (error) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-red-500">
+        <p className="text-destructive">
           {error}
         </p>
       </main>
@@ -142,7 +147,7 @@ export default function StudentLayout({
             {student.name}
           </h1>
 
-          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-500">
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted-foreground">
             <span>
               Student ID: {student.studentId ?? "—"}
             </span>

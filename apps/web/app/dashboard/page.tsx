@@ -49,7 +49,7 @@ export default function DashboardPage() {
 
 if (loading) {
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
       <PageLoader label="Loading dashboard…" />
     </div>
   );
@@ -57,8 +57,8 @@ if (loading) {
 
 if (error) {
   return (
-    <div className="p-8">
-      <p className="text-red-500">
+    <div className="p-4 sm:p-6 lg:p-8">
+      <p className="text-destructive">
         {error}
       </p>
     </div>
@@ -70,7 +70,7 @@ if (!dashboard) {
 }
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
 
       {/* Header */}
       <div className="mb-8">
@@ -78,9 +78,9 @@ if (!dashboard) {
   Welcome back!
 </h1>
 
-<p className="mt-1 text-gray-500">
+<p className="mt-1 text-muted-foreground">
   Here's an overview of{" "}
-  <span className="font-medium text-gray-700">
+  <span className="font-medium text-foreground">
     {dashboard.school.name}
   </span>
   .

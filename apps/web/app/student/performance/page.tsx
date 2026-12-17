@@ -26,10 +26,10 @@ const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
 
 const CLASSIFICATION_TONE: Record<PerformanceClassification, string> = {
   STRONG: "bg-brand-soft text-brand-strong",
-  PROFICIENT: "bg-blue-100 text-blue-700",
-  DEVELOPING: "bg-amber-100 text-amber-700",
-  WEAK: "bg-red-100 text-red-700",
-  INSUFFICIENT_DATA: "bg-gray-100 text-gray-600",
+  PROFICIENT: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  DEVELOPING: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  WEAK: "bg-destructive/10 text-destructive",
+  INSUFFICIENT_DATA: "bg-muted text-muted-foreground",
 };
 
 function ClassificationBadge({ classification }: { classification: PerformanceClassification }) {
@@ -73,8 +73,8 @@ function TopicRow({ topic }: { topic: PerformanceTopicEntry }) {
     <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
       <span>{topic.topicName}</span>
 
-      <span className="flex flex-wrap items-center gap-3 text-gray-600">
-        <span className="font-medium text-gray-900">
+      <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
+        <span className="font-medium text-foreground">
           {performanceLabel(topic.performance)}
         </span>
 
@@ -95,8 +95,8 @@ function SubjectCard({ subject }: { subject: PerformanceSubjectEntry }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">{subject.subjectName}</h3>
 
-        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
-          <span className="font-medium text-gray-900">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">
             {performanceLabel(subject.performance)}
           </span>
 
@@ -104,7 +104,7 @@ function SubjectCard({ subject }: { subject: PerformanceSubjectEntry }) {
 
           {subject.classification !== "INSUFFICIENT_DATA" && (
             <>
-              <span className="text-xs text-gray-500">{evidenceLabel(subject.evidenceStrength)}</span>
+              <span className="text-xs text-muted-foreground">{evidenceLabel(subject.evidenceStrength)}</span>
               <span className="text-xs">{trendLabel(subject.trend)}</span>
             </>
           )}
@@ -127,16 +127,16 @@ function FocusAreaRow({ area, index }: { area: PerformanceFocusArea; index: numb
   return (
     <li className="ep-card p-4">
       <div className="flex items-start gap-3">
-        <span className="text-sm font-semibold text-gray-400">{index + 1}.</span>
+        <span className="text-sm font-semibold text-muted-foreground">{index + 1}.</span>
 
         <div className="flex-1">
           <p className="font-medium">{area.topicName}</p>
-          <p className="text-xs text-gray-500">{area.subjectName}</p>
+          <p className="text-xs text-muted-foreground">{area.subjectName}</p>
 
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <ClassificationBadge classification={area.classification} />
             <span className="font-medium">{area.performance}%</span>
-            <span className="text-xs text-gray-500">{evidenceLabel(area.evidenceStrength)}</span>
+            <span className="text-xs text-muted-foreground">{evidenceLabel(area.evidenceStrength)}</span>
             <span className="text-xs">{trendLabel(area.trend)}</span>
           </div>
         </div>
@@ -199,7 +199,7 @@ export default function StudentPerformancePage() {
 
   if (error) {
     return (
-      <p className="text-red-500">
+      <p className="text-destructive">
         {error}
       </p>
     );
@@ -218,12 +218,12 @@ export default function StudentPerformancePage() {
         Performance
       </h1>
 
-      <p className="mt-1 text-gray-500">
+      <p className="mt-1 text-muted-foreground">
         Your quiz and topic performance, based on completed quizzes.
       </p>
 
       {noEvidence ? (
-        <p className="mt-6 ep-card p-6 text-sm text-gray-500">
+        <p className="mt-6 ep-card p-6 text-sm text-muted-foreground">
           Complete some quizzes to start building your Performance Intelligence.
         </p>
       ) : (
@@ -232,25 +232,25 @@ export default function StudentPerformancePage() {
           {/* A. Performance Overview */}
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="ep-card p-5">
-              <p className="text-sm text-gray-500">Strong Topics</p>
+              <p className="text-sm text-muted-foreground">Strong Topics</p>
               <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.strongCount} /></p>
             </div>
             <div className="ep-card p-5">
-              <p className="text-sm text-gray-500">Proficient Topics</p>
+              <p className="text-sm text-muted-foreground">Proficient Topics</p>
               <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.proficientCount} /></p>
             </div>
             <div className="ep-card p-5">
-              <p className="text-sm text-gray-500">Developing Topics</p>
+              <p className="text-sm text-muted-foreground">Developing Topics</p>
               <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.developingCount} /></p>
             </div>
             <div className="ep-card p-5">
-              <p className="text-sm text-gray-500">Weak Topics</p>
+              <p className="text-sm text-muted-foreground">Weak Topics</p>
               <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.weakCount} /></p>
             </div>
           </div>
 
           {data.overview.insufficientDataCount > 0 && (
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               {data.overview.insufficientDataCount} more topic
               {data.overview.insufficientDataCount === 1 ? "" : "s"} need more practice before they can be assessed.
             </p>
@@ -272,7 +272,7 @@ export default function StudentPerformancePage() {
             <h2 className="text-xl font-semibold">Your Strong Areas</h2>
 
             {data.strongAreas.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-500">
+              <p className="mt-3 text-sm text-muted-foreground">
                 No topics have reached Strong yet — keep practicing.
               </p>
             ) : (
@@ -281,11 +281,11 @@ export default function StudentPerformancePage() {
                   <li key={area.topicId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                     <span>
                       <span className="font-medium">{area.topicName}</span>
-                      <span className="ml-2 text-xs text-gray-500">{area.subjectName}</span>
+                      <span className="ml-2 text-xs text-muted-foreground">{area.subjectName}</span>
                     </span>
                     <span className="flex items-center gap-3">
                       <span className="font-medium">{area.performance}%</span>
-                      <span className="text-xs text-gray-500">{evidenceLabel(area.evidenceStrength)}</span>
+                      <span className="text-xs text-muted-foreground">{evidenceLabel(area.evidenceStrength)}</span>
                       <span className="text-xs">{trendLabel(area.trend)}</span>
                     </span>
                   </li>
@@ -298,12 +298,12 @@ export default function StudentPerformancePage() {
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Recommended Focus</h2>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Your highest-priority topics, based on real quiz evidence.
             </p>
 
             {data.focusAreas.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-500">
+              <p className="mt-3 text-sm text-muted-foreground">
                 No specific focus areas right now — nice work.
               </p>
             ) : (
@@ -319,7 +319,7 @@ export default function StudentPerformancePage() {
       )}
 
       {/* Relationship to Projected Aggregate */}
-      <div className="mt-8 ep-card p-5 text-sm text-gray-600">
+      <div className="mt-8 ep-card p-5 text-sm text-muted-foreground">
         Your{" "}
         <Link href="/student/bece-pulse" className="font-medium underline">
           Projected Aggregate
