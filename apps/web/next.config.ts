@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -12,7 +13,17 @@ import type { NextConfig } from "next";
  */
 const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
 
+// NEXT_OUTPUT=standalone builds a self-contained server (server.js plus only
+// the node_modules it needs) for the offline school server package. The
+// tracing root is the monorepo root, where npm workspaces hoist dependencies.
+const standalone = process.env.NEXT_OUTPUT === "standalone";
+
 const nextConfig: NextConfig = {
+  ...(standalone && {
+    output: "standalone" as const,
+    outputFileTracingRoot: path.join(__dirname, "../.."),
+  }),
+
   async rewrites() {
     if (!apiProxyTarget) return [];
 

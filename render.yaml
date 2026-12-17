@@ -40,6 +40,10 @@ services:
         sync: false
       - key: TRUST_PROXY
         value: "1"
+      # Requests arrive through the Vercel proxy, so many users can share one
+      # apparent address. Per-account login limits still stop password guessing.
+      - key: RATE_LIMIT_PER_IP
+        value: "600"
       # The browser reaches the API through the web app at /api (see
       # apps/web/next.config.ts), so the refresh cookie lives under /api/auth.
       - key: REFRESH_COOKIE_PATH

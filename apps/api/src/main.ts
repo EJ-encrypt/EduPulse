@@ -45,7 +45,15 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT ?? 3000);
+  // HOST=127.0.0.1 keeps the API private to the server machine when the web
+  // app proxies to it (local school setup). Unset, it listens on all
+  // interfaces, as hosting platforms expect.
+  const port = process.env.PORT ?? 3000;
+  if (process.env.HOST) {
+    await app.listen(port, process.env.HOST);
+  } else {
+    await app.listen(port);
+  }
 }
 
 bootstrap();

@@ -31,6 +31,19 @@ export function validateEnv(
     errors.push('COOKIE_SAME_SITE must be one of: lax, strict, none.');
   }
 
+  const secure = config.COOKIE_SECURE;
+  if (secure !== undefined && !['true', 'false'].includes(String(secure))) {
+    errors.push('COOKIE_SECURE must be true or false.');
+  }
+  if (String(secure) === 'false' && String(sameSite) === 'none') {
+    errors.push('COOKIE_SAME_SITE=none requires COOKIE_SECURE=true.');
+  }
+
+  const perIp = config.RATE_LIMIT_PER_IP;
+  if (perIp !== undefined && !/^[1-9]\d*$/.test(String(perIp))) {
+    errors.push('RATE_LIMIT_PER_IP must be a positive whole number.');
+  }
+
   if (errors.length) {
     throw new Error(
       `Invalid environment configuration:\n- ${errors.join('\n- ')}`,

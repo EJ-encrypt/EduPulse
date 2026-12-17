@@ -131,9 +131,18 @@ export class AuthController {
     const sameSite = (process.env.COOKIE_SAME_SITE ??
       (isProduction ? 'none' : 'lax')) as CookieOptions['sameSite'];
 
+    // A school's local network is plain HTTP (http://192.168.x.x), where
+    // browsers drop Secure cookies, so COOKIE_SECURE=false turns it off.
+    // SameSite=None always needs Secure, so it can't be combined with that.
+    const secure =
+      sameSite === 'none' ||
+      (process.env.COOKIE_SECURE !== undefined
+        ? process.env.COOKIE_SECURE === 'true'
+        : isProduction);
+
     return {
       httpOnly: true,
-      secure: isProduction || sameSite === 'none',
+      secure,
       sameSite,
       path: process.env.REFRESH_COOKIE_PATH ?? '/auth',
     };

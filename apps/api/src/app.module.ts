@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation';
-import { rateLimitOptions } from './security/rate-limit';
+import {
+  DEFAULT_PER_IP_LIMIT,
+  rateLimitOptions,
+} from './security/rate-limit';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { SchoolsModule } from './schools/schools.module';
@@ -31,7 +34,13 @@ import { BecePulseModule } from './bece-pulse/bece-pulse.module';
     envFilePath: ['.env', '../../.env'],
     validate: validateEnv,
   }),
-  ThrottlerModule.forRoot(rateLimitOptions),
+  ThrottlerModule.forRootAsync({
+    inject: [ConfigService],
+    useFactory: (config: ConfigService) =>
+      rateLimitOptions(
+        Number(config.get('RATE_LIMIT_PER_IP') ?? DEFAULT_PER_IP_LIMIT),
+      ),
+  }),
   PrismaModule,
   QuizModule,
   AuthModule,
