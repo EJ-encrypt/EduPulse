@@ -134,7 +134,7 @@ export default function LoginPage() {
 
 
         <button
-          className="w-full rounded bg-black p-2 text-white"
+          className="w-full rounded ep-btn p-2"
         >
           Login
         </button>

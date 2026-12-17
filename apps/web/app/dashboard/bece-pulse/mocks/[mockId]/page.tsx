@@ -12,6 +12,7 @@ import {
   type MockDetail,
   type BeceSubjectConfigEntry,
 } from "@/services/bece-pulse.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface SchoolClass {
   id: string;
@@ -29,7 +30,7 @@ function StatusBadge({
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
-          ? "bg-green-100 text-green-700"
+          ? "bg-brand-soft text-brand-strong"
           : "bg-gray-100 text-gray-600"
       }`}
     >
@@ -224,9 +225,7 @@ export default function BecePulseMockDetailPage() {
   if (loading) {
     return (
       <main className="p-8">
-        <p className="text-gray-500">
-          Loading Mock...
-        </p>
+        <PageLoader label="Loading Mock…" />
       </main>
     );
   }
@@ -269,7 +268,7 @@ export default function BecePulseMockDetailPage() {
         </p>
       )}
 
-      <div className="mt-6 rounded-lg border bg-white p-6">
+      <div className="mt-6 ep-card p-6">
         <h2 className="text-lg font-semibold">
           Participating Classes
         </h2>
@@ -344,13 +343,13 @@ export default function BecePulseMockDetailPage() {
           <button
             onClick={handleSaveParticipation}
             disabled={savingParticipation}
-            className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
           >
             {savingParticipation ? "Saving..." : "Save Participation"}
           </button>
 
           {participationSuccess && (
-            <span className="text-sm text-green-600">
+            <span className="text-sm text-brand-strong">
               Saved.
             </span>
           )}
@@ -363,7 +362,7 @@ export default function BecePulseMockDetailPage() {
         </div>
       </div>
 
-      <div className="mt-6 rounded-lg border bg-white p-6">
+      <div className="mt-6 ep-card p-6">
         <div className="flex items-center gap-3">
           <button
             onClick={handleToggleStatus}
@@ -378,7 +377,7 @@ export default function BecePulseMockDetailPage() {
           </button>
 
           {statusSuccess && (
-            <span className="text-sm text-green-600">
+            <span className="text-sm text-brand-strong">
               Updated.
             </span>
           )}

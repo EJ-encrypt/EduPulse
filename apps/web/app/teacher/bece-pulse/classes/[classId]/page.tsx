@@ -8,6 +8,7 @@ import {
   getTeacherClassMocks,
   type TeacherClassMock,
 } from "@/services/bece-pulse-teacher.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 function StatusBadge({
   label,
@@ -20,7 +21,7 @@ function StatusBadge({
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
-          ? "bg-green-100 text-green-700"
+          ? "bg-brand-soft text-brand-strong"
           : "bg-gray-100 text-gray-600"
       }`}
     >
@@ -99,9 +100,7 @@ export default function TeacherClassMocksPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading Mocks...
-      </p>
+      <PageLoader label="Loading Mocks…" />
     );
   }
 
@@ -144,7 +143,7 @@ export default function TeacherClassMocksPage() {
             return (
               <div
                 key={mock.mockId}
-                className="rounded-lg border bg-white p-6"
+                className="ep-card p-6"
               >
 
                 <div className="flex flex-wrap items-center gap-3">

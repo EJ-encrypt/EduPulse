@@ -223,14 +223,14 @@ export default function StudentsPage() {
             setError("");
             setCreatedStudent(null);
           }}
-          className="rounded-md bg-black px-4 py-2 text-white"
+          className="rounded-md ep-btn px-4 py-2"
         >
           Add Student
         </button>
       </div>
 
       {showForm && (
-        <div className="mt-6 rounded-lg border bg-white p-6">
+        <div className="mt-6 ep-card p-6">
           <h2 className="text-xl font-semibold">
             Add Student
           </h2>
@@ -313,7 +313,7 @@ export default function StudentsPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="rounded-md bg-black px-4 py-2 text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
               >
                 {creating
                   ? "Creating..."
@@ -339,7 +339,7 @@ export default function StudentsPage() {
       )}
 
       {createdStudent && (
-        <div className="mt-6 rounded-lg border border-green-200 bg-green-50 p-6">
+        <div className="mt-6 rounded-lg border border-primary/30 bg-brand-soft/60 p-6">
           <h2 className="text-xl font-semibold">
             Student Created Successfully
           </h2>
@@ -370,12 +370,12 @@ export default function StudentsPage() {
       )}
 
       {statusSuccess && (
-        <p className="mt-6 text-sm text-green-600">
+        <p className="mt-6 text-sm text-brand-strong">
           {statusSuccess}
         </p>
       )}
 
-      <div className="mt-8 overflow-hidden rounded-lg border bg-white">
+      <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
           <div className="p-6 text-gray-500">
             Loading students...
@@ -410,7 +410,7 @@ export default function StudentsPage() {
               {students.map((student) => (
                 <tr
                   key={student.id}
-                  className="border-b last:border-b-0"
+                  className="ep-row border-b last:border-b-0"
                 >
                   <td className="px-6 py-4">
                     {student.studentId}
@@ -456,7 +456,7 @@ export default function StudentsPage() {
       {/* Deactivate / reactivate confirmation */}
       {statusTarget && (
         <div
-          className="fixed inset-0 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm animate-in fade-in"
           onClick={() => {
             if (!updatingStatus) {
               setStatusTarget(null);
@@ -464,7 +464,7 @@ export default function StudentsPage() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-lg bg-white p-6"
+            className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl ep-fade-up"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-semibold">
@@ -503,7 +503,7 @@ export default function StudentsPage() {
               <button
                 onClick={handleConfirmStatusChange}
                 disabled={updatingStatus}
-                className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
               >
                 {updatingStatus
                   ? "Please wait..."

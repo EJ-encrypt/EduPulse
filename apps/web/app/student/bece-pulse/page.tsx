@@ -23,7 +23,7 @@ function StatusBadge({
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
-          ? "bg-green-100 text-green-700"
+          ? "bg-brand-soft text-brand-strong"
           : "bg-gray-100 text-gray-600"
       }`}
     >
@@ -74,7 +74,7 @@ function ProjectionSubjectRow({ subject }: { subject: ProjectedSubject }) {
         <span>{trendLabel(subject.trend)}</span>
 
         {subject.category === "ELIGIBLE" && subject.selectedForAggregate && (
-          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+          <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
             ✓ Selected
           </span>
         )}
@@ -128,7 +128,7 @@ function ProjectedAggregateCard() {
   }, []);
 
   return (
-    <div className="mt-6 rounded-lg border bg-white p-6">
+    <div className="mt-6 ep-card p-6">
 
       <h2 className="text-lg font-semibold">
         Projected Aggregate
@@ -301,7 +301,7 @@ export default function StudentBecePulsePage() {
             return (
               <div
                 key={mock.mockId}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-white p-5"
+                className="flex flex-wrap items-center justify-between gap-4 ep-card p-5"
               >
 
                 <div>

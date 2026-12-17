@@ -1,5 +1,15 @@
 "use client";
 
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  ClipboardCheck,
+  ClipboardList,
+  Plus,
+  School,
+  TrendingUp,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -7,6 +17,8 @@ import {
   getMyClasses,
   getClassSubjectPerformance,
 } from "@/services/teacher-dashboard.service";
+import { AnimatedValue } from "@/components/ui/animated-value";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface AssignmentSummaryRow {
   classId: string;
@@ -157,9 +169,7 @@ export default function TeacherDashboardPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading your dashboard...
-      </p>
+      <PageLoader label="Loading your dashboard…" />
     );
   }
 
@@ -194,36 +204,43 @@ export default function TeacherDashboardPage() {
     <div>
 
       {/* Summary */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-lg border bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Teaching Assignments
-          </p>
+      <div className="ep-stagger grid gap-4 md:grid-cols-3">
+        {[
+          { label: "Teaching assignments", value: summary.totalTeachingAssignments, icon: BookOpen },
+          { label: "Classes taught", value: classes.length, icon: School },
+          { label: "Quizzes created", value: totalQuizzes, icon: ClipboardList },
+        ].map((stat) => (
+          <div key={stat.label} className="ep-card flex items-center gap-4 p-6">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand-strong">
+              <stat.icon className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm text-muted-foreground">{stat.label}</p>
+              <p className="mt-0.5 text-3xl font-bold">
+                <AnimatedValue value={stat.value} />
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
 
-          <p className="mt-2 text-3xl font-bold">
-            {summary.totalTeachingAssignments}
-          </p>
-        </div>
-
-        <div className="rounded-lg border bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Classes Taught
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {classes.length}
-          </p>
-        </div>
-
-        <div className="rounded-lg border bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Quizzes Created
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {totalQuizzes}
-          </p>
-        </div>
+      <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-3">
+        {[
+          { href: "/teacher/quizzes/new", title: "Create a quiz", text: "Set questions for a class.", icon: Plus },
+          { href: "/teacher/performance", title: "Class performance", text: "See strengths and weak topics.", icon: TrendingUp },
+          { href: "/teacher/bece-pulse", title: "BECE Pulse", text: "Enter and review mock results.", icon: ClipboardCheck },
+        ].map((action) => (
+          <Link key={action.href} href={action.href} className="ep-card ep-card-link group flex items-center gap-4 p-5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-white">
+              <action.icon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{action.title}</p>
+              <p className="text-sm text-muted-foreground">{action.text}</p>
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-brand" />
+          </Link>
+        ))}
       </div>
 
       {/* Assigned classes + class/subject workspace */}
@@ -244,7 +261,7 @@ export default function TeacherDashboardPage() {
               {classes.map((schoolClass) => (
                 <div
                   key={schoolClass.id}
-                  className="rounded-lg border bg-white p-4"
+                  className="ep-card p-4"
                 >
                   <p className="font-medium">
                     {schoolClass.level}
@@ -323,7 +340,7 @@ export default function TeacherDashboardPage() {
               </div>
 
               {selectedClass && selectedSubject && (
-                <div className="mt-6 rounded-lg border bg-white p-6">
+                <div className="mt-6 ep-card p-6">
                   <p className="font-semibold">
                     {selectedClass.level} — {selectedSubject.name}
                   </p>

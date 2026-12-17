@@ -10,9 +10,7 @@ import {
   ClipboardCheck,
   FileCheck2,
   TrendingUp,
-  AlertTriangle,
-  User,
-  Settings,
+  Target,
 } from "lucide-react";
 
 import { getToken } from "@/lib/auth";
@@ -20,18 +18,18 @@ import { logout } from "@/services/auth.service";
 import { getStudentDashboard } from "@/services/students.service";
 
 import DashboardShell from "@/components/layout/dashboard-shell";
+import { PageLoader } from "@/components/ui/page-loader";
 import type { SidebarNavItem } from "@/components/layout/sidebar";
 
+// Weak Areas, Profile and Settings were removed until those pages exist.
 const STUDENT_NAV: SidebarNavItem[] = [
   { label: "Dashboard", href: "/student", icon: LayoutDashboard },
   { label: "Subjects", href: "/student/subjects", icon: BookOpen },
   { label: "Quizzes", href: "/student/quizzes", icon: ClipboardList },
+  { label: "Practice", href: "/student/practice", icon: Target, badge: "New" },
   { label: "Results", href: "/student/results", icon: FileCheck2 },
   { label: "BECE Pulse", href: "/student/bece-pulse", icon: ClipboardCheck },
   { label: "Performance", href: "/student/performance", icon: TrendingUp },
-  { label: "Weak Areas", href: "/student/weak-areas", icon: AlertTriangle },
-  { label: "Profile", href: "/student/profile", icon: User },
-  { label: "Settings", href: "/student/settings", icon: Settings },
 ];
 
 interface StudentIdentity {
@@ -106,13 +104,7 @@ export default function StudentLayout({
   }
 
   if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">
-          Loading...
-        </p>
-      </main>
-    );
+    return <PageLoader fullScreen />;
   }
 
   if (forbidden) {

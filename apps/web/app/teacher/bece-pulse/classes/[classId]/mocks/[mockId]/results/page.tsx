@@ -9,6 +9,7 @@ import {
   type MockClassResults,
   type MockClassResultStudent,
 } from "@/services/bece-pulse-teacher.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 function StatusBadge({
   label,
@@ -21,7 +22,7 @@ function StatusBadge({
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
-          ? "bg-green-100 text-green-700"
+          ? "bg-brand-soft text-brand-strong"
           : "bg-gray-100 text-gray-600"
       }`}
     >
@@ -85,7 +86,7 @@ function StudentResultDetail({ student }: { student: MockClassResultStudent }) {
                 Grade {subject.grade}
 
                 {subject.selected && (
-                  <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
                     Selected
                   </span>
                 )}
@@ -168,9 +169,7 @@ export default function TeacherMockClassResultsPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading results...
-      </p>
+      <PageLoader label="Loading results…" />
     );
   }
 
@@ -245,7 +244,7 @@ export default function TeacherMockClassResultsPage() {
         </p>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-lg border bg-white">
+      <div className="mt-6 overflow-hidden ep-card">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="border-b bg-gray-50">
@@ -280,7 +279,7 @@ export default function TeacherMockClassResultsPage() {
                 return (
                   <Fragment key={student.studentId}>
 
-                    <tr className="border-b last:border-b-0">
+                    <tr className="ep-row border-b last:border-b-0">
                       <td className="px-4 py-3 text-sm">
                         {index + 1}
                       </td>

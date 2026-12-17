@@ -122,14 +122,14 @@ export default function BecePulseMocksPage() {
             setShowCreateForm(true);
             setCreateError("");
           }}
-          className="rounded-md bg-black px-4 py-2 text-white"
+          className="rounded-md ep-btn px-4 py-2"
         >
           + Create Mock
         </button>
       </div>
 
       {showCreateForm && (
-        <div className="mt-6 rounded-lg border bg-white p-6">
+        <div className="mt-6 ep-card p-6">
           <h2 className="text-xl font-semibold">
             Create Mock
           </h2>
@@ -194,7 +194,7 @@ export default function BecePulseMocksPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="rounded-md bg-black px-4 py-2 text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
               >
                 {creating ? "Creating..." : "Create Mock"}
               </button>
@@ -217,7 +217,7 @@ export default function BecePulseMocksPage() {
         </div>
       )}
 
-      <div className="mt-8 overflow-hidden rounded-lg border bg-white">
+      <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
           <div className="p-6 text-gray-500">
             Loading Mocks...
@@ -241,7 +241,7 @@ export default function BecePulseMocksPage() {
                 setShowCreateForm(true);
                 setCreateError("");
               }}
-              className="mt-4 rounded-md bg-black px-4 py-2 text-white"
+              className="mt-4 rounded-md ep-btn px-4 py-2"
             >
               Create Mock
             </button>
@@ -281,7 +281,7 @@ export default function BecePulseMocksPage() {
                 {mocks.map((mock) => (
                   <tr
                     key={mock.id}
-                    className="border-b last:border-b-0"
+                    className="ep-row border-b last:border-b-0"
                   >
                     <td className="px-6 py-4 text-sm">
                       {mock.mockNumber}
@@ -303,7 +303,7 @@ export default function BecePulseMocksPage() {
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                           mock.isActive
-                            ? "bg-green-100 text-green-700"
+                            ? "bg-brand-soft text-brand-strong"
                             : "bg-gray-100 text-gray-600"
                         }`}
                       >

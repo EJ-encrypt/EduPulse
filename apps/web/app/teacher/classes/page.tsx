@@ -6,6 +6,8 @@ import {
   getMyClasses,
   getClassSubjectPerformance,
 } from "@/services/teacher-dashboard.service";
+import { AnimatedValue } from "@/components/ui/animated-value";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface ClassGroup {
   id: string;
@@ -162,9 +164,7 @@ export default function TeacherClassesPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading your classes...
-      </p>
+      <PageLoader label="Loading your classes…" />
     );
   }
 
@@ -366,16 +366,16 @@ export default function TeacherClassesPage() {
                 <>
                   {/* Analytics cards */}
                   <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div className="rounded-lg border bg-white p-5">
+                    <div className="ep-card p-5">
                       <p className="text-sm text-gray-500">
                         Quizzes Taken
                       </p>
                       <p className="mt-1 text-2xl font-bold">
-                        {quizzesTakenCount}
+                        <AnimatedValue value={quizzesTakenCount} />
                       </p>
                     </div>
 
-                    <div className="rounded-lg border bg-white p-5">
+                    <div className="ep-card p-5">
                       <p className="text-sm text-gray-500">
                         Class Average
                       </p>
@@ -386,7 +386,7 @@ export default function TeacherClassesPage() {
                       </p>
                     </div>
 
-                    <div className="rounded-lg border bg-white p-5">
+                    <div className="ep-card p-5">
                       <p className="text-sm text-gray-500">
                         Highest Average
                       </p>
@@ -397,7 +397,7 @@ export default function TeacherClassesPage() {
                       </p>
                     </div>
 
-                    <div className="rounded-lg border bg-white p-5">
+                    <div className="ep-card p-5">
                       <p className="text-sm text-gray-500">
                         Lowest Average
                       </p>
@@ -408,14 +408,14 @@ export default function TeacherClassesPage() {
                       </p>
                     </div>
 
-                    <div className="rounded-lg border bg-white p-5">
+                    <div className="ep-card p-5">
                       <p className="text-sm text-gray-500">
                         Highest Score
                       </p>
                       {highestScoreEntry ? (
                         <>
                           <p className="mt-1 text-2xl font-bold">
-                            {highestScoreEntry.percentage}%
+                            <AnimatedValue value={highestScoreEntry.percentage} suffix="%" />
                           </p>
                           <p className="text-sm text-gray-500">
                             {highestScoreEntry.studentName}
@@ -428,14 +428,14 @@ export default function TeacherClassesPage() {
                       )}
                     </div>
 
-                    <div className="rounded-lg border bg-white p-5">
+                    <div className="ep-card p-5">
                       <p className="text-sm text-gray-500">
                         Lowest Score
                       </p>
                       {lowestScoreEntry ? (
                         <>
                           <p className="mt-1 text-2xl font-bold">
-                            {lowestScoreEntry.percentage}%
+                            <AnimatedValue value={lowestScoreEntry.percentage} suffix="%" />
                           </p>
                           <p className="text-sm text-gray-500">
                             {lowestScoreEntry.studentName}
@@ -455,7 +455,7 @@ export default function TeacherClassesPage() {
                       Student Ranking
                     </h3>
 
-                    <div className="mt-3 overflow-hidden rounded-lg border bg-white">
+                    <div className="mt-3 overflow-hidden ep-card">
                       {ranking.length === 0 ? (
                         <div className="p-6 text-sm text-gray-500">
                           No students are enrolled in this
@@ -481,7 +481,7 @@ export default function TeacherClassesPage() {
                             {ranking.map((student, index) => (
                               <tr
                                 key={student.studentId}
-                                className="border-b last:border-b-0"
+                                className="ep-row border-b last:border-b-0"
                               >
                                 <td className="px-6 py-4">
                                   {index + 1}

@@ -11,6 +11,7 @@ import {
   getMyQuizzes,
 } from "@/services/quiz.service";
 import { getSubjectTopics, type Topic } from "@/services/topics.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface ClassGroup {
   id: string;
@@ -402,9 +403,7 @@ export default function NewQuizPage() {
 
   if (loadingClasses) {
     return (
-      <p className="text-gray-500">
-        Loading your classes...
-      </p>
+      <PageLoader label="Loading your classes…" />
     );
   }
 
@@ -442,7 +441,7 @@ export default function NewQuizPage() {
         </div>
 
         {savedQuiz && (
-          <div className="mt-6 rounded-lg border bg-white p-6">
+          <div className="mt-6 ep-card p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">
                 Quiz Summary
@@ -451,7 +450,7 @@ export default function NewQuizPage() {
               <span
                 className={`rounded-full px-3 py-1 text-xs font-medium ${
                   savedQuiz.isPublished
-                    ? "bg-green-100 text-green-700"
+                    ? "bg-brand-soft text-brand-strong"
                     : "bg-gray-100 text-gray-600"
                 }`}
               >
@@ -545,7 +544,7 @@ export default function NewQuizPage() {
                             ANSWER_OPTIONS.find(
                               (a) => a.label === letter,
                             )?.value
-                              ? "font-medium text-green-700"
+                              ? "font-medium text-brand-strong"
                               : ""
                           }
                         >
@@ -565,7 +564,7 @@ export default function NewQuizPage() {
             )}
 
             {savedQuiz.isPublished ? (
-              <p className="mt-6 text-sm font-medium text-green-700">
+              <p className="mt-6 text-sm font-medium text-brand-strong">
                 This quiz is published and visible to students.
               </p>
             ) : (
@@ -580,7 +579,7 @@ export default function NewQuizPage() {
                 <button
                   onClick={handlePublish}
                   disabled={publishing}
-                  className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+                  className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
                 >
                   {publishing ? "Publishing..." : "Publish Quiz"}
                 </button>
@@ -614,13 +613,13 @@ export default function NewQuizPage() {
       </div>
 
       {savedQuiz?.isPublished && (
-        <p className="mt-4 text-sm font-medium text-green-700">
+        <p className="mt-4 text-sm font-medium text-brand-strong">
           This quiz has been published. No further changes can be made.
         </p>
       )}
 
       {/* Quiz details */}
-      <div className="mt-6 rounded-lg border bg-white p-6">
+      <div className="mt-6 ep-card p-6">
         <h2 className="text-lg font-semibold">
           Quiz Details
         </h2>
@@ -743,7 +742,7 @@ export default function NewQuizPage() {
       </div>
 
       {/* Questions */}
-      <div className="mt-6 rounded-lg border bg-white p-6">
+      <div className="mt-6 ep-card p-6">
         <h2 className="text-lg font-semibold">
           Questions
         </h2>
@@ -963,7 +962,7 @@ export default function NewQuizPage() {
       )}
 
       {saveSuccess && (
-        <p className="mt-4 text-sm text-green-600">
+        <p className="mt-4 text-sm text-brand-strong">
           {saveSuccess}
         </p>
       )}
@@ -981,7 +980,7 @@ export default function NewQuizPage() {
           <button
             onClick={handleReviewQuiz}
             disabled={saving}
-            className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
           >
             Review Quiz
           </button>

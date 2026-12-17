@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 
 import { getQuizReview } from "@/services/students.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface ReviewQuestion {
   number: number;
@@ -105,9 +106,7 @@ export default function QuizReviewPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading your review...
-      </p>
+      <PageLoader label="Loading your review…" />
     );
   }
 
@@ -146,7 +145,7 @@ export default function QuizReviewPage() {
       </Link>
 
       {/* Header */}
-      <div className="mt-4 rounded-lg border bg-white p-6">
+      <div className="mt-4 ep-card p-6">
         <h1 className="text-2xl font-bold">
           {review.quizTitle}
         </h1>
@@ -184,7 +183,7 @@ export default function QuizReviewPage() {
         {review.questions.map((q) => (
           <div
             key={q.number}
-            className="rounded-lg border bg-white p-6"
+            className="ep-card p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <p className="text-sm text-gray-500">
@@ -194,7 +193,7 @@ export default function QuizReviewPage() {
               <span
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
                   q.isCorrect
-                    ? "bg-green-100 text-green-700"
+                    ? "bg-brand-soft text-brand-strong"
                     : "bg-red-100 text-red-700"
                 }`}
               >
@@ -214,7 +213,7 @@ export default function QuizReviewPage() {
 
                 <p
                   className={`mt-1 font-medium ${
-                    q.isCorrect ? "text-green-700" : "text-red-700"
+                    q.isCorrect ? "text-brand-strong" : "text-red-700"
                   }`}
                 >
                   {describeAnswer(q.options, q.yourAnswer)}
@@ -227,7 +226,7 @@ export default function QuizReviewPage() {
                     Correct answer
                   </p>
 
-                  <p className="mt-1 font-medium text-green-700">
+                  <p className="mt-1 font-medium text-brand-strong">
                     {describeAnswer(q.options, q.correctAnswer)}
                   </p>
                 </div>

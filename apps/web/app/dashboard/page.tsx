@@ -1,7 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  ClipboardCheck,
+  GraduationCap,
+  School,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import api from "@/lib/axios";
+import { AnimatedValue } from "@/components/ui/animated-value";
+import { PageLoader } from "@/components/ui/page-loader";
 
 export default function DashboardPage() {
 
@@ -38,9 +50,7 @@ export default function DashboardPage() {
 if (loading) {
   return (
     <div className="p-8">
-      <p className="text-gray-500">
-        Loading dashboard...
-      </p>
+      <PageLoader label="Loading dashboard…" />
     </div>
   );
 }
@@ -79,113 +89,49 @@ if (!dashboard) {
 
 
       {/* Statistics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-
-        <div className="rounded-lg border bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Students
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {dashboard.summary.students}
-          </p>
-        </div>
-
-
-        <div className="rounded-lg border bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Teachers
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {dashboard.summary.teachers}
-          </p>
-        </div>
-
-
-        <div className="rounded-lg border bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Classes
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {dashboard.summary.classes}
-          </p>
-        </div>
-
-
-        <div className="rounded-lg border bg-white p-6">
-          <p className="text-sm text-gray-500">
-            Subjects
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {dashboard.summary.subjects}
-          </p>
-        </div>
-
+      <div className="ep-stagger grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {[
+          { label: "Students", value: dashboard.summary.students, icon: GraduationCap },
+          { label: "Teachers", value: dashboard.summary.teachers, icon: Users },
+          { label: "Classes", value: dashboard.summary.classes, icon: School },
+          { label: "Subjects", value: dashboard.summary.subjects, icon: BookOpen },
+        ].map((stat) => (
+          <div key={stat.label} className="ep-card flex items-center gap-4 p-6">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand-strong">
+              <stat.icon className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm text-muted-foreground">{stat.label}</p>
+              <p className="mt-0.5 text-3xl font-bold">
+                <AnimatedValue value={stat.value} />
+              </p>
+            </div>
+          </div>
+        ))}
       </div>
-
 
       {/* Quick Actions */}
       <div className="mt-8">
+        <h2 className="text-xl font-semibold">Quick Actions</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Common tasks for managing your school.</p>
 
-        <h2 className="text-xl font-semibold">
-          Quick Actions
-        </h2>
-
-        <p className="mt-1 text-sm text-gray-500">
-          Common tasks for managing your school.
-        </p>
-
-
-        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-
-          <button className="rounded-lg border bg-white p-5 text-left hover:bg-gray-50">
-            <p className="font-semibold">
-              Add Student
-            </p>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Register a new student.
-            </p>
-          </button>
-
-
-          <button className="rounded-lg border bg-white p-5 text-left hover:bg-gray-50">
-            <p className="font-semibold">
-              Add Teacher
-            </p>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Create a teacher account.
-            </p>
-          </button>
-
-
-          <button className="rounded-lg border bg-white p-5 text-left hover:bg-gray-50">
-            <p className="font-semibold">
-              Add Class
-            </p>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Create a new class.
-            </p>
-          </button>
-
-
-          <button className="rounded-lg border bg-white p-5 text-left hover:bg-gray-50">
-            <p className="font-semibold">
-              Add Subject
-            </p>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Create a new subject.
-            </p>
-          </button>
-
+        <div className="ep-stagger mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {[
+            { href: "/dashboard/students", title: "Add Student", text: "Register a new student.", icon: UserPlus },
+            { href: "/dashboard/teachers", title: "Add Teacher", text: "Create a teacher account.", icon: Users },
+            { href: "/dashboard/classes", title: "Add Class", text: "Create a new class.", icon: School },
+            { href: "/dashboard/bece-pulse", title: "BECE Pulse", text: "Mocks, results and readiness.", icon: ClipboardCheck },
+          ].map((action) => (
+            <Link key={action.title} href={action.href} className="ep-card ep-card-link group p-5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-strong transition-colors group-hover:bg-primary group-hover:text-white">
+                <action.icon className="h-5 w-5" />
+              </span>
+              <p className="mt-4 font-semibold">{action.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{action.text}</p>
+              <ArrowRight className="mt-3 h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-brand" />
+            </Link>
+          ))}
         </div>
-
       </div>
 
     </div>

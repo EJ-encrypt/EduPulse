@@ -203,7 +203,7 @@ export default function TakeQuizPage() {
   if (phase === "start-error") {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-lg border bg-white p-6 text-center">
+        <div className="w-full max-w-md ep-card p-6 text-center">
           <h1 className="text-lg font-semibold">
             This quiz couldn&apos;t be started
           </h1>
@@ -214,7 +214,7 @@ export default function TakeQuizPage() {
 
           <Link
             href="/student/quizzes"
-            className="mt-5 inline-block rounded-md bg-black px-4 py-2 text-sm text-white"
+            className="mt-5 inline-block rounded-md ep-btn px-4 py-2 text-sm"
           >
             Back to Quizzes
           </Link>
@@ -226,7 +226,7 @@ export default function TakeQuizPage() {
   if (phase === "submit-error") {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-lg border bg-white p-6 text-center">
+        <div className="w-full max-w-md ep-card p-6 text-center">
           <h1 className="text-lg font-semibold">
             We couldn&apos;t submit your quiz
           </h1>
@@ -237,7 +237,7 @@ export default function TakeQuizPage() {
 
           <Link
             href="/student/quizzes"
-            className="mt-5 inline-block rounded-md bg-black px-4 py-2 text-sm text-white"
+            className="mt-5 inline-block rounded-md ep-btn px-4 py-2 text-sm"
           >
             Back to Quizzes
           </Link>
@@ -277,7 +277,7 @@ export default function TakeQuizPage() {
       <div className="mx-auto max-w-3xl">
 
         {/* Header */}
-        <div className="rounded-lg border bg-white p-6">
+        <div className="ep-card p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold">
@@ -346,9 +346,9 @@ export default function TakeQuizPage() {
                 onClick={() => setCurrentIndex(index)}
                 className={`h-8 w-8 rounded-md text-sm font-medium ${
                   isCurrent
-                    ? "bg-black text-white"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : isAnswered
-                      ? "bg-green-100 text-green-700"
+                      ? "bg-brand-soft text-brand-strong"
                       : "border bg-white text-gray-600"
                 }`}
               >
@@ -360,7 +360,7 @@ export default function TakeQuizPage() {
 
         {/* Question */}
         {currentQuestion && (
-          <div className="mt-6 rounded-lg border bg-white p-6">
+          <div className="mt-6 ep-card p-6">
             <p className="text-sm text-gray-500">
               Question {currentIndex + 1} of {totalQuestions}
             </p>
@@ -379,7 +379,7 @@ export default function TakeQuizPage() {
                     key={option.value}
                     className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm ${
                       isSelected
-                        ? "border-black bg-gray-50"
+                        ? "border-primary bg-gray-50"
                         : "hover:bg-gray-50"
                     } ${isReadOnly ? "cursor-not-allowed opacity-70" : ""}`}
                   >
@@ -421,7 +421,7 @@ export default function TakeQuizPage() {
             <button
               onClick={() => setShowConfirm(true)}
               disabled={isReadOnly}
-              className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
             >
               Submit Quiz
             </button>
@@ -433,7 +433,7 @@ export default function TakeQuizPage() {
                 )
               }
               disabled={isReadOnly}
-              className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+              className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
             >
               Next
             </button>
@@ -445,11 +445,11 @@ export default function TakeQuizPage() {
       {/* Submit confirmation */}
       {showConfirm && (
         <div
-          className="fixed inset-0 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm animate-in fade-in"
           onClick={() => setShowConfirm(false)}
         >
           <div
-            className="w-full max-w-md rounded-lg bg-white p-6"
+            className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl ep-fade-up"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-semibold">
@@ -469,7 +469,7 @@ export default function TakeQuizPage() {
             <div className="mt-5 flex gap-3">
               <button
                 onClick={() => performSubmit(false)}
-                className="rounded-md bg-black px-4 py-2 text-sm text-white"
+                className="rounded-md ep-btn px-4 py-2 text-sm"
               >
                 Submit Quiz
               </button>

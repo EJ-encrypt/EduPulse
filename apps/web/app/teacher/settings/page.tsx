@@ -1,6 +1,6 @@
 export default function TeacherSettingsPage() {
   return (
-    <div className="rounded-lg border bg-white p-6">
+    <div className="ep-card p-6">
       <h1 className="text-xl font-semibold">
         Settings
       </h1>

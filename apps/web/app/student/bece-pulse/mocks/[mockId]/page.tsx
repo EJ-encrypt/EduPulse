@@ -8,6 +8,7 @@ import {
   getStudentMockDetail,
   type StudentMockDetail,
 } from "@/services/bece-pulse-student.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 function StatusBadge({
   label,
@@ -20,7 +21,7 @@ function StatusBadge({
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
-          ? "bg-green-100 text-green-700"
+          ? "bg-brand-soft text-brand-strong"
           : "bg-gray-100 text-gray-600"
       }`}
     >
@@ -106,9 +107,7 @@ export default function StudentMockDetailPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading results...
-      </p>
+      <PageLoader label="Loading results…" />
     );
   }
 
@@ -178,7 +177,7 @@ export default function StudentMockDetailPage() {
         </p>
       </div>
 
-      <div className="mt-6 rounded-lg border bg-white p-6">
+      <div className="mt-6 ep-card p-6">
         <p className="text-sm font-medium text-gray-500">
           Mock Aggregate
         </p>
@@ -193,7 +192,7 @@ export default function StudentMockDetailPage() {
           Core
         </h3>
 
-        <ul className="mt-2 divide-y rounded-lg border bg-white">
+        <ul className="mt-2 divide-y ep-card">
           {result.core.map((subject) => (
             <li
               key={subject.subjectId}
@@ -211,7 +210,7 @@ export default function StudentMockDetailPage() {
           Eligible Subjects
         </h3>
 
-        <ul className="mt-2 divide-y rounded-lg border bg-white">
+        <ul className="mt-2 divide-y ep-card">
           {result.eligible.map((subject) => (
             <li
               key={subject.subjectId}
@@ -223,7 +222,7 @@ export default function StudentMockDetailPage() {
                 <span className="font-medium">Grade {subject.grade}</span>
 
                 {subject.selected && (
-                  <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
                     Selected
                   </span>
                 )}

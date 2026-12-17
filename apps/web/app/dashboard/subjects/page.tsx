@@ -524,7 +524,7 @@ export default function SubjectsPage() {
           {loadError}
         </p>
       ) : (
-        <div className="mt-6 rounded-lg border bg-white p-6">
+        <div className="mt-6 ep-card p-6">
           <div className="flex flex-wrap gap-6">
             <div>
               <label className="mb-1 block text-sm font-medium">
@@ -635,7 +635,7 @@ export default function SubjectsPage() {
                   <button
                     type="submit"
                     disabled={creatingTopic}
-                    className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+                    className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
                   >
                     {creatingTopic ? "Adding..." : "Add"}
                   </button>
@@ -681,7 +681,7 @@ export default function SubjectsPage() {
                     yet.
                   </p>
                 ) : (
-                  <ul className="divide-y rounded-lg border bg-white">
+                  <ul className="divide-y ep-card">
                     {topics.map((topic) => (
                       <li
                         key={topic.id}
@@ -707,7 +707,7 @@ export default function SubjectsPage() {
                               disabled={
                                 savingTopicId === topic.id
                               }
-                              className="rounded-md bg-black px-3 py-1 text-sm text-white disabled:opacity-50"
+                              className="rounded-md ep-btn px-3 py-1 text-sm disabled:opacity-50"
                             >
                               {savingTopicId === topic.id
                                 ? "Saving..."
@@ -733,7 +733,7 @@ export default function SubjectsPage() {
                               <span
                                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                                   topic.isActive
-                                    ? "bg-green-100 text-green-700"
+                                    ? "bg-brand-soft text-brand-strong"
                                     : "bg-gray-100 text-gray-600"
                                 }`}
                               >
@@ -835,7 +835,7 @@ export default function SubjectsPage() {
                   </p>
                 ) : (
                   <>
-                    <ul className="divide-y rounded-lg border bg-white">
+                    <ul className="divide-y ep-card">
                       {beceConfigSubjects.map((entry) => (
                         <li
                           key={entry.subjectId}
@@ -875,7 +875,7 @@ export default function SubjectsPage() {
                       <button
                         onClick={handleSaveBeceConfig}
                         disabled={savingBeceConfig}
-                        className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+                        className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
                       >
                         {savingBeceConfig
                           ? "Saving..."
@@ -883,7 +883,7 @@ export default function SubjectsPage() {
                       </button>
 
                       {beceSaveSuccess && (
-                        <span className="text-sm text-green-600">
+                        <span className="text-sm text-brand-strong">
                           Saved.
                         </span>
                       )}
@@ -945,7 +945,7 @@ export default function SubjectsPage() {
                       {performance.students.map((student) => (
                         <tr
                           key={student.studentId}
-                          className="border-b last:border-b-0"
+                          className="ep-row border-b last:border-b-0"
                         >
                           <td className="px-4 py-3 text-sm">
                             {student.name}

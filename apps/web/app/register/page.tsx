@@ -129,7 +129,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded bg-black p-2 text-white disabled:opacity-50"
+          className="w-full rounded ep-btn p-2 disabled:opacity-50"
         >
           {loading
             ? "Creating account..."

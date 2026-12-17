@@ -13,6 +13,7 @@ import {
   type MockRoster,
   type MockRosterStudent,
 } from "@/services/bece-pulse-teacher.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 function StatusBadge({
   label,
@@ -25,7 +26,7 @@ function StatusBadge({
     <span
       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
         tone === "green"
-          ? "bg-green-100 text-green-700"
+          ? "bg-brand-soft text-brand-strong"
           : "bg-gray-100 text-gray-600"
       }`}
     >
@@ -286,9 +287,7 @@ export default function TeacherMockScoreEntryPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading roster...
-      </p>
+      <PageLoader label="Loading roster…" />
     );
   }
 
@@ -379,7 +378,7 @@ export default function TeacherMockScoreEntryPage() {
 
       <form onSubmit={handleSubmit}>
 
-        <div className="mt-6 rounded-lg border bg-white p-6">
+        <div className="mt-6 ep-card p-6">
 
           <div>
             <label className="mb-1 block text-sm font-medium">
@@ -452,7 +451,7 @@ export default function TeacherMockScoreEntryPage() {
                   return (
                     <tr
                       key={student.studentId}
-                      className="border-b last:border-b-0"
+                      className="ep-row border-b last:border-b-0"
                     >
                       <td className="px-4 py-3 text-sm">
                         {student.name}
@@ -499,13 +498,13 @@ export default function TeacherMockScoreEntryPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
               >
                 {submitting ? "Saving..." : "Save Scores"}
               </button>
 
               {submitSuccess && (
-                <span className="text-sm text-green-600">
+                <span className="text-sm text-brand-strong">
                   Scores saved successfully.
                 </span>
               )}

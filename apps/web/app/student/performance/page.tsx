@@ -13,6 +13,8 @@ import {
   type PerformanceTopicEntry,
   type PerformanceFocusArea,
 } from "@/services/students.service";
+import { AnimatedValue } from "@/components/ui/animated-value";
+import { PageLoader } from "@/components/ui/page-loader";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
   STRONG: "Strong",
@@ -23,7 +25,7 @@ const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
 };
 
 const CLASSIFICATION_TONE: Record<PerformanceClassification, string> = {
-  STRONG: "bg-green-100 text-green-700",
+  STRONG: "bg-brand-soft text-brand-strong",
   PROFICIENT: "bg-blue-100 text-blue-700",
   DEVELOPING: "bg-amber-100 text-amber-700",
   WEAK: "bg-red-100 text-red-700",
@@ -88,7 +90,7 @@ function TopicRow({ topic }: { topic: PerformanceTopicEntry }) {
 
 function SubjectCard({ subject }: { subject: PerformanceSubjectEntry }) {
   return (
-    <div className="rounded-lg border bg-white p-5">
+    <div className="ep-card p-5">
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">{subject.subjectName}</h3>
@@ -123,7 +125,7 @@ function SubjectCard({ subject }: { subject: PerformanceSubjectEntry }) {
 
 function FocusAreaRow({ area, index }: { area: PerformanceFocusArea; index: number }) {
   return (
-    <li className="rounded-lg border bg-white p-4">
+    <li className="ep-card p-4">
       <div className="flex items-start gap-3">
         <span className="text-sm font-semibold text-gray-400">{index + 1}.</span>
 
@@ -191,9 +193,7 @@ export default function StudentPerformancePage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading your performance data...
-      </p>
+      <PageLoader label="Loading your performance data…" />
     );
   }
 
@@ -223,7 +223,7 @@ export default function StudentPerformancePage() {
       </p>
 
       {noEvidence ? (
-        <p className="mt-6 rounded-lg border bg-white p-6 text-sm text-gray-500">
+        <p className="mt-6 ep-card p-6 text-sm text-gray-500">
           Complete some quizzes to start building your Performance Intelligence.
         </p>
       ) : (
@@ -231,21 +231,21 @@ export default function StudentPerformancePage() {
 
           {/* A. Performance Overview */}
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border bg-white p-5">
+            <div className="ep-card p-5">
               <p className="text-sm text-gray-500">Strong Topics</p>
-              <p className="mt-1 text-2xl font-bold">{data.overview.strongCount}</p>
+              <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.strongCount} /></p>
             </div>
-            <div className="rounded-lg border bg-white p-5">
+            <div className="ep-card p-5">
               <p className="text-sm text-gray-500">Proficient Topics</p>
-              <p className="mt-1 text-2xl font-bold">{data.overview.proficientCount}</p>
+              <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.proficientCount} /></p>
             </div>
-            <div className="rounded-lg border bg-white p-5">
+            <div className="ep-card p-5">
               <p className="text-sm text-gray-500">Developing Topics</p>
-              <p className="mt-1 text-2xl font-bold">{data.overview.developingCount}</p>
+              <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.developingCount} /></p>
             </div>
-            <div className="rounded-lg border bg-white p-5">
+            <div className="ep-card p-5">
               <p className="text-sm text-gray-500">Weak Topics</p>
-              <p className="mt-1 text-2xl font-bold">{data.overview.weakCount}</p>
+              <p className="mt-1 text-2xl font-bold"><AnimatedValue value={data.overview.weakCount} /></p>
             </div>
           </div>
 
@@ -276,7 +276,7 @@ export default function StudentPerformancePage() {
                 No topics have reached Strong yet — keep practicing.
               </p>
             ) : (
-              <ul className="mt-3 divide-y rounded-lg border bg-white">
+              <ul className="mt-3 divide-y ep-card">
                 {data.strongAreas.map((area) => (
                   <li key={area.topicId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                     <span>
@@ -319,7 +319,7 @@ export default function StudentPerformancePage() {
       )}
 
       {/* Relationship to Projected Aggregate */}
-      <div className="mt-8 rounded-lg border bg-white p-5 text-sm text-gray-600">
+      <div className="mt-8 ep-card p-5 text-sm text-gray-600">
         Your{" "}
         <Link href="/student/bece-pulse" className="font-medium underline">
           Projected Aggregate

@@ -418,7 +418,7 @@ export default function TeachersPage() {
               setCreateError("");
               setCreatedCredentials(null);
             }}
-            className="rounded-md bg-black px-4 py-2 text-white"
+            className="rounded-md ep-btn px-4 py-2"
           >
             Add Teacher
           </button>
@@ -426,14 +426,14 @@ export default function TeachersPage() {
       </div>
 
       {statusSuccess && (
-        <p className="mt-6 text-sm text-green-600">
+        <p className="mt-6 text-sm text-brand-strong">
           {statusSuccess}
         </p>
       )}
 
       {/* Create Teacher form */}
       {showCreateForm && (
-        <div className="mt-6 rounded-lg border bg-white p-6">
+        <div className="mt-6 ep-card p-6">
           <h2 className="text-xl font-semibold">
             Add Teacher
           </h2>
@@ -505,7 +505,7 @@ export default function TeachersPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="rounded-md bg-black px-4 py-2 text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
               >
                 {creating
                   ? "Creating..."
@@ -570,7 +570,7 @@ export default function TeachersPage() {
 
       {/* Assign Teacher form */}
       {showAssignForm && (
-        <div className="mt-6 rounded-lg border bg-white p-6">
+        <div className="mt-6 ep-card p-6">
           <h2 className="text-xl font-semibold">
             Assign Teacher
           </h2>
@@ -709,7 +709,7 @@ export default function TeachersPage() {
             )}
 
             {assignSuccess && (
-              <p className="text-sm text-green-600">
+              <p className="text-sm text-brand-strong">
                 {assignSuccess}
               </p>
             )}
@@ -722,7 +722,7 @@ export default function TeachersPage() {
                   !assignTeacherId ||
                   selectedPairs.size === 0
                 }
-                className="rounded-md bg-black px-4 py-2 text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
               >
                 {assigning
                   ? "Assigning..."
@@ -748,7 +748,7 @@ export default function TeachersPage() {
       )}
 
       {/* Teacher list */}
-      <div className="mt-8 overflow-hidden rounded-lg border bg-white">
+      <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
           <div className="p-6 text-gray-500">
             Loading teachers...
@@ -793,7 +793,7 @@ export default function TeachersPage() {
                 return (
                   <tr
                     key={teacher.id}
-                    className="border-b last:border-b-0"
+                    className="ep-row border-b last:border-b-0"
                   >
                     <td className="px-6 py-4 align-top">
                       {teacher.name}
@@ -869,7 +869,7 @@ export default function TeachersPage() {
       {/* Deactivate / reactivate confirmation */}
       {statusTarget && (
         <div
-          className="fixed inset-0 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm animate-in fade-in"
           onClick={() => {
             if (!updatingStatus) {
               setStatusTarget(null);
@@ -877,7 +877,7 @@ export default function TeachersPage() {
           }}
         >
           <div
-            className="w-full max-w-md rounded-lg bg-white p-6"
+            className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl ep-fade-up"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-semibold">
@@ -916,7 +916,7 @@ export default function TeachersPage() {
               <button
                 onClick={handleConfirmStatusChange}
                 disabled={updatingStatus}
-                className="rounded-md bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
               >
                 {updatingStatus
                   ? "Please wait..."

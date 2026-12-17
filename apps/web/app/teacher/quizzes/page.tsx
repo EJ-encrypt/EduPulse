@@ -61,7 +61,7 @@ export default function TeacherQuizzesPage() {
 
         <Link
           href="/teacher/quizzes/new"
-          className="rounded-md bg-black px-4 py-2 text-white"
+          className="rounded-md ep-btn px-4 py-2"
         >
           + Create Quiz
         </Link>
@@ -76,11 +76,11 @@ export default function TeacherQuizzesPage() {
           {error}
         </p>
       ) : quizzes.length === 0 ? (
-        <div className="mt-6 rounded-lg border bg-white p-6 text-sm text-gray-500">
+        <div className="mt-6 ep-card p-6 text-sm text-gray-500">
           You haven&apos;t created any quizzes yet.
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-lg border bg-white">
+        <div className="mt-6 overflow-hidden ep-card">
           <table className="w-full">
             <thead className="border-b bg-gray-50">
               <tr>
@@ -121,7 +121,7 @@ export default function TeacherQuizzesPage() {
               {quizzes.map((quiz) => (
                 <tr
                   key={quiz.id}
-                  className="border-b last:border-b-0"
+                  className="ep-row border-b last:border-b-0"
                 >
                   <td className="px-4 py-3 text-sm font-medium">
                     {quiz.title}
@@ -150,7 +150,7 @@ export default function TeacherQuizzesPage() {
                     <span
                       className={`rounded-full px-2 py-1 text-xs font-medium ${
                         quiz.isPublished
-                          ? "bg-green-100 text-green-700"
+                          ? "bg-brand-soft text-brand-strong"
                           : "bg-gray-100 text-gray-600"
                       }`}
                     >

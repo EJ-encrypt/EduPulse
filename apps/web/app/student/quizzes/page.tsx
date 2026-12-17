@@ -8,6 +8,7 @@ import {
   getSubjectQuizzes,
   getStudentResults,
 } from "@/services/students.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface Subject {
   subjectId: string;
@@ -188,9 +189,7 @@ export default function StudentQuizzesPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading your quizzes...
-      </p>
+      <PageLoader label="Loading your quizzes…" />
     );
   }
 
@@ -283,7 +282,7 @@ export default function StudentQuizzesPage() {
             {filteredAvailable.map((quiz) => (
               <div
                 key={quiz.id}
-                className="rounded-lg border bg-white p-5"
+                className="ep-card p-5"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -306,7 +305,7 @@ export default function StudentQuizzesPage() {
                         {quiz.type === "TEST" ? "Test" : "Practice"}
                       </span>
 
-                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-700">
+                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-brand-strong">
                         Available
                       </span>
 
@@ -332,7 +331,7 @@ export default function StudentQuizzesPage() {
                     onClick={() =>
                       router.push(`/student/quiz/${quiz.id}`)
                     }
-                    className="shrink-0 rounded-md bg-black px-4 py-2 text-sm text-white"
+                    className="shrink-0 rounded-md ep-btn px-4 py-2 text-sm"
                   >
                     Start Quiz
                   </button>
@@ -358,7 +357,7 @@ export default function StudentQuizzesPage() {
             {filteredInProgress.map((quiz) => (
               <div
                 key={quiz.attemptId}
-                className="rounded-lg border bg-white p-5"
+                className="ep-card p-5"
               >
                 <p className="font-semibold">
                   {quiz.title}
@@ -407,7 +406,7 @@ export default function StudentQuizzesPage() {
             {filteredCompleted.map((quiz) => (
               <div
                 key={quiz.id}
-                className="flex items-center justify-between rounded-lg border bg-white p-5"
+                className="flex items-center justify-between ep-card p-5"
               >
                 <div>
                   <p className="font-semibold">

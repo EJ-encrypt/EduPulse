@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { getMyClasses } from "@/services/teacher-dashboard.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface ClassGroup {
   id: string;
@@ -57,9 +58,7 @@ export default function TeacherBecePulsePage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading classes...
-      </p>
+      <PageLoader label="Loading classes…" />
     );
   }
 
@@ -87,7 +86,7 @@ export default function TeacherBecePulsePage() {
           You have no assigned classes yet. Contact your school administrator.
         </p>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-lg border bg-white">
+        <div className="mt-6 overflow-hidden ep-card">
           <ul className="divide-y">
             {classes.map((schoolClass) => (
               <li

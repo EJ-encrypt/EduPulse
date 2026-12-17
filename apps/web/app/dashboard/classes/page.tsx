@@ -282,20 +282,20 @@ export default function ClassesPage() {
             setError("");
             setCreateSummary("");
           }}
-          className="rounded-md bg-black px-4 py-2 text-white"
+          className="rounded-md ep-btn px-4 py-2"
         >
           + Create Class
         </button>
       </div>
 
       {createSummary && (
-        <p className="mt-6 text-sm text-green-600">
+        <p className="mt-6 text-sm text-brand-strong">
           {createSummary}
         </p>
       )}
 
       {showForm && (
-        <div className="mt-6 rounded-lg border bg-white p-6">
+        <div className="mt-6 ep-card p-6">
           <h2 className="text-xl font-semibold">
             Create Class
           </h2>
@@ -365,7 +365,7 @@ export default function ClassesPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="rounded-md bg-black px-4 py-2 text-white disabled:opacity-50"
+                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
               >
                 {creating
                   ? "Creating..."
@@ -389,7 +389,7 @@ export default function ClassesPage() {
         </div>
       )}
 
-      <div className="mt-8 overflow-hidden rounded-lg border bg-white">
+      <div className="mt-8 overflow-hidden ep-card">
         {loading ? (
           <div className="p-6 text-gray-500">
             Loading classes...
@@ -438,7 +438,7 @@ export default function ClassesPage() {
 
       {/* Class detail workspace */}
       {selectedClass && (
-        <div className="mt-8 rounded-lg border bg-white p-6">
+        <div className="mt-8 ep-card p-6">
           <div>
             <h2 className="text-xl font-semibold">
               {selectedClass.level}

@@ -21,6 +21,7 @@ import type {
 } from "@/services/students.service";
 
 import { getMyQuizzes } from "@/services/quiz.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
   STRONG: "Strong",
@@ -31,7 +32,7 @@ const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
 };
 
 const CLASSIFICATION_TONE: Record<PerformanceClassification, string> = {
-  STRONG: "bg-green-100 text-green-700",
+  STRONG: "bg-brand-soft text-brand-strong",
   PROFICIENT: "bg-blue-100 text-blue-700",
   DEVELOPING: "bg-amber-100 text-amber-700",
   WEAK: "bg-red-100 text-red-700",
@@ -95,7 +96,7 @@ function ClassTopicRow({ topic }: { topic: ClassPerformanceTopic }) {
 
 function FocusAreaRow({ area, index }: { area: ClassFocusArea; index: number }) {
   return (
-    <li className="rounded-lg border bg-white p-4">
+    <li className="ep-card p-4">
       <div className="flex items-start gap-3">
         <span className="text-sm font-semibold text-gray-400">{index + 1}.</span>
 
@@ -302,7 +303,7 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
       <h2 className="text-2xl font-bold">Class Performance Intelligence</h2>
 
       {noEvidence ? (
-        <p className="mt-4 rounded-lg border bg-white p-6 text-sm text-gray-500">
+        <p className="mt-4 ep-card p-6 text-sm text-gray-500">
           No Performance Intelligence data yet. Student quiz activity will appear here once submitted attempts are available.
         </p>
       ) : (
@@ -310,27 +311,27 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
 
           {/* Class overview */}
           <div className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Students</p>
               <p className="mt-1 text-xl font-bold">{intelligence.overview.totalStudents}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Assessed Topics</p>
               <p className="mt-1 text-xl font-bold">{intelligence.overview.assessedTopicCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Strong</p>
               <p className="mt-1 text-xl font-bold">{intelligence.overview.strongCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Proficient</p>
               <p className="mt-1 text-xl font-bold">{intelligence.overview.proficientCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Developing</p>
               <p className="mt-1 text-xl font-bold">{intelligence.overview.developingCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Weak</p>
               <p className="mt-1 text-xl font-bold">{intelligence.overview.weakCount}</p>
             </div>
@@ -357,7 +358,7 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
 
             <div className="mt-3 space-y-4">
               {intelligence.subjects.map((subject) => (
-                <div key={subject.subjectId} className="rounded-lg border bg-white p-5">
+                <div key={subject.subjectId} className="ep-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h4 className="font-semibold">{subject.subjectName}</h4>
 
@@ -392,7 +393,7 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
             {intelligence.studentsNeedingAttention.length === 0 ? (
               <p className="mt-2 text-sm text-gray-500">No students currently meet the attention criteria.</p>
             ) : (
-              <div className="mt-3 overflow-hidden rounded-lg border bg-white">
+              <div className="mt-3 overflow-hidden ep-card">
                 <ul className="divide-y">
                   {intelligence.studentsNeedingAttention.map((student: StudentAttentionEntry) => {
 
@@ -449,7 +450,7 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
             {intelligence.strongAreas.length === 0 ? (
               <p className="mt-2 text-sm text-gray-500">No topics have reached Strong yet.</p>
             ) : (
-              <ul className="mt-3 divide-y rounded-lg border bg-white">
+              <ul className="mt-3 divide-y ep-card">
                 {intelligence.strongAreas.map((area) => (
                   <li key={`${area.subjectId}-${area.topicId}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                     <span>
@@ -644,9 +645,7 @@ export default function TeacherPerformancePage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading your classes...
-      </p>
+      <PageLoader label="Loading your classes…" />
     );
   }
 
@@ -820,7 +819,7 @@ export default function TeacherPerformancePage() {
                   No students are enrolled in this class yet.
                 </p>
               ) : (
-                <div className="mt-4 overflow-hidden rounded-lg border bg-white">
+                <div className="mt-4 overflow-hidden ep-card">
                   <table className="w-full">
                     <thead className="border-b bg-gray-50">
                       <tr>
@@ -852,7 +851,7 @@ export default function TeacherPerformancePage() {
                         return (
                           <tr
                             key={student.studentId}
-                            className="border-b last:border-b-0"
+                            className="ep-row border-b last:border-b-0"
                           >
                             <td className="px-6 py-4">
                               {student.name}

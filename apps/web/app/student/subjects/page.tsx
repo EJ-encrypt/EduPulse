@@ -7,6 +7,8 @@ import {
   getStudentSubjects,
   getSubjectQuizzes,
 } from "@/services/students.service";
+import { AnimatedValue } from "@/components/ui/animated-value";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface Subject {
   subjectId: string;
@@ -53,7 +55,7 @@ function QuizCard({
   onStart: () => void;
 }) {
   return (
-    <div className="rounded-lg border bg-white p-5">
+    <div className="ep-card p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="font-semibold">
@@ -71,7 +73,7 @@ function QuizCard({
               {quiz.type === "TEST" ? "Test" : "Practice"}
             </span>
 
-            <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-700">
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-brand-strong">
               Available
             </span>
 
@@ -89,7 +91,7 @@ function QuizCard({
 
         <button
           onClick={onStart}
-          className="shrink-0 rounded-md bg-black px-4 py-2 text-sm text-white"
+          className="shrink-0 rounded-md ep-btn px-4 py-2 text-sm"
         >
           Start Quiz
         </button>
@@ -210,9 +212,7 @@ export default function StudentSubjectsPage() {
 
   if (loadingSubjects) {
     return (
-      <p className="text-gray-500">
-        Loading subjects...
-      </p>
+      <PageLoader label="Loading subjects…" />
     );
   }
 
@@ -276,34 +276,34 @@ export default function StudentSubjectsPage() {
           </h1>
 
           {/* Stat tiles */}
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border bg-white p-6">
+          <div className="ep-stagger grid gap-4 md:grid-cols-3">
+            <div className="ep-card p-6">
               <p className="text-sm text-gray-500">
                 Quizzes Taken
               </p>
 
               <p className="mt-2 text-3xl font-bold">
-                {data.completedQuizzes.length}
+                <AnimatedValue value={data.completedQuizzes.length} />
               </p>
             </div>
 
-            <div className="rounded-lg border bg-white p-6">
+            <div className="ep-card p-6">
               <p className="text-sm text-gray-500">
                 Average Score
               </p>
 
               <p className="mt-2 text-3xl font-bold">
-                {data.averagePercentage}%
+                <AnimatedValue value={data.averagePercentage} suffix="%" />
               </p>
             </div>
 
-            <div className="rounded-lg border bg-white p-6">
+            <div className="ep-card p-6">
               <p className="text-sm text-gray-500">
                 Available
               </p>
 
               <p className="mt-2 text-3xl font-bold">
-                {data.availableQuizzes.length}
+                <AnimatedValue value={data.availableQuizzes.length} />
               </p>
             </div>
           </div>
@@ -338,7 +338,7 @@ export default function StudentSubjectsPage() {
                         <div
                           className={`h-2 rounded-full ${
                             quiz.percentage >= 70
-                              ? "bg-green-500"
+                              ? "bg-primary"
                               : "bg-amber-500"
                           }`}
                           style={{
@@ -366,7 +366,7 @@ export default function StudentSubjectsPage() {
                   {data.recentResults.map((quiz) => (
                     <div
                       key={quiz.id}
-                      className="rounded-lg border bg-white p-4"
+                      className="ep-card p-4"
                     >
                       <div className="flex items-center justify-between">
                         <p className="font-medium">
@@ -414,7 +414,7 @@ export default function StudentSubjectsPage() {
                 {data.areasToImprove.map((area) => (
                   <div
                     key={area.quizId}
-                    className="rounded-lg border bg-white p-4"
+                    className="ep-card p-4"
                   >
                     <p className="font-medium">
                       {area.quizTitle}

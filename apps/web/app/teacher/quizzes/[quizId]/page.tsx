@@ -8,6 +8,8 @@ import {
   getQuizAnalytics,
   getQuizResults,
 } from "@/services/quiz.service";
+import { AnimatedValue } from "@/components/ui/animated-value";
+import { PageLoader } from "@/components/ui/page-loader";
 
 interface QuizAnalytics {
   quizTitle: string;
@@ -104,9 +106,7 @@ export default function TeacherQuizResultsPage() {
 
   if (loading) {
     return (
-      <p className="text-gray-500">
-        Loading quiz results...
-      </p>
+      <PageLoader label="Loading quiz results…" />
     );
   }
 
@@ -149,7 +149,7 @@ export default function TeacherQuizResultsPage() {
 
       {/* Analytics cards */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-lg border bg-white p-5">
+        <div className="ep-card p-5">
           <p className="text-sm text-gray-500">
             Attempts
           </p>
@@ -158,42 +158,42 @@ export default function TeacherQuizResultsPage() {
           </p>
         </div>
 
-        <div className="rounded-lg border bg-white p-5">
+        <div className="ep-card p-5">
           <p className="text-sm text-gray-500">
             Average Score
           </p>
           <p className="mt-1 text-2xl font-bold">
-            {analytics.averageScore.marks}
+            <AnimatedValue value={analytics.averageScore.marks} />
           </p>
           <p className="text-sm text-gray-500">
             {analytics.averageScore.percentage}%
           </p>
         </div>
 
-        <div className="rounded-lg border bg-white p-5">
+        <div className="ep-card p-5">
           <p className="text-sm text-gray-500">
             Highest Score
           </p>
           <p className="mt-1 text-2xl font-bold">
-            {analytics.highestScore}
+            <AnimatedValue value={analytics.highestScore} />
           </p>
         </div>
 
-        <div className="rounded-lg border bg-white p-5">
+        <div className="ep-card p-5">
           <p className="text-sm text-gray-500">
             Lowest Score
           </p>
           <p className="mt-1 text-2xl font-bold">
-            {analytics.lowestScore}
+            <AnimatedValue value={analytics.lowestScore} />
           </p>
         </div>
 
-        <div className="rounded-lg border bg-white p-5">
+        <div className="ep-card p-5">
           <p className="text-sm text-gray-500">
             Pass Rate
           </p>
           <p className="mt-1 text-2xl font-bold">
-            {analytics.passRate}%
+            <AnimatedValue value={analytics.passRate} suffix="%" />
           </p>
         </div>
       </div>
@@ -205,11 +205,11 @@ export default function TeacherQuizResultsPage() {
         </h2>
 
         {results.results.length === 0 ? (
-          <div className="mt-3 rounded-lg border bg-white p-6 text-sm text-gray-500">
+          <div className="mt-3 ep-card p-6 text-sm text-gray-500">
             No students have submitted this quiz yet.
           </div>
         ) : (
-          <div className="mt-3 overflow-hidden rounded-lg border bg-white">
+          <div className="mt-3 overflow-hidden ep-card">
             <table className="w-full">
               <thead className="border-b bg-gray-50">
                 <tr>
@@ -237,7 +237,7 @@ export default function TeacherQuizResultsPage() {
                   return (
                     <tr
                       key={`${row.student}-${index}`}
-                      className="border-b last:border-b-0"
+                      className="ep-row border-b last:border-b-0"
                     >
                       <td className="px-4 py-3 text-sm">
                         {row.student}
@@ -252,7 +252,7 @@ export default function TeacherQuizResultsPage() {
                           className={`rounded-full px-2 py-1 text-xs font-medium ${
                             belowPassThreshold
                               ? "bg-red-100 text-red-700"
-                              : "bg-green-100 text-green-700"
+                              : "bg-brand-soft text-brand-strong"
                           }`}
                         >
                           {row.percentage}%

@@ -18,6 +18,7 @@ import { logout } from "@/services/auth.service";
 import api from "@/lib/axios";
 
 import DashboardShell from "@/components/layout/dashboard-shell";
+import { PageLoader } from "@/components/ui/page-loader";
 import type { SidebarNavItem } from "@/components/layout/sidebar";
 
 const TEACHER_NAV: SidebarNavItem[] = [
@@ -108,13 +109,7 @@ export default function TeacherLayout({
   }
 
   if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">
-          Loading...
-        </p>
-      </main>
-    );
+    return <PageLoader fullScreen />;
   }
 
   if (forbidden) {

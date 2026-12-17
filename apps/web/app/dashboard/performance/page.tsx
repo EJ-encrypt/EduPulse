@@ -18,6 +18,7 @@ import type {
   EvidenceStrength,
   PerformanceTrend,
 } from "@/services/students.service";
+import { PageLoader } from "@/components/ui/page-loader";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
   STRONG: "Strong",
@@ -28,7 +29,7 @@ const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
 };
 
 const CLASSIFICATION_TONE: Record<PerformanceClassification, string> = {
-  STRONG: "bg-green-100 text-green-700",
+  STRONG: "bg-brand-soft text-brand-strong",
   PROFICIENT: "bg-blue-100 text-blue-700",
   DEVELOPING: "bg-amber-100 text-amber-700",
   WEAK: "bg-red-100 text-red-700",
@@ -91,7 +92,7 @@ function TopicRow({ topic }: { topic: AdminPerformanceTopic }) {
 
 function FocusAreaRow({ area, index }: { area: AdminFocusArea; index: number }) {
   return (
-    <li className="rounded-lg border bg-white p-4">
+    <li className="ep-card p-4">
       <div className="flex items-start gap-3">
         <span className="text-sm font-semibold text-gray-400">{index + 1}.</span>
         <div className="flex-1">
@@ -392,7 +393,7 @@ export default function AdminPerformancePage() {
   }, []);
 
   if (loading) {
-    return <p className="text-gray-500">Loading Performance Intelligence...</p>;
+    return <PageLoader label="Loading Performance Intelligence…" />;
   }
 
   if (error) {
@@ -412,7 +413,7 @@ export default function AdminPerformancePage() {
       <p className="mt-1 text-gray-500">{data.school.schoolName} — school-wide academic evidence.</p>
 
       {noEvidence ? (
-        <p className="mt-6 rounded-lg border bg-white p-6 text-sm text-gray-500">
+        <p className="mt-6 ep-card p-6 text-sm text-gray-500">
           No Performance Intelligence data yet. Student quiz activity will appear here once submitted attempts are available.
         </p>
       ) : (
@@ -420,31 +421,31 @@ export default function AdminPerformancePage() {
 
           {/* School Overview */}
           <div className="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-7">
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Students</p>
               <p className="mt-1 text-xl font-bold">{data.overview.totalStudents}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Classes</p>
               <p className="mt-1 text-xl font-bold">{data.overview.totalClasses}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Assessed Topics</p>
               <p className="mt-1 text-xl font-bold">{data.overview.assessedTopicCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Strong</p>
               <p className="mt-1 text-xl font-bold">{data.overview.strongCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Proficient</p>
               <p className="mt-1 text-xl font-bold">{data.overview.proficientCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Developing</p>
               <p className="mt-1 text-xl font-bold">{data.overview.developingCount}</p>
             </div>
-            <div className="rounded-lg border bg-white p-4">
+            <div className="ep-card p-4">
               <p className="text-xs text-gray-500">Weak</p>
               <p className="mt-1 text-xl font-bold">{data.overview.weakCount}</p>
             </div>
@@ -457,7 +458,7 @@ export default function AdminPerformancePage() {
             {data.classes.length === 0 ? (
               <p className="mt-2 text-sm text-gray-500">No classes have been set up yet.</p>
             ) : (
-              <div className="mt-3 overflow-x-auto rounded-lg border bg-white">
+              <div className="mt-3 overflow-x-auto ep-card">
                 <table className="w-full">
                   <thead className="border-b bg-gray-50">
                     <tr>
@@ -477,7 +478,7 @@ export default function AdminPerformancePage() {
 
                       return (
                         <Fragment key={schoolClass.classId}>
-                          <tr className="border-b last:border-b-0">
+                          <tr className="ep-row border-b last:border-b-0">
                             <td className="px-4 py-3 text-sm">
                               <button
                                 type="button"
@@ -496,7 +497,7 @@ export default function AdminPerformancePage() {
                             <td className="px-4 py-3 text-sm">{schoolClass.strongCount}</td>
                           </tr>
                           {isExpanded && (
-                            <tr className="border-b last:border-b-0">
+                            <tr className="ep-row border-b last:border-b-0">
                               <td colSpan={7} className="p-0">
                                 <ClassDetailPanel classId={schoolClass.classId} />
                               </td>
@@ -533,7 +534,7 @@ export default function AdminPerformancePage() {
 
             <div className="mt-3 space-y-4">
               {data.subjects.map((subject) => (
-                <div key={subject.subjectId} className="rounded-lg border bg-white p-5">
+                <div key={subject.subjectId} className="ep-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="font-semibold">{subject.subjectName}</h3>
                     <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
@@ -564,7 +565,7 @@ export default function AdminPerformancePage() {
             {data.strongAreas.length === 0 ? (
               <p className="mt-2 text-sm text-gray-500">No topics have reached Strong yet.</p>
             ) : (
-              <ul className="mt-3 divide-y rounded-lg border bg-white">
+              <ul className="mt-3 divide-y ep-card">
                 {data.strongAreas.map((area) => (
                   <li key={`${area.subjectId}-${area.topicId}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                     <span>
@@ -589,7 +590,7 @@ export default function AdminPerformancePage() {
             {data.studentsNeedingAttention.length === 0 ? (
               <p className="mt-2 text-sm text-gray-500">No students currently meet the attention criteria.</p>
             ) : (
-              <div className="mt-3 overflow-hidden rounded-lg border bg-white">
+              <div className="mt-3 overflow-hidden ep-card">
                 <ul className="divide-y">
                   {data.studentsNeedingAttention.map((student) => {
 
