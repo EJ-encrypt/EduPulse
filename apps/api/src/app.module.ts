@@ -1,3 +1,4 @@
+import { PracticeModule } from './practice/practice.module';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -55,6 +56,7 @@ import { BecePulseModule } from './bece-pulse/bece-pulse.module';
   StudentsModule,
   TopicsModule,
   BecePulseModule,
+  PracticeModule,
 ],
   controllers: [AppController],
   providers: [AppService],

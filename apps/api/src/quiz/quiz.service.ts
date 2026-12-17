@@ -781,6 +781,15 @@ async getStudentResults(
 
           subject: true,
 
+          // Topics the quiz covers, so results can be filtered by topic.
+          questions: {
+            select: {
+              topic: {
+                select: { id: true, name: true },
+              },
+            },
+          },
+
         },
 
       },

@@ -25,7 +25,7 @@ model School {
 model User {
   id               String    @id @default(uuid())
   email            String?   @unique
-  studentId        String?   
+  studentId        String?
   firstName        String
   lastName         String
   role             Role
@@ -50,8 +50,9 @@ model User {
   mockResultsAsStudent MockResult[] @relation("MockResultStudent")
   mockResultsAsTeacher MockResult[] @relation("MockResultTeacher")
 
-  @@unique([schoolId, studentId])
+  practiceAttempts PracticeAttempt[]
 
+  @@unique([schoolId, studentId])
 }
 
 model Class {
@@ -77,13 +78,14 @@ model Subject {
   name     String
   schoolId String
 
-  classes             ClassSubject[]
-  teachingAssignments TeachingAssignment[]
-  quizzes             Quiz[]
-  topics              Topic[]
-  beceSubjectConfigs  BeceSubjectConfig[]
+  classes                   ClassSubject[]
+  teachingAssignments       TeachingAssignment[]
+  quizzes                   Quiz[]
+  topics                    Topic[]
+  beceSubjectConfigs        BeceSubjectConfig[]
   mockClassRequiredSubjects MockClassRequiredSubject[]
-  mockResults         MockResult[]
+  mockResults               MockResult[]
+  practiceAttempts          PracticeAttempt[]
 
   school School @relation(fields: [schoolId], references: [id])
 
@@ -92,10 +94,10 @@ model Subject {
 }
 
 model Topic {
-  id        String   @id @default(uuid())
+  id        String  @id @default(uuid())
   subjectId String
   name      String
-  isActive  Boolean  @default(true)
+  isActive  Boolean @default(true)
 
   subject   Subject    @relation(fields: [subjectId], references: [id])
   questions Question[]
@@ -344,4 +346,57 @@ enum QuizType {
 enum BeceSubjectCategory {
   CORE
   ELIGIBLE
+}
+
+// Past BECE questions for student practice. National, not per school: the
+// subject is matched to a school's subject by name (see practice.service).
+model PastQuestion {
+  id            String  @id @default(uuid())
+  subject       String
+  topic         String
+  // Exam year and question number for official past papers. Both are null
+  // for BECE-style sample questions written for practice.
+  year          Int?
+  number        Int?
+  question      String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctAnswer Int
+  explanation   String?
+  isSample      Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subject, topic])
+}
+
+model PracticeAttempt {
+  id        String         @id @default(uuid())
+  studentId String
+  subjectId String
+  // null = questions from every topic of the subject.
+  topic     String?
+  source    PracticeSource @default(BECE_PAST)
+
+  questionIds    String[]
+  // [{ questionId, selected, correct }] in the order answered.
+  answers        Json     @default("[]")
+  score          Int      @default(0)
+  totalQuestions Int
+
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+
+  student User    @relation(fields: [studentId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@index([studentId, subjectId])
+}
+
+enum PracticeSource {
+  BECE_PAST
+  AI
 }
