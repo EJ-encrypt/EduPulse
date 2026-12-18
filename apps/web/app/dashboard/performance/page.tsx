@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
@@ -121,7 +122,7 @@ function StudentDetail({ studentId }: { studentId: string }) {
     let cancelled = false;
     getStudentPerformanceIntelligence(studentId)
       .then((d) => !cancelled && setDetail(d))
-      .catch((err) => !cancelled && setError(err.response?.data?.message || "Failed to load this student."));
+      .catch((err) => !cancelled && setError(errorMessage(err, "Failed to load this student.")));
     return () => {
       cancelled = true;
     };
@@ -172,7 +173,7 @@ export default function AdminPerformancePage() {
   useEffect(() => {
     getSchoolPerformanceIntelligence()
       .then(setData)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load performance."));
+      .catch((err) => setError(errorMessage(err, "Failed to load performance.")));
   }, []);
 
   if (error) return <div className="p-4 text-destructive sm:p-6 lg:p-8">{error}</div>;

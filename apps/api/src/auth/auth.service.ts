@@ -94,8 +94,9 @@ export class AuthService {
     });
 
     const accessToken = await this.signAccessToken(user);
-    const { refreshToken, refreshTokenMaxAgeMs } =
-      await this.issueRefreshToken(user.id);
+    const { refreshToken, refreshTokenMaxAgeMs } = await this.issueRefreshToken(
+      user.id,
+    );
 
     return {
       user: this.sanitizeUser(user),
@@ -144,8 +145,9 @@ export class AuthService {
     }
 
     const accessToken = await this.signAccessToken(user);
-    const { refreshToken, refreshTokenMaxAgeMs } =
-      await this.issueRefreshToken(user.id);
+    const { refreshToken, refreshTokenMaxAgeMs } = await this.issueRefreshToken(
+      user.id,
+    );
 
     return {
       user: this.sanitizeUser(user),
@@ -175,9 +177,7 @@ export class AuthService {
     );
   }
 
-  private async issueRefreshToken(
-    userId: string,
-  ): Promise<IssuedRefreshToken> {
+  private async issueRefreshToken(userId: string): Promise<IssuedRefreshToken> {
     const refreshTokenMaxAgeMs = this.getRefreshTokenMaxAgeMs();
     const expiresAt = Date.now() + refreshTokenMaxAgeMs;
     const secret = randomBytes(64).toString('hex');

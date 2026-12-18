@@ -17,10 +17,7 @@ const MIN_ELIGIBLE_COUNT = 2;
 
 @Injectable()
 export class StudentMockService {
-
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Resolves every MockClass pairing relevant to this student: either their
@@ -34,7 +31,6 @@ export class StudentMockService {
    * legitimate stake in" resolution.
    */
   async resolveRelevantMockClasses(studentId: string, schoolId: string) {
-
     const student = await this.prisma.user.findFirst({
       where: { id: studentId, schoolId, role: 'STUDENT' },
       select: { classId: true },
@@ -70,13 +66,30 @@ export class StudentMockService {
     }
 
     if (orConditions.length === 0) {
-      return { student, ownResults, relevantMockClasses: [] as Array<{
-        id: string; mockId: string; classId: string;
-        mock: { id: string; schoolId: string; mockNumber: number; name: string; date: Date | null; isActive: boolean };
-        completion: { id: string } | null;
-        class: { level: string };
-        requiredSubjects: Array<{ subjectId: string; category: 'CORE' | 'ELIGIBLE'; subject: { id: string; name: string } }>;
-      }> };
+      return {
+        student,
+        ownResults,
+        relevantMockClasses: [] as Array<{
+          id: string;
+          mockId: string;
+          classId: string;
+          mock: {
+            id: string;
+            schoolId: string;
+            mockNumber: number;
+            name: string;
+            date: Date | null;
+            isActive: boolean;
+          };
+          completion: { id: string } | null;
+          class: { level: string };
+          requiredSubjects: Array<{
+            subjectId: string;
+            category: 'CORE' | 'ELIGIBLE';
+            subject: { id: string; name: string };
+          }>;
+        }>,
+      };
     }
 
     const mockClasses = await this.prisma.mockClass.findMany({
@@ -100,14 +113,12 @@ export class StudentMockService {
     });
 
     return { student, ownResults, relevantMockClasses };
-
   }
 
   /**
    * Self-scoped Mock list for the requesting student.
    */
   async getStudentMockList(studentId: string, schoolId: string) {
-
     const { ownResults, relevantMockClasses } =
       await this.resolveRelevantMockClasses(studentId, schoolId);
 
@@ -121,7 +132,6 @@ export class StudentMockService {
     }
 
     const mocks = relevantMockClasses.map((mockClass) => {
-
       const finalized = mockClass.completion !== null;
 
       let aggregate: number | null = null;
@@ -132,7 +142,8 @@ export class StudentMockService {
           mockClass.mockId,
           mockClass.classId,
           mockClass.requiredSubjects,
-          resultsByMockClass.get(`${mockClass.mockId}::${mockClass.classId}`) ?? [],
+          resultsByMockClass.get(`${mockClass.mockId}::${mockClass.classId}`) ??
+            [],
         ).aggregate;
       }
 
@@ -147,13 +158,11 @@ export class StudentMockService {
         finalized,
         aggregate,
       };
-
     });
 
     mocks.sort((a, b) => b.mockNumber - a.mockNumber);
 
     return { mocks };
-
   }
 
   /**
@@ -163,8 +172,11 @@ export class StudentMockService {
    * falling back to their current class only when no such history exists
    * yet (the "not started" / pending case).
    */
-  async getStudentMockDetail(studentId: string, schoolId: string, mockId: string) {
-
+  async getStudentMockDetail(
+    studentId: string,
+    schoolId: string,
+    mockId: string,
+  ) {
     const student = await this.prisma.user.findFirst({
       where: { id: studentId, schoolId, role: 'STUDENT' },
       select: { classId: true },
@@ -189,7 +201,6 @@ export class StudentMockService {
     let classId: string | null = null;
 
     if (ownResults.length > 0) {
-
       const distinctClassIds = new Set(ownResults.map((r) => r.classId));
 
       if (distinctClassIds.size > 1) {
@@ -199,7 +210,6 @@ export class StudentMockService {
       }
 
       classId = ownResults[0].classId;
-
     } else if (student.classId) {
       classId = student.classId;
     }
@@ -252,7 +262,6 @@ export class StudentMockService {
       core: aggregateResult.core,
       eligible: aggregateResult.eligible,
     };
-
   }
 
   private calculateStudentAggregate(
@@ -266,9 +275,12 @@ export class StudentMockService {
     }>,
     resultRows: Array<{ subjectId: string; grade: number | null }>,
   ) {
-
-    const coreCount = requiredSubjects.filter((e) => e.category === 'CORE').length;
-    const eligibleCount = requiredSubjects.filter((e) => e.category === 'ELIGIBLE').length;
+    const coreCount = requiredSubjects.filter(
+      (e) => e.category === 'CORE',
+    ).length;
+    const eligibleCount = requiredSubjects.filter(
+      (e) => e.category === 'ELIGIBLE',
+    ).length;
 
     if (coreCount !== REQUIRED_CORE_COUNT) {
       throw new BadRequestException(
@@ -284,38 +296,36 @@ export class StudentMockService {
 
     const resultBySubjectId = new Map(resultRows.map((r) => [r.subjectId, r]));
 
-    const subjects: MockAggregateSubjectInput[] = requiredSubjects.map((required) => {
+    const subjects: MockAggregateSubjectInput[] = requiredSubjects.map(
+      (required) => {
+        const result = resultBySubjectId.get(required.subjectId);
 
-      const result = resultBySubjectId.get(required.subjectId);
+        if (!result) {
+          throw new InternalServerErrorException(
+            `Missing Mock result for subject "${required.subject.name}" despite this Mock being finalized`,
+          );
+        }
 
-      if (!result) {
-        throw new InternalServerErrorException(
-          `Missing Mock result for subject "${required.subject.name}" despite this Mock being finalized`,
-        );
-      }
+        if (
+          result.grade === null ||
+          !Number.isInteger(result.grade) ||
+          result.grade < 1 ||
+          result.grade > 9
+        ) {
+          throw new InternalServerErrorException(
+            `Mock result for subject "${required.subject.name}" has an invalid grade (${result.grade})`,
+          );
+        }
 
-      if (
-        result.grade === null ||
-        !Number.isInteger(result.grade) ||
-        result.grade < 1 ||
-        result.grade > 9
-      ) {
-        throw new InternalServerErrorException(
-          `Mock result for subject "${required.subject.name}" has an invalid grade (${result.grade})`,
-        );
-      }
-
-      return {
-        subjectId: required.subjectId,
-        subjectName: required.subject.name,
-        category: required.category,
-        grade: result.grade,
-      };
-
-    });
+        return {
+          subjectId: required.subjectId,
+          subjectName: required.subject.name,
+          category: required.category,
+          grade: result.grade,
+        };
+      },
+    );
 
     return calculateMockAggregate({ mockId, classId, studentId, subjects });
-
   }
-
 }

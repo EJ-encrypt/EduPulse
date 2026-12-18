@@ -20,6 +20,7 @@ import { AnswerPracticeDto } from './dto/answer-practice.dto';
 import { StartPracticeDto } from './dto/start-practice.dto';
 import { PracticeService } from './practice.service';
 
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 @Controller('practice')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.STUDENT)
@@ -27,34 +28,41 @@ export class PracticeController {
   constructor(private readonly practiceService: PracticeService) {}
 
   @Get('catalog')
-  catalog(@Req() req: any) {
+  catalog(@Req() req: AuthenticatedRequest) {
     return this.practiceService.getCatalog(req.user.id);
   }
 
   @Get('history')
   history(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Query('subjectId') subjectId?: string,
     @Query('topic') topic?: string,
   ) {
-    return this.practiceService.history(req.user.id, subjectId || undefined, topic || undefined);
+    return this.practiceService.history(
+      req.user.id,
+      subjectId || undefined,
+      topic || undefined,
+    );
   }
 
   @Post('sessions')
   @HttpCode(HttpStatus.CREATED)
-  start(@Req() req: any, @Body() dto: StartPracticeDto) {
+  start(@Req() req: AuthenticatedRequest, @Body() dto: StartPracticeDto) {
     return this.practiceService.start(req.user.id, dto);
   }
 
   @Get('sessions/:attemptId')
-  review(@Req() req: any, @Param('attemptId', ParseUUIDPipe) attemptId: string) {
+  review(
+    @Req() req: AuthenticatedRequest,
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+  ) {
     return this.practiceService.review(req.user.id, attemptId);
   }
 
   @Post('sessions/:attemptId/answers')
   @HttpCode(HttpStatus.OK)
   answer(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('attemptId', ParseUUIDPipe) attemptId: string,
     @Body() dto: AnswerPracticeDto,
   ) {
@@ -63,7 +71,10 @@ export class PracticeController {
 
   @Post('sessions/:attemptId/finish')
   @HttpCode(HttpStatus.OK)
-  finish(@Req() req: any, @Param('attemptId', ParseUUIDPipe) attemptId: string) {
+  finish(
+    @Req() req: AuthenticatedRequest,
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+  ) {
     return this.practiceService.finish(req.user.id, attemptId);
   }
 }

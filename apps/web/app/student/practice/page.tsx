@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -51,8 +52,8 @@ export default function StudentPracticePage() {
         if (first) setSubjectId(first.subjectId);
         const wantedTopic = params.get("topic");
         if (wanted && wantedTopic && wanted.topics.some((t) => t.name === wantedTopic)) setTopic(wantedTopic);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load practice.");
+      } catch (err) {
+        setError(errorMessage(err, "Failed to load practice."));
       } finally {
         setLoading(false);
       }
@@ -78,8 +79,8 @@ export default function StudentPracticePage() {
         count,
       });
       router.push(`/student/practice/${session.attemptId}`);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Could not start practice.");
+    } catch (err) {
+      setError(errorMessage(err, "Could not start practice."));
       setStarting(false);
     }
   }

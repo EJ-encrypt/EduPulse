@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 
@@ -150,30 +151,21 @@ export default function TeachersPage() {
   const [assignSuccess, setAssignSuccess] =
     useState("");
 
-  async function loadAll() {
-    try {
-      const [teachersData, classesData, subjectsData] =
-        await Promise.all([
-          getSchoolTeachers(),
-          getSchoolClasses(),
-          getSubjects(),
-        ]);
-
-      setTeachers(teachersData);
-      setClasses(classesData);
-      setSubjects(subjectsData);
-    } catch (err: any) {
-      setLoadError(
-        err.response?.data?.message ||
-          "Failed to load teachers.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  // State is set inside the promise callbacks, so calling this from the
+  // effect below doesn't trigger an extra synchronous render.
+  function loadAll() {
+    return Promise.all([getSchoolTeachers(), getSchoolClasses(), getSubjects()])
+      .then(([teachersData, classesData, subjectsData]) => {
+        setTeachers(teachersData);
+        setClasses(classesData);
+        setSubjects(subjectsData);
+      })
+      .catch((err) => setLoadError(errorMessage(err, "Failed to load teachers.")))
+      .finally(() => setLoading(false));
   }
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
   }, []);
 
   async function handleCreateTeacher(
@@ -225,10 +217,9 @@ export default function TeachersPage() {
       setShowCreateForm(false);
 
       await loadAll();
-    } catch (err: any) {
+    } catch (err) {
       setCreateError(
-        err.response?.data?.message ||
-          "Failed to create teacher. Please try again.",
+        errorMessage(err, "Failed to create teacher. Please try again."),
       );
     } finally {
       setCreating(false);
@@ -308,10 +299,9 @@ export default function TeachersPage() {
       setAssignSuccess(message);
       notify(message);
       await loadAll();
-    } catch (err: any) {
+    } catch (err) {
       setAssignError(
-        err.response?.data?.message ||
-          "Could not save the assignments. Please try again.",
+        errorMessage(err, "Could not save the assignments. Please try again."),
       );
     } finally {
       setAssigning(false);
@@ -344,10 +334,9 @@ export default function TeachersPage() {
       notify(nextIsActive ? `${statusTarget.name} reactivated.` : `${statusTarget.name} deactivated.`);
 
       await loadAll();
-    } catch (err: any) {
+    } catch (err) {
       setStatusError(
-        err.response?.data?.message ||
-          "Failed to update this teacher's status. Please try again.",
+        errorMessage(err, "Failed to update this teacher's status. Please try again."),
       );
     } finally {
       setUpdatingStatus(false);

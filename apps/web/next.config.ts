@@ -24,6 +24,19 @@ const nextConfig: NextConfig = {
     outputFileTracingRoot: path.join(__dirname, "../.."),
   }),
 
+  // Pages that were merged into others. Old links and bookmarks still work.
+  async redirects() {
+    const moved = (source: string, destination: string) => ({ source, destination, permanent: false });
+    return [
+      moved("/student/subjects", "/student/progress?tab=subjects"),
+      moved("/student/performance", "/student/progress?tab=topics"),
+      moved("/student/weak-areas", "/student/progress?tab=weak-areas"),
+      moved("/student/profile", "/student/leaderboard"),
+      moved("/dashboard/students", "/dashboard/classes"),
+      moved("/dashboard/bece-pulse", "/dashboard/bece-pulse/mocks"),
+    ];
+  },
+
   async rewrites() {
     if (!apiProxyTarget) return [];
 

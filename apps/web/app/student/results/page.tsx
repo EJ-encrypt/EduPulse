@@ -10,6 +10,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
 
 interface QuizAttemptResult {
   id: string;
@@ -53,25 +54,23 @@ export default function StudentResultsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [view, setView] = useState<View>("quizzes");
+  const [view, setView] = useState<View>(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("view") === "practice"
+      ? "practice"
+      : "quizzes",
+  );
   const [subjectId, setSubjectId] = useState("");
   const [topic, setTopic] = useState("");
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("view") === "practice") setView("practice");
-
-    async function load() {
-      try {
-        const [quizzes, sessions] = await Promise.all([getStudentResults(), getPracticeHistory()]);
+    Promise.all([getStudentResults(), getPracticeHistory()])
+      .then(([quizzes, sessions]) => {
         setQuizResults(quizzes);
         setPractice(sessions);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load your results.");
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
+      })
+      .catch((err) => setError(errorMessage(err, "Failed to load your results.")))
+      .finally(() => setLoading(false));
   }, []);
 
   // Normalise both sources into one shape.

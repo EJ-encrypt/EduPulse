@@ -2,6 +2,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 import { StudentsController } from './students.controller';
 import { StudentsService } from './students.service';
+import { fakeRequest } from '../auth/fake-request';
 
 /**
  * These tests instantiate the controller/service directly with hand-built
@@ -14,17 +15,12 @@ import { StudentsService } from './students.service';
  */
 
 describe('StudentsController.getSubjectTopicPerformance', () => {
-
-  function makeController(
-    getSubjectTopicPerformance: jest.Mock,
-  ) {
-
+  function makeController(getSubjectTopicPerformance: jest.Mock) {
     const studentsService = {
       getSubjectTopicPerformance,
     } as unknown as StudentsService;
 
     return new StudentsController(studentsService);
-
   }
 
   const fakeResult = {
@@ -47,11 +43,10 @@ describe('StudentsController.getSubjectTopicPerformance', () => {
   };
 
   it('Test 1: authorized student receives their own topic performance', async () => {
-
     const serviceMock = jest.fn().mockResolvedValue(fakeResult);
     const controller = makeController(serviceMock);
 
-    const req = { user: { id: 'student-1', role: 'STUDENT' } };
+    const req = fakeRequest({ user: { id: 'student-1', role: 'STUDENT' } });
 
     const result = await controller.getSubjectTopicPerformance(
       req,
@@ -60,21 +55,19 @@ describe('StudentsController.getSubjectTopicPerformance', () => {
 
     expect(result).toBe(fakeResult);
     expect(serviceMock).toHaveBeenCalledWith('student-1', 'subject-1');
-
   });
 
   it('Test 2: student identity always comes from req.user.id, never from a request parameter', async () => {
-
     const serviceMock = jest.fn().mockResolvedValue(fakeResult);
     const controller = makeController(serviceMock);
 
     // No @Body()/@Param() exists for student identity on this handler at
     // all — the only way studentId reaches the service is req.user.id.
-    const req = {
+    const req = fakeRequest({
       user: { id: 'student-1', role: 'STUDENT' },
       body: { studentId: 'someone-elses-id' },
       params: { studentId: 'also-not-used' },
-    };
+    });
 
     await controller.getSubjectTopicPerformance(req, 'subject-1');
 
@@ -83,26 +76,24 @@ describe('StudentsController.getSubjectTopicPerformance', () => {
       'someone-elses-id',
       expect.anything(),
     );
-
   });
 
   it('Test 3: a subject the student cannot access propagates the authorization error', async () => {
-
-    const serviceMock = jest.fn().mockRejectedValue(
-      new ForbiddenException('You are not registered for this subject'),
-    );
+    const serviceMock = jest
+      .fn()
+      .mockRejectedValue(
+        new ForbiddenException('You are not registered for this subject'),
+      );
     const controller = makeController(serviceMock);
 
-    const req = { user: { id: 'student-1', role: 'STUDENT' } };
+    const req = fakeRequest({ user: { id: 'student-1', role: 'STUDENT' } });
 
     await expect(
       controller.getSubjectTopicPerformance(req, 'subject-not-mine'),
     ).rejects.toThrow(ForbiddenException);
-
   });
 
   it('Test 4: no eligible topic evidence returns an empty topics array unchanged', async () => {
-
     const emptyResult = {
       subjectId: 'subject-1',
       subjectName: 'Mathematics',
@@ -112,7 +103,7 @@ describe('StudentsController.getSubjectTopicPerformance', () => {
     const serviceMock = jest.fn().mockResolvedValue(emptyResult);
     const controller = makeController(serviceMock);
 
-    const req = { user: { id: 'student-1', role: 'STUDENT' } };
+    const req = fakeRequest({ user: { id: 'student-1', role: 'STUDENT' } });
 
     const result = await controller.getSubjectTopicPerformance(
       req,
@@ -120,15 +111,13 @@ describe('StudentsController.getSubjectTopicPerformance', () => {
     );
 
     expect(result.topics).toEqual([]);
-
   });
 
   it('Test 5: the controller delegates to StudentsService with (studentId, subjectId) and does not recompute anything', async () => {
-
     const serviceMock = jest.fn().mockResolvedValue(fakeResult);
     const controller = makeController(serviceMock);
 
-    const req = { user: { id: 'student-42', role: 'STUDENT' } };
+    const req = fakeRequest({ user: { id: 'student-42', role: 'STUDENT' } });
 
     const result = await controller.getSubjectTopicPerformance(
       req,
@@ -138,18 +127,14 @@ describe('StudentsController.getSubjectTopicPerformance', () => {
     expect(serviceMock).toHaveBeenCalledTimes(1);
     expect(serviceMock).toHaveBeenCalledWith('student-42', 'subject-99');
     expect(result).toBe(fakeResult); // returned as-is, no transformation
-
   });
-
 });
 
 describe('StudentsService.getSubjectTopicPerformance authorization', () => {
-
   function makeService(opts: {
     student: { classId: string | null } | null;
     classSubject: unknown;
   }) {
-
     const prisma = {
       user: {
         findUnique: jest.fn().mockResolvedValue(opts.student),
@@ -173,11 +158,9 @@ describe('StudentsService.getSubjectTopicPerformance authorization', () => {
     );
 
     return { service, prisma, performanceService };
-
   }
 
   it('throws NotFoundException when the student has no class, and never calls PerformanceService', async () => {
-
     const { service, performanceService } = makeService({
       student: null,
       classSubject: null,
@@ -187,27 +170,30 @@ describe('StudentsService.getSubjectTopicPerformance authorization', () => {
       service.getSubjectTopicPerformance('student-1', 'subject-1'),
     ).rejects.toThrow(NotFoundException);
 
-    expect(performanceService.getStudentTopicPerformance).not.toHaveBeenCalled();
-
+    expect(
+      performanceService.getStudentTopicPerformance,
+    ).not.toHaveBeenCalled();
   });
 
-  it('throws ForbiddenException when the subject is not assigned to the student\'s class, and never calls PerformanceService', async () => {
-
+  it("throws ForbiddenException when the subject is not assigned to the student's class, and never calls PerformanceService", async () => {
     const { service, performanceService } = makeService({
       student: { classId: 'class-1' },
       classSubject: null,
     });
 
     await expect(
-      service.getSubjectTopicPerformance('student-1', 'subject-from-another-school'),
+      service.getSubjectTopicPerformance(
+        'student-1',
+        'subject-from-another-school',
+      ),
     ).rejects.toThrow(ForbiddenException);
 
-    expect(performanceService.getStudentTopicPerformance).not.toHaveBeenCalled();
-
+    expect(
+      performanceService.getStudentTopicPerformance,
+    ).not.toHaveBeenCalled();
   });
 
   it('delegates to PerformanceService.getStudentTopicPerformance once authorized', async () => {
-
     const { service, performanceService } = makeService({
       student: { classId: 'class-1' },
       classSubject: { id: 'class-subject-1' },
@@ -224,7 +210,5 @@ describe('StudentsService.getSubjectTopicPerformance authorization', () => {
     );
 
     expect(result.topics).toEqual([]);
-
   });
-
 });

@@ -20,6 +20,7 @@ import { RolesGuard } from './guards/roles.guard';
 import { Roles } from './decorators/roles.decorator';
 import { THROTTLE_PER_ACCOUNT } from '../security/rate-limit';
 
+import type { AuthenticatedRequest } from './authenticated-request';
 const REFRESH_TOKEN_COOKIE = 'refreshToken';
 
 @Controller('auth')
@@ -56,8 +57,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const presentedToken = req.cookies?.[REFRESH_TOKEN_COOKIE] as
-      | string
-      | undefined;
+      string | undefined;
 
     try {
       const result = await this.authService.refresh(presentedToken);
@@ -82,13 +82,9 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
   @SkipThrottle({ [THROTTLE_PER_ACCOUNT]: true })
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const presentedToken = req.cookies?.[REFRESH_TOKEN_COOKIE] as
-      | string
-      | undefined;
+      string | undefined;
 
     await this.authService.logout(presentedToken);
 
@@ -103,7 +99,7 @@ export class AuthController {
    */
   @Get('profile')
   @UseGuards(JwtAuthGuard)
-  getProfile(@Req() req: any) {
+  getProfile(@Req() req: AuthenticatedRequest) {
     return req.user;
   }
 
@@ -114,7 +110,7 @@ export class AuthController {
   @Get('school-admin')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.SCHOOL_ADMIN)
-  schoolAdmin(@Req() req: any) {
+  schoolAdmin(@Req() req: AuthenticatedRequest) {
     return {
       message: 'Access granted.',
       user: req.user,

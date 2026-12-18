@@ -8,22 +8,13 @@ import { AdminPerformanceIntelligenceController } from './admin-performance-inte
 import { PrismaModule } from '../prisma/prisma.module';
 import { BecePulseModule } from '../bece-pulse/bece-pulse.module';
 
-
 @Module({
-  imports: [
-    PrismaModule,
-    BecePulseModule,
-  ],
+  imports: [PrismaModule, BecePulseModule],
   controllers: [
     ProjectedAggregateController,
     AdminPerformanceIntelligenceController,
   ],
-  providers: [
-    PerformanceService,
-    ProjectedAggregateService,
-  ],
-  exports: [
-    PerformanceService,
-  ],
+  providers: [PerformanceService, ProjectedAggregateService],
+  exports: [PerformanceService],
 })
 export class PerformanceModule {}

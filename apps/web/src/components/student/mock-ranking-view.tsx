@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -33,7 +34,7 @@ function projectionHint(projection: StudentProjectedAggregate | null): string {
   return `${basis} · ${CONFIDENCE_LABEL[projection.confidence]}`;
 }
 
-export default function StudentProfilePage() {
+export function MockRankingView() {
   const [standing, setStanding] = useState<StudentStanding | null>(null);
   const [projection, setProjection] = useState<StudentProjectedAggregate | null>(null);
   const [error, setError] = useState("");
@@ -44,7 +45,7 @@ export default function StudentProfilePage() {
         setStanding(s);
         setProjection(p);
       })
-      .catch((err) => setError(err.response?.data?.message || "Failed to load your profile."));
+      .catch((err) => setError(errorMessage(err, "Failed to load your profile.")));
   }, []);
 
   if (error) return <p className="text-destructive">{error}</p>;
@@ -59,7 +60,7 @@ export default function StudentProfilePage() {
     .slice(0, 2);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       {/* Identity + current position */}
       <div className="relative overflow-hidden rounded-2xl bg-ink p-6 text-ink-foreground sm:p-8">
         <div
@@ -73,7 +74,7 @@ export default function StudentProfilePage() {
               {initials}
             </span>
             <div>
-              <h1 className="text-2xl font-semibold">{student.name}</h1>
+              <h2 className="text-2xl font-semibold">{student.name}</h2>
               <p className="mt-1 text-sm text-ink-foreground/70">
                 {[student.studentId, student.className, student.schoolName].filter(Boolean).join(" · ")}
               </p>

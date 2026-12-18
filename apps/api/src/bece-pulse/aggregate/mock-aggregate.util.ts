@@ -68,9 +68,10 @@ const SELECTED_ELIGIBLE_COUNT = 2;
 export function calculateMockAggregate(
   input: MockAggregateInput,
 ): MockAggregateResult {
-
   const core = input.subjects.filter((subject) => subject.category === 'CORE');
-  const eligible = input.subjects.filter((subject) => subject.category === 'ELIGIBLE');
+  const eligible = input.subjects.filter(
+    (subject) => subject.category === 'ELIGIBLE',
+  );
 
   if (core.length !== REQUIRED_CORE_COUNT) {
     throw new Error(
@@ -85,7 +86,11 @@ export function calculateMockAggregate(
   }
 
   for (const subject of input.subjects) {
-    if (!Number.isInteger(subject.grade) || subject.grade < 1 || subject.grade > 9) {
+    if (
+      !Number.isInteger(subject.grade) ||
+      subject.grade < 1 ||
+      subject.grade > 9
+    ) {
       throw new Error(
         `Invalid grade ${subject.grade} for subject ${subject.subjectId}; grade must be an integer from 1 to 9`,
       );
@@ -104,7 +109,9 @@ export function calculateMockAggregate(
   });
 
   const selectedSubjectIds = new Set(
-    sortedEligible.slice(0, SELECTED_ELIGIBLE_COUNT).map((subject) => subject.subjectId),
+    sortedEligible
+      .slice(0, SELECTED_ELIGIBLE_COUNT)
+      .map((subject) => subject.subjectId),
   );
 
   const coreSum = core.reduce((sum, subject) => sum + subject.grade, 0);
@@ -114,7 +121,6 @@ export function calculateMockAggregate(
     .reduce((sum, subject) => sum + subject.grade, 0);
 
   return {
-
     mockId: input.mockId,
     classId: input.classId,
     studentId: input.studentId,
@@ -132,7 +138,5 @@ export function calculateMockAggregate(
       grade: subject.grade,
       selected: selectedSubjectIds.has(subject.subjectId),
     })),
-
   };
-
 }

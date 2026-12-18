@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -100,7 +101,7 @@ function QuizCard({
   );
 }
 
-export default function StudentSubjectsPage() {
+export function SubjectsView() {
   const router = useRouter();
 
   const [subjects, setSubjects] =
@@ -139,11 +140,10 @@ export default function StudentSubjectsPage() {
           setSelectedSubjectId(subjectsData[0].subjectId);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         setSubjectsError(
-          err.response?.data?.message ||
-            "Failed to load your subjects.",
+          errorMessage(err, "Failed to load your subjects."),
         );
 
       } finally {
@@ -178,12 +178,11 @@ export default function StudentSubjectsPage() {
           setData(result);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setDataError(
-            err.response?.data?.message ||
-              "Failed to load subject performance.",
+            errorMessage(err, "Failed to load subject performance."),
           );
         }
 
@@ -271,9 +270,9 @@ export default function StudentSubjectsPage() {
         <div className="mt-6 space-y-8">
 
           {/* Subject header */}
-          <h1 className="text-2xl font-bold">
+          <h2 className="text-2xl font-bold">
             {selectedSubject.subjectName}
-          </h1>
+          </h2>
 
           {/* Stat tiles */}
           <div className="ep-stagger grid gap-4 md:grid-cols-3">

@@ -1,5 +1,7 @@
 "use client";
 
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDate } from "@/lib/format";
 import { Fragment, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -13,38 +15,7 @@ import {
 } from "@/services/bece-pulse-teacher.service";
 import { PageLoader } from "@/components/ui/page-loader";
 import { positionsFor } from "@/lib/positions";
-
-function StatusBadge({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: "green" | "gray";
-}) {
-  return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-        tone === "green"
-          ? "bg-brand-soft text-brand-strong"
-          : "bg-muted text-muted-foreground"
-      }`}
-    >
-      {label}
-    </span>
-  );
-}
-
-function formatDate(date: string | null) {
-  if (!date) {
-    return null;
-  }
-
-  return new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 function StudentResultDetail({ student }: { student: MockClassResultStudent }) {
   return (
@@ -74,7 +45,7 @@ function StudentResultDetail({ student }: { student: MockClassResultStudent }) {
 
       <div className="mt-3">
         <h4 className="text-xs font-semibold uppercase text-muted-foreground">
-          Eligible
+          Elective
         </h4>
 
         <ul className="mt-1 divide-y rounded-md border bg-card">
@@ -136,17 +107,17 @@ export default function TeacherMockClassResultsPage() {
           setResults(data);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (cancelled) {
           return;
         }
 
-        if (err.response?.status === 409) {
+        if (errorStatus(err) === 409) {
           setPending(true);
         } else {
           setLoadError(
-            err.response?.data?.message || "Failed to load Mock results.",
+            errorMessage(err, "Failed to load Mock results."),
           );
         }
 

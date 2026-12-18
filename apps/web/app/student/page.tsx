@@ -20,6 +20,7 @@ import {
   getStudentSubjects,
   getSubjectQuizzes,
 } from "@/services/students.service";
+import { errorMessage } from "@/lib/errors";
 
 interface DashboardSummary {
   subjectsCount: number;
@@ -76,11 +77,10 @@ export default function StudentDashboardPage() {
 
         setAvailableCount(total);
 
-      } catch (err: any) {
+      } catch (err) {
 
         setError(
-          err.response?.data?.message ||
-            "Failed to load your dashboard.",
+          errorMessage(err, "Failed to load your dashboard."),
         );
 
       } finally {

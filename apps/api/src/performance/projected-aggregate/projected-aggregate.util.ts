@@ -19,9 +19,11 @@ import {
   SELECTED_ELIGIBLE_COUNT,
 } from './projected-aggregate.constants';
 
-export type ProjectionTrend = 'IMPROVING' | 'STABLE' | 'DECLINING' | 'INSUFFICIENT_DATA';
+export type ProjectionTrend =
+  'IMPROVING' | 'STABLE' | 'DECLINING' | 'INSUFFICIENT_DATA';
 export type ProjectionConfidence = 'LOW' | 'MODERATE' | 'HIGH';
-export type ProjectionEvidenceStrength = 'INSUFFICIENT_DATA' | 'MODERATE' | 'HIGH';
+export type ProjectionEvidenceStrength =
+  'INSUFFICIENT_DATA' | 'MODERATE' | 'HIGH';
 export type ProjectionSubjectCategory = 'CORE' | 'ELIGIBLE';
 
 export interface ProjectedSubjectMockHistoryEntry {
@@ -114,7 +116,6 @@ function clampGrade(grade: number): number {
 export function poolSubjectQuizEvidence(
   rows: readonly SubjectEvidenceRow[],
 ): ProjectedSubjectQuizEvidence {
-
   let marksEarned = 0;
   let marksAvailable = 0;
   let questionsAnswered = 0;
@@ -139,7 +140,6 @@ export function poolSubjectQuizEvidence(
     questionsAnswered,
     marksAvailable,
   };
-
 }
 
 /**
@@ -152,7 +152,6 @@ export function poolSubjectQuizEvidence(
 function deriveTrend(
   mockHistory: readonly ProjectedSubjectMockHistoryEntry[],
 ): ProjectionTrend {
-
   if (mockHistory.length < 2) {
     return 'INSUFFICIENT_DATA';
   }
@@ -169,13 +168,11 @@ function deriveTrend(
   }
 
   return 'STABLE';
-
 }
 
 function deriveEvidenceStrength(
   quizEvidence: ProjectedSubjectQuizEvidence | null,
 ): ProjectionEvidenceStrength {
-
   if (!quizEvidence || quizEvidence.percentage === null) {
     return 'INSUFFICIENT_DATA';
   }
@@ -191,7 +188,6 @@ function deriveEvidenceStrength(
       PROJECTED_AGGREGATE_CONFIG.HIGH_EVIDENCE_MARKS_MULTIPLIER;
 
   return highQuestionEvidence && highMarkEvidence ? 'HIGH' : 'MODERATE';
-
 }
 
 /** Weighted average that counts recent values more: weights 1, 2, 3, ... */
@@ -213,16 +209,13 @@ function recencyWeightedAverage(values: readonly number[]): number {
  *    recency-weighted average of them, so the latest Mock counts most.
  * Quiz evidence never moves the projection; it is reported for context only.
  */
-function projectSubjectGrade(
-  subject: ProjectedSubjectInput,
-): {
+function projectSubjectGrade(subject: ProjectedSubjectInput): {
   projectedGrade: number;
   gradeRange: ProjectedGradeRange;
   latestMockGrade: number;
   trend: ProjectionTrend;
   evidenceStrength: ProjectionEvidenceStrength;
 } {
-
   if (subject.mockHistory.length === 0) {
     throw new Error(
       `Cannot project subject "${subject.subjectName}" with no completed-Mock grade history`,
@@ -244,7 +237,6 @@ function projectSubjectGrade(
     trend: deriveTrend(subject.mockHistory),
     evidenceStrength: deriveEvidenceStrength(subject.quizEvidence),
   };
-
 }
 
 /** 4 CORE + best 2 ELIGIBLE grades, or null when the set is incomplete. */
@@ -256,10 +248,16 @@ function aggregateOf(
     .filter((g) => g.category === 'ELIGIBLE')
     .map((g) => g.grade)
     .sort((a, b) => a - b);
-  if (core.length !== REQUIRED_CORE_COUNT || eligible.length < SELECTED_ELIGIBLE_COUNT) {
+  if (
+    core.length !== REQUIRED_CORE_COUNT ||
+    eligible.length < SELECTED_ELIGIBLE_COUNT
+  ) {
     return null;
   }
-  return [...core, ...eligible.slice(0, SELECTED_ELIGIBLE_COUNT)].reduce((a, b) => a + b, 0);
+  return [...core, ...eligible.slice(0, SELECTED_ELIGIBLE_COUNT)].reduce(
+    (a, b) => a + b,
+    0,
+  );
 }
 
 /**
@@ -271,13 +269,16 @@ function mockAggregates(input: ProjectedAggregateInput): number[] {
   const mockNumbers = new Set<number>();
   for (const subject of input.subjects) {
     for (const entry of subject.mockHistory) {
-      if (entry.mockNumber <= input.anchorMock.mockNumber) mockNumbers.add(entry.mockNumber);
+      if (entry.mockNumber <= input.anchorMock.mockNumber)
+        mockNumbers.add(entry.mockNumber);
     }
   }
   const result: number[] = [];
   for (const mockNumber of [...mockNumbers].sort((a, b) => a - b)) {
     const grades = input.subjects.flatMap((subject) => {
-      const entry = subject.mockHistory.find((h) => h.mockNumber === mockNumber);
+      const entry = subject.mockHistory.find(
+        (h) => h.mockNumber === mockNumber,
+      );
       return entry ? [{ category: subject.category, grade: entry.grade }] : [];
     });
     const aggregate = aggregateOf(grades);
@@ -291,11 +292,15 @@ function mockAggregates(input: ProjectedAggregateInput): number[] {
  * consistent they were: one Mock is LOW, two are MODERATE, and three or
  * more are HIGH when their aggregates stay within a narrow spread.
  */
-function deriveConfidence(recentAggregates: readonly number[]): ProjectionConfidence {
+function deriveConfidence(
+  recentAggregates: readonly number[],
+): ProjectionConfidence {
   if (recentAggregates.length <= 1) return 'LOW';
   if (recentAggregates.length === 2) return 'MODERATE';
   const spread = Math.max(...recentAggregates) - Math.min(...recentAggregates);
-  return spread <= PROJECTED_AGGREGATE_CONFIG.HIGH_CONFIDENCE_MAX_SPREAD ? 'HIGH' : 'MODERATE';
+  return spread <= PROJECTED_AGGREGATE_CONFIG.HIGH_CONFIDENCE_MAX_SPREAD
+    ? 'HIGH'
+    : 'MODERATE';
 }
 
 function explanationFor(mocksUsed: number): string {
@@ -322,7 +327,6 @@ function explanationFor(mocksUsed: number): string {
 export function calculateProjectedAggregate(
   input: ProjectedAggregateInput,
 ): ProjectedAggregateResult {
-
   const core = input.subjects.filter((s) => s.category === 'CORE');
   const eligible = input.subjects.filter((s) => s.category === 'ELIGIBLE');
 
@@ -358,7 +362,9 @@ export function calculateProjectedAggregate(
     });
 
   const selectedEligibleIds = new Set(
-    sortedEligible.slice(0, SELECTED_ELIGIBLE_COUNT).map((p) => p.subject.subjectId),
+    sortedEligible
+      .slice(0, SELECTED_ELIGIBLE_COUNT)
+      .map((p) => p.subject.subjectId),
   );
 
   const subjectResults: ProjectedSubjectResult[] = projections.map(
@@ -372,11 +378,14 @@ export function calculateProjectedAggregate(
       trend: projection.trend,
       evidenceStrength: projection.evidenceStrength,
       selectedForAggregate:
-        subject.category === 'CORE' || selectedEligibleIds.has(subject.subjectId),
+        subject.category === 'CORE' ||
+        selectedEligibleIds.has(subject.subjectId),
     }),
   );
 
-  let recentAggregates = mockAggregates(input).slice(-PROJECTED_AGGREGATE_CONFIG.RECENT_MOCKS_WINDOW);
+  let recentAggregates = mockAggregates(input).slice(
+    -PROJECTED_AGGREGATE_CONFIG.RECENT_MOCKS_WINDOW,
+  );
   if (recentAggregates.length === 0) {
     // Defensive: should not happen, as the anchor Mock always has a full set.
     recentAggregates = [
@@ -403,5 +412,4 @@ export function calculateProjectedAggregate(
     explanation: explanationFor(recentAggregates.length),
     subjects: subjectResults,
   };
-
 }

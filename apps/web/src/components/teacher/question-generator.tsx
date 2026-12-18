@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Shuffle, X } from "lucide-react";
@@ -51,7 +52,7 @@ export function QuestionGenerator({
   useEffect(() => {
     getBankOptions(subjectId)
       .then(setOptions)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load the question bank."));
+      .catch((err) => setError(errorMessage(err, "Failed to load the question bank.")));
   }, [subjectId]);
 
   useEffect(() => {

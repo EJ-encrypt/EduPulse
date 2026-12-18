@@ -43,7 +43,10 @@ export function normaliseSubject(name: string): string {
  * only used in teacher-set quizzes, never in self-marked practice.
  */
 function visibleTo(schoolId: string | null): Prisma.PastQuestionWhereInput {
-  return { kind: 'OBJECTIVE', OR: [{ schoolId: null }, ...(schoolId ? [{ schoolId }] : [])] };
+  return {
+    kind: 'OBJECTIVE',
+    OR: [{ schoolId: null }, ...(schoolId ? [{ schoolId }] : [])],
+  };
 }
 
 function toQuestionView(q: PastQuestion) {
@@ -94,22 +97,36 @@ export class PracticeService {
           topics,
         };
       })
-      .sort((a, b) => b.questionCount - a.questionCount || a.name.localeCompare(b.name));
+      .sort(
+        (a, b) =>
+          b.questionCount - a.questionCount || a.name.localeCompare(b.name),
+      );
   }
 
   async start(studentId: string, dto: StartPracticeDto) {
     const { subjects, schoolId } = await this.getStudentContext(studentId);
     const subject = subjects.find((s) => s.id === dto.subjectId);
     if (!subject) {
-      throw new ForbiddenException('That subject is not offered in your class.');
+      throw new ForbiddenException(
+        'That subject is not offered in your class.',
+      );
     }
 
-    const candidates = await this.questionsForSubject(subject.name, schoolId, dto.topic);
+    const candidates = await this.questionsForSubject(
+      subject.name,
+      schoolId,
+      dto.topic,
+    );
     if (!candidates.length) {
-      throw new NotFoundException('There are no practice questions for this selection yet.');
+      throw new NotFoundException(
+        'There are no practice questions for this selection yet.',
+      );
     }
 
-    const picked = shuffle(candidates).slice(0, dto.count ?? DEFAULT_PRACTICE_COUNT);
+    const picked = shuffle(candidates).slice(
+      0,
+      dto.count ?? DEFAULT_PRACTICE_COUNT,
+    );
 
     const attempt = await this.prisma.practiceAttempt.create({
       data: {
@@ -136,13 +153,19 @@ export class PracticeService {
   async answer(studentId: string, attemptId: string, dto: AnswerPracticeDto) {
     const attempt = await this.getOwnAttempt(studentId, attemptId);
     if (attempt.submittedAt) {
-      throw new BadRequestException('This practice session is already finished.');
+      throw new BadRequestException(
+        'This practice session is already finished.',
+      );
     }
     if (!attempt.questionIds.includes(dto.questionId)) {
-      throw new BadRequestException('That question is not part of this session.');
+      throw new BadRequestException(
+        'That question is not part of this session.',
+      );
     }
 
-    const question = await this.prisma.pastQuestion.findUnique({ where: { id: dto.questionId } });
+    const question = await this.prisma.pastQuestion.findUnique({
+      where: { id: dto.questionId },
+    });
     if (!question) {
       throw new NotFoundException('Question not found.');
     }
@@ -238,7 +261,9 @@ export class PracticeService {
       score: a.score,
       totalQuestions: a.totalQuestions,
       answered: (a.answers as unknown as PracticeAnswer[]).length,
-      percentage: a.totalQuestions ? Math.round((a.score / a.totalQuestions) * 100) : 0,
+      percentage: a.totalQuestions
+        ? Math.round((a.score / a.totalQuestions) * 100)
+        : 0,
       startedAt: a.startedAt,
       submittedAt: a.submittedAt,
     }));
@@ -256,25 +281,40 @@ export class PracticeService {
       where: { classId: student.classId },
       include: { subject: { select: { id: true, name: true } } },
     });
-    return { subjects: classSubjects.map((cs) => cs.subject), schoolId: student.schoolId };
+    return {
+      subjects: classSubjects.map((cs) => cs.subject),
+      schoolId: student.schoolId,
+    };
   }
 
-  private async questionsForSubject(subjectName: string, schoolId: string | null, topic?: string) {
+  private async questionsForSubject(
+    subjectName: string,
+    schoolId: string | null,
+    topic?: string,
+  ) {
     const key = normaliseSubject(subjectName);
     const names = await this.prisma.pastQuestion.findMany({
       where: visibleTo(schoolId),
       distinct: ['subject'],
       select: { subject: true },
     });
-    const matching = names.map((n) => n.subject).filter((n) => normaliseSubject(n) === key);
+    const matching = names
+      .map((n) => n.subject)
+      .filter((n) => normaliseSubject(n) === key);
     if (!matching.length) return [];
     return this.prisma.pastQuestion.findMany({
-      where: { ...visibleTo(schoolId), subject: { in: matching }, ...(topic && { topic }) },
+      where: {
+        ...visibleTo(schoolId),
+        subject: { in: matching },
+        ...(topic && { topic }),
+      },
     });
   }
 
   private async getOwnAttempt(studentId: string, attemptId: string) {
-    const attempt = await this.prisma.practiceAttempt.findUnique({ where: { id: attemptId } });
+    const attempt = await this.prisma.practiceAttempt.findUnique({
+      where: { id: attemptId },
+    });
     if (!attempt || attempt.studentId !== studentId) {
       throw new NotFoundException('Practice session not found.');
     }

@@ -26,7 +26,9 @@ function pct(part: number, whole: number) {
 }
 
 function avg(values: number[]) {
-  return values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
+  return values.length
+    ? Math.round(values.reduce((a, b) => a + b, 0) / values.length)
+    : null;
 }
 
 function topicStatus(correct: number, answered: number): TopicStatus {
@@ -119,7 +121,10 @@ export class InsightsService {
   async getStudentWeakAreas(studentId: string) {
     const quizAnswers = await this.prisma.studentAnswer.findMany({
       // Topic accuracy uses objective questions; theory is marked separately.
-      where: { attempt: { studentId, submittedAt: { not: null } }, question: { kind: 'OBJECTIVE' } },
+      where: {
+        attempt: { studentId, submittedAt: { not: null } },
+        question: { kind: 'OBJECTIVE' },
+      },
       select: {
         selectedAnswer: true,
         question: {
@@ -137,10 +142,15 @@ export class InsightsService {
       select: { answers: true, subject: { select: { id: true, name: true } } },
     });
     const practiceAnswers = practice.flatMap((p) =>
-      (p.answers as unknown as PracticeAnswer[]).map((a) => ({ ...a, subject: p.subject })),
+      (p.answers as unknown as PracticeAnswer[]).map((a) => ({
+        ...a,
+        subject: p.subject,
+      })),
     );
     const pastQuestions = await this.prisma.pastQuestion.findMany({
-      where: { id: { in: [...new Set(practiceAnswers.map((a) => a.questionId))] } },
+      where: {
+        id: { in: [...new Set(practiceAnswers.map((a) => a.questionId))] },
+      },
       select: { id: true, topic: true },
     });
     const topicOf = new Map(pastQuestions.map((q) => [q.id, q.topic]));
@@ -191,14 +201,25 @@ export class InsightsService {
         ...b,
         answered,
         accuracy: pct(correct, answered),
-        quizAccuracy: b.quiz.answered ? pct(b.quiz.correct, b.quiz.answered) : null,
-        practiceAccuracy: b.practice.answered ? pct(b.practice.correct, b.practice.answered) : null,
+        quizAccuracy: b.quiz.answered
+          ? pct(b.quiz.correct, b.quiz.answered)
+          : null,
+        practiceAccuracy: b.practice.answered
+          ? pct(b.practice.correct, b.practice.answered)
+          : null,
         status: topicStatus(correct, answered),
       };
     });
 
-    const order: Record<TopicStatus, number> = { weak: 0, developing: 1, strong: 2, not_enough_data: 3 };
-    topics.sort((a, b) => order[a.status] - order[b.status] || a.accuracy - b.accuracy);
+    const order: Record<TopicStatus, number> = {
+      weak: 0,
+      developing: 1,
+      strong: 2,
+      not_enough_data: 3,
+    };
+    topics.sort(
+      (a, b) => order[a.status] - order[b.status] || a.accuracy - b.accuracy,
+    );
 
     return {
       minAnswers: MIN_TOPIC_ANSWERS,
@@ -213,19 +234,29 @@ export class InsightsService {
 
   // ── Teacher ────────────────────────────────────────────────────────────
 
-  private async assertTeaches(teacherId: string, classId: string, subjectId: string) {
+  private async assertTeaches(
+    teacherId: string,
+    classId: string,
+    subjectId: string,
+  ) {
     const assignment = await this.prisma.teachingAssignment.findUnique({
       where: { teacherId_classId_subjectId: { teacherId, classId, subjectId } },
       include: { class: true, subject: true },
     });
     if (!assignment) {
-      throw new ForbiddenException('You are not assigned to teach this class and subject');
+      throw new ForbiddenException(
+        'You are not assigned to teach this class and subject',
+      );
     }
     return assignment;
   }
 
   /** Real figures for one class + subject, for the teacher dashboard. */
-  async getTeacherClassSubject(teacherId: string, classId: string, subjectId: string) {
+  async getTeacherClassSubject(
+    teacherId: string,
+    classId: string,
+    subjectId: string,
+  ) {
     const assignment = await this.assertTeaches(teacherId, classId, subjectId);
 
     const students = await this.prisma.user.findMany({
@@ -247,7 +278,14 @@ export class InsightsService {
         studentId: { in: studentIds },
         submittedAt: { not: null },
       },
-      select: { id: true, quizId: true, studentId: true, score: true, totalMarks: true, submittedAt: true },
+      select: {
+        id: true,
+        quizId: true,
+        studentId: true,
+        score: true,
+        totalMarks: true,
+        submittedAt: true,
+      },
     });
 
     // Per student
@@ -266,10 +304,15 @@ export class InsightsService {
 
     // Topics, from answers to this class's quizzes
     const answers = await this.prisma.studentAnswer.findMany({
-      where: { attemptId: { in: attempts.map((a) => a.id) }, question: { kind: 'OBJECTIVE' } },
+      where: {
+        attemptId: { in: attempts.map((a) => a.id) },
+        question: { kind: 'OBJECTIVE' },
+      },
       select: {
         selectedAnswer: true,
-        question: { select: { correctAnswer: true, topic: { select: { name: true } } } },
+        question: {
+          select: { correctAnswer: true, topic: { select: { name: true } } },
+        },
       },
     });
     const topicMap = new Map<string, { answered: number; correct: number }>();
@@ -281,7 +324,12 @@ export class InsightsService {
       topicMap.set(name, t);
     }
     const topics = [...topicMap.entries()]
-      .map(([topic, t]) => ({ topic, answered: t.answered, accuracy: pct(t.correct, t.answered), status: topicStatus(t.correct, t.answered) }))
+      .map(([topic, t]) => ({
+        topic,
+        answered: t.answered,
+        accuracy: pct(t.correct, t.answered),
+        status: topicStatus(t.correct, t.answered),
+      }))
       .sort((a, b) => a.accuracy - b.accuracy);
 
     // Recent quizzes
@@ -299,8 +347,17 @@ export class InsightsService {
     // Practice in this subject
     const since = new Date(Date.now() - 7 * DAY_MS);
     const practice = await this.prisma.practiceAttempt.findMany({
-      where: { subjectId, studentId: { in: studentIds }, submittedAt: { not: null } },
-      select: { studentId: true, score: true, totalQuestions: true, submittedAt: true },
+      where: {
+        subjectId,
+        studentId: { in: studentIds },
+        submittedAt: { not: null },
+      },
+      select: {
+        studentId: true,
+        score: true,
+        totalQuestions: true,
+        submittedAt: true,
+      },
     });
 
     // Latest finalized Mock: this subject's average grade + class aggregate
@@ -309,11 +366,19 @@ export class InsightsService {
     let subjectGrade: number | null = null;
     if (latestMock) {
       const grades = await this.prisma.mockResult.findMany({
-        where: { mockId: latestMock.mockId, classId, subjectId, grade: { not: null } },
+        where: {
+          mockId: latestMock.mockId,
+          classId,
+          subjectId,
+          grade: { not: null },
+        },
         select: { grade: true },
       });
-      const values = grades.map((g) => g.grade!) ;
-      subjectGrade = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
+      const values = grades.map((g) => g.grade!);
+      subjectGrade = values.length
+        ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) /
+          10
+        : null;
     }
 
     const participants = new Set(attempts.map((a) => a.studentId)).size;
@@ -330,14 +395,17 @@ export class InsightsService {
       participationRate: pct(participants, students.length),
       topStudents: ranked.slice(0, 3),
       needsSupport: [
-        ...withScores.filter((s) => s.average! < SUPPORT_THRESHOLD).sort((a, b) => a.average! - b.average!),
+        ...withScores
+          .filter((s) => s.average! < SUPPORT_THRESHOLD)
+          .sort((a, b) => a.average! - b.average!),
         ...perStudent.filter((s) => s.average === null),
       ].slice(0, 6),
       topics,
       recentQuizzes,
       practice: {
         sessions: practice.length,
-        sessionsThisWeek: practice.filter((p) => p.submittedAt! >= since).length,
+        sessionsThisWeek: practice.filter((p) => p.submittedAt! >= since)
+          .length,
         activeStudents: new Set(practice.map((p) => p.studentId)).size,
         average: avg(practice.map((p) => pct(p.score, p.totalQuestions))),
       },
@@ -352,7 +420,11 @@ export class InsightsService {
   }
 
   /** Per-student practice activity in one class + subject. */
-  async getTeacherPractice(teacherId: string, classId: string, subjectId: string) {
+  async getTeacherPractice(
+    teacherId: string,
+    classId: string,
+    subjectId: string,
+  ) {
     const assignment = await this.assertTeaches(teacherId, classId, subjectId);
 
     const students = await this.prisma.user.findMany({
@@ -361,23 +433,42 @@ export class InsightsService {
       orderBy: { firstName: 'asc' },
     });
     const attempts = await this.prisma.practiceAttempt.findMany({
-      where: { subjectId, studentId: { in: students.map((s) => s.id) }, submittedAt: { not: null } },
-      select: { studentId: true, score: true, totalQuestions: true, answers: true, submittedAt: true },
+      where: {
+        subjectId,
+        studentId: { in: students.map((s) => s.id) },
+        submittedAt: { not: null },
+      },
+      select: {
+        studentId: true,
+        score: true,
+        totalQuestions: true,
+        answers: true,
+        submittedAt: true,
+      },
       orderBy: { submittedAt: 'desc' },
     });
 
-    const allAnswers = attempts.flatMap((a) => a.answers as unknown as PracticeAnswer[]);
+    const allAnswers = attempts.flatMap(
+      (a) => a.answers as unknown as PracticeAnswer[],
+    );
     const questions = await this.prisma.pastQuestion.findMany({
       where: { id: { in: [...new Set(allAnswers.map((a) => a.questionId))] } },
       select: { id: true, topic: true },
     });
     const topicOf = new Map(questions.map((q) => [q.id, q.topic]));
-    const topicMap = new Map<string, { answered: number; correct: number; students: Set<string> }>();
+    const topicMap = new Map<
+      string,
+      { answered: number; correct: number; students: Set<string> }
+    >();
     for (const attempt of attempts) {
       for (const a of attempt.answers as unknown as PracticeAnswer[]) {
         const topic = topicOf.get(a.questionId);
         if (!topic) continue;
-        const t = topicMap.get(topic) ?? { answered: 0, correct: 0, students: new Set<string>() };
+        const t = topicMap.get(topic) ?? {
+          answered: 0,
+          correct: 0,
+          students: new Set<string>(),
+        };
         t.answered += 1;
         if (a.correct) t.correct += 1;
         t.students.add(attempt.studentId);
@@ -390,7 +481,10 @@ export class InsightsService {
       subjectName: assignment.subject.name,
       students: students.map((s) => {
         const mine = attempts.filter((a) => a.studentId === s.id);
-        const answered = mine.reduce((n, a) => n + (a.answers as unknown as PracticeAnswer[]).length, 0);
+        const answered = mine.reduce(
+          (n, a) => n + (a.answers as unknown as PracticeAnswer[]).length,
+          0,
+        );
         return {
           studentId: s.id,
           studentCode: s.studentId,
@@ -442,13 +536,18 @@ export class InsightsService {
       previousAggregate: number;
       change: number;
     }> = [];
-    const weakest: Array<{ name: string; className: string; aggregate: number }> = [];
+    const weakest: Array<{
+      name: string;
+      className: string;
+      aggregate: number;
+    }> = [];
 
     for (const cls of classes) {
       const standings = await getClassMockStandings(this.prisma, cls.id);
       const latest = standings.at(-1);
       if (!latest) continue;
-      const previous = standings.length > 1 ? standings[standings.length - 2] : null;
+      const previous =
+        standings.length > 1 ? standings[standings.length - 2] : null;
 
       const leaders = latest.students.filter((s) => s.position === 1);
       for (const s of leaders.slice(0, 3)) {
@@ -461,7 +560,9 @@ export class InsightsService {
         });
       }
 
-      const before = new Map(previous?.students.map((s) => [s.studentId, s.aggregate]) ?? []);
+      const before = new Map(
+        previous?.students.map((s) => [s.studentId, s.aggregate]) ?? [],
+      );
       for (const s of latest.students) {
         const prior = before.get(s.studentId);
         if (prior !== undefined && s.aggregate > prior) {
@@ -473,7 +574,11 @@ export class InsightsService {
             change: s.aggregate - prior,
           });
         }
-        weakest.push({ name: s.name, className: cls.level, aggregate: s.aggregate });
+        weakest.push({
+          name: s.name,
+          className: cls.level,
+          aggregate: s.aggregate,
+        });
       }
     }
 
@@ -495,14 +600,38 @@ export class InsightsService {
       select: { id: true, subject: { select: { id: true, name: true } } },
     });
     const attempts = await this.prisma.quizAttempt.findMany({
-      where: { quizId: { in: quizzes.map((q) => q.id) }, submittedAt: { not: null }, student: { role: 'STUDENT' } },
-      select: { quizId: true, score: true, totalMarks: true, pendingMarking: true },
+      where: {
+        quizId: { in: quizzes.map((q) => q.id) },
+        submittedAt: { not: null },
+        student: { role: 'STUDENT' },
+      },
+      select: {
+        quizId: true,
+        score: true,
+        totalMarks: true,
+        pendingMarking: true,
+      },
     });
 
     const subjectOfQuiz = new Map(quizzes.map((q) => [q.id, q.subject.id]));
-    const bySubject = new Map<string, { subjectId: string; subjectName: string; quizzes: number; scores: number[]; submissions: number }>();
+    const bySubject = new Map<
+      string,
+      {
+        subjectId: string;
+        subjectName: string;
+        quizzes: number;
+        scores: number[];
+        submissions: number;
+      }
+    >();
     for (const q of quizzes) {
-      const entry = bySubject.get(q.subject.id) ?? { subjectId: q.subject.id, subjectName: q.subject.name, quizzes: 0, scores: [], submissions: 0 };
+      const entry = bySubject.get(q.subject.id) ?? {
+        subjectId: q.subject.id,
+        subjectName: q.subject.name,
+        quizzes: 0,
+        scores: [],
+        submissions: 0,
+      };
       entry.quizzes += 1;
       bySubject.set(q.subject.id, entry);
     }
@@ -557,18 +686,37 @@ export class InsightsService {
     const [students, attempts] = await Promise.all([
       this.prisma.user.findMany({
         where: { classId: { in: classIds }, role: 'STUDENT' },
-        select: { id: true, studentId: true, firstName: true, lastName: true, classId: true, isActive: true },
+        select: {
+          id: true,
+          studentId: true,
+          firstName: true,
+          lastName: true,
+          classId: true,
+          isActive: true,
+        },
       }),
       this.prisma.quizAttempt.findMany({
-        where: { quizId: { in: quizzes.map((q) => q.id) }, submittedAt: { not: null }, student: { role: 'STUDENT' } },
-        select: { quizId: true, studentId: true, score: true, totalMarks: true, pendingMarking: true, submittedAt: true },
+        where: {
+          quizId: { in: quizzes.map((q) => q.id) },
+          submittedAt: { not: null },
+          student: { role: 'STUDENT' },
+        },
+        select: {
+          quizId: true,
+          studentId: true,
+          score: true,
+          totalMarks: true,
+          pendingMarking: true,
+          submittedAt: true,
+        },
         orderBy: { submittedAt: 'asc' },
       }),
     ]);
 
     // Latest submitted attempt per student per quiz.
     const attemptByKey = new Map<string, (typeof attempts)[number]>();
-    for (const a of attempts) attemptByKey.set(`${a.quizId}::${a.studentId}`, a);
+    for (const a of attempts)
+      attemptByKey.set(`${a.quizId}::${a.studentId}`, a);
 
     const numberInClass = new Map<string, number>();
     const rows = quizzes.map((q) => {
@@ -611,7 +759,9 @@ export class InsightsService {
         createdAt: q.createdAt,
         participated: taken.length,
         notParticipated: list.length - taken.length,
-        averageScore: avg(taken.filter((st) => !st.pendingMarking).map((st) => st.percent!)),
+        averageScore: avg(
+          taken.filter((st) => !st.pendingMarking).map((st) => st.percent!),
+        ),
         students: list,
       };
     });
@@ -633,14 +783,18 @@ export class InsightsService {
     });
     const since = new Date(Date.now() - 30 * DAY_MS);
 
-    const rows: Array<Awaited<ReturnType<InsightsService['getClassReport']>>> = [];
+    const rows: Array<Awaited<ReturnType<InsightsService['getClassReport']>>> =
+      [];
     for (const cls of classes) {
       rows.push(await this.getClassReport(cls, since));
     }
     return this.summarise(rows);
   }
 
-  private async getClassReport(cls: { id: string; level: string }, since: Date) {
+  private async getClassReport(
+    cls: { id: string; level: string },
+    since: Date,
+  ) {
     {
       const students = await this.prisma.user.findMany({
         where: { classId: cls.id, role: 'STUDENT' },
@@ -653,8 +807,17 @@ export class InsightsService {
         select: { id: true, subject: { select: { id: true, name: true } } },
       });
       const attempts = await this.prisma.quizAttempt.findMany({
-        where: { quizId: { in: quizzes.map((q) => q.id) }, studentId: { in: ids }, submittedAt: { not: null } },
-        select: { quizId: true, studentId: true, score: true, totalMarks: true },
+        where: {
+          quizId: { in: quizzes.map((q) => q.id) },
+          studentId: { in: ids },
+          submittedAt: { not: null },
+        },
+        select: {
+          quizId: true,
+          studentId: true,
+          score: true,
+          totalMarks: true,
+        },
       });
       const subjectOfQuiz = new Map(quizzes.map((q) => [q.id, q.subject]));
       const bySubject = new Map<string, { name: string; values: number[] }>();
@@ -665,7 +828,11 @@ export class InsightsService {
         bySubject.set(s.id, entry);
       }
       const subjects = [...bySubject.values()]
-        .map((s) => ({ subject: s.name, average: avg(s.values)!, attempts: s.values.length }))
+        .map((s) => ({
+          subject: s.name,
+          average: avg(s.values)!,
+          attempts: s.values.length,
+        }))
         .sort((a, b) => a.average - b.average);
 
       const practice = await this.prisma.practiceAttempt.findMany({
@@ -675,7 +842,8 @@ export class InsightsService {
 
       const standings = await getClassMockStandings(this.prisma, cls.id);
       const latest = standings.at(-1) ?? null;
-      const previous = standings.length > 1 ? standings[standings.length - 2] : null;
+      const previous =
+        standings.length > 1 ? standings[standings.length - 2] : null;
 
       return {
         classId: cls.id,
@@ -685,10 +853,15 @@ export class InsightsService {
         quizzesPublished: quizzes.length,
         quizSubmissions: attempts.length,
         averageQuizScore: avg(attempts.map(attemptPercent)),
-        quizParticipation: pct(new Set(attempts.map((a) => a.studentId)).size, students.length),
+        quizParticipation: pct(
+          new Set(attempts.map((a) => a.studentId)).size,
+          students.length,
+        ),
         practiceSessions30d: practice.length,
         practiceStudents30d: new Set(practice.map((p) => p.studentId)).size,
-        averagePracticeScore: avg(practice.map((p) => pct(p.score, p.totalQuestions))),
+        averagePracticeScore: avg(
+          practice.map((p) => pct(p.score, p.totalQuestions)),
+        ),
         strongestSubject: subjects.at(-1) ?? null,
         weakestSubject: subjects.length > 1 ? subjects[0] : null,
         subjects,
@@ -701,17 +874,27 @@ export class InsightsService {
           worstAggregate: latest.worst,
           studentsGraded: latest.students.length,
           // Positive = the class average improved (a smaller aggregate).
-          averageChange: previous ? Math.round((previous.classAverage - latest.classAverage) * 10) / 10 : null,
+          averageChange: previous
+            ? Math.round((previous.classAverage - latest.classAverage) * 10) /
+              10
+            : null,
           bands: bandCounts(latest.students.map((s) => s.aggregate)),
         },
-        mockHistory: standings.map((m) => ({ name: m.name, mockNumber: m.mockNumber, averageAggregate: m.classAverage })),
+        mockHistory: standings.map((m) => ({
+          name: m.name,
+          mockNumber: m.mockNumber,
+          averageAggregate: m.classAverage,
+        })),
       };
     }
   }
 
-  private summarise(rows: Array<Awaited<ReturnType<InsightsService['getClassReport']>>>) {
-
-    const allAttemptsAvg = rows.map((r) => r.averageQuizScore).filter((v): v is number => v !== null);
+  private summarise(
+    rows: Array<Awaited<ReturnType<InsightsService['getClassReport']>>>,
+  ) {
+    const allAttemptsAvg = rows
+      .map((r) => r.averageQuizScore)
+      .filter((v): v is number => v !== null);
     return {
       generatedAt: new Date(),
       bands: AGGREGATE_BANDS.map(({ key, label }) => ({ key, label })),
@@ -720,7 +903,10 @@ export class InsightsService {
         students: rows.reduce((n, r) => n + r.students, 0),
         quizzesPublished: rows.reduce((n, r) => n + r.quizzesPublished, 0),
         quizSubmissions: rows.reduce((n, r) => n + r.quizSubmissions, 0),
-        practiceSessions30d: rows.reduce((n, r) => n + r.practiceSessions30d, 0),
+        practiceSessions30d: rows.reduce(
+          (n, r) => n + r.practiceSessions30d,
+          0,
+        ),
         averageQuizScore: avg(allAttemptsAvg),
       },
       classes: rows,

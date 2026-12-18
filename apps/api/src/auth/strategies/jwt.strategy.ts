@@ -15,7 +15,11 @@ export interface JwtPayload {
 
 export interface AuthenticatedUser {
   id: string;
-  schoolId: string | null;
+  /**
+   * Always set: every account that can sign in belongs to a school (see
+   * validate). Services rely on this to scope queries to one school.
+   */
+  schoolId: string;
   email: string | null;
   role: Role;
   firstName: string;
@@ -50,6 +54,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (!user.isActive) {
       throw new UnauthorizedException('Account is disabled.');
+    }
+
+    // A missing schoolId would make Prisma drop the school filter from
+    // queries (where: { schoolId: undefined } matches every school).
+    if (!user.schoolId) {
+      throw new UnauthorizedException('Account is not linked to a school.');
     }
 
     return {

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -11,20 +12,9 @@ import {
 } from "@/services/bece-pulse.service";
 import { useApp } from "@/components/providers/app-providers";
 import { rowLink } from "@/lib/row-link";
+import { errorMessage } from "@/lib/errors";
 
 const MAX_NAME_LENGTH = 100;
-
-function formatDate(date: string | null) {
-  if (!date) {
-    return "—";
-  }
-
-  return new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 export default function BecePulseMocksPage() {
   const { notify } = useApp();
@@ -42,24 +32,11 @@ export default function BecePulseMocksPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
 
-  async function loadMocks() {
-    setLoading(true);
-    setLoadError("");
-
-    try {
-      const data = await getMocks();
-      setMocks(data);
-    } catch (err: any) {
-      setLoadError(
-        err.response?.data?.message || "Failed to load Mocks.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadMocks();
+    getMocks()
+      .then(setMocks)
+      .catch((err) => setLoadError(errorMessage(err, "Failed to load Mocks.")))
+      .finally(() => setLoading(false));
   }, []);
 
   async function handleCreateMock(e: React.FormEvent) {
@@ -99,10 +76,9 @@ export default function BecePulseMocksPage() {
 
       notify(`${trimmedName} created.`);
       router.push(`/dashboard/bece-pulse/mocks/${created.id}`);
-    } catch (err: any) {
+    } catch (err) {
       setCreateError(
-        err.response?.data?.message ||
-          "Failed to create Mock. Please try again.",
+        errorMessage(err, "Failed to create Mock. Please try again."),
       );
       setCreating(false);
     }
@@ -294,7 +270,7 @@ export default function BecePulseMocksPage() {
                     </td>
 
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {formatDate(mock.date)}
+                      {(formatDate(mock.date) ?? "—")}
                     </td>
 
                     <td className="px-6 py-4 text-sm">

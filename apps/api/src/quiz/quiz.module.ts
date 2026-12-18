@@ -8,16 +8,8 @@ import { QuizPastQuestionsController } from './quiz-past-questions.controller';
 import { QuizPastQuestionsService } from './quiz-past-questions.service';
 
 @Module({
-  imports: [
-    PrismaModule,
-  ],
-  controllers: [
-    QuizController,
-    QuizPastQuestionsController,
-  ],
-  providers: [
-    QuizService,
-    QuizPastQuestionsService,
-  ],
+  imports: [PrismaModule],
+  controllers: [QuizController, QuizPastQuestionsController],
+  providers: [QuizService, QuizPastQuestionsService],
 })
 export class QuizModule {}

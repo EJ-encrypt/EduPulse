@@ -10,7 +10,12 @@ function attempt(overrides: Record<string, unknown> = {}) {
     answers: [
       {
         selectedAnswer: 1,
-        question: { marks: 2, correctAnswer: 1, topicId: 'algebra', topic: { id: 'algebra', name: 'Algebra' } },
+        question: {
+          marks: 2,
+          correctAnswer: 1,
+          topicId: 'algebra',
+          topic: { id: 'algebra', name: 'Algebra' },
+        },
       },
     ],
     ...overrides,
@@ -25,7 +30,6 @@ function makeService(attempts: unknown[] = [attempt()]) {
 }
 
 describe('PerformanceService.getStudentPerformanceIntelligence', () => {
-
   it('returns an all-zero, empty-state result for a student with no submitted attempts', async () => {
     const { service } = makeService([]);
     const result = await service.getStudentPerformanceIntelligence(STUDENT_ID);
@@ -35,13 +39,13 @@ describe('PerformanceService.getStudentPerformanceIntelligence', () => {
     expect(result.focusAreas).toEqual([]);
   });
 
-  it('fetches the student\'s submitted attempts in exactly one bulk query (no N+1)', async () => {
+  it("fetches the student's submitted attempts in exactly one bulk query (no N+1)", async () => {
     const { service, quizAttemptFindMany } = makeService();
     await service.getStudentPerformanceIntelligence(STUDENT_ID);
     expect(quizAttemptFindMany).toHaveBeenCalledTimes(1);
   });
 
-  it('scopes the query to this student\'s own submitted attempts only', async () => {
+  it("scopes the query to this student's own submitted attempts only", async () => {
     const { service, quizAttemptFindMany } = makeService();
     await service.getStudentPerformanceIntelligence(STUDENT_ID);
     const args: any = quizAttemptFindMany.mock.calls[0][0];
@@ -51,12 +55,24 @@ describe('PerformanceService.getStudentPerformanceIntelligence', () => {
 
   it('returns real classification data derived from the fetched attempts', async () => {
     const attempts = Array.from({ length: 10 }, (_, i) =>
-      attempt({ id: `a${i}`, answers: [{ selectedAnswer: 1, question: { marks: 1, correctAnswer: 1, topicId: 'algebra', topic: { id: 'algebra', name: 'Algebra' } } }] }),
+      attempt({
+        id: `a${i}`,
+        answers: [
+          {
+            selectedAnswer: 1,
+            question: {
+              marks: 1,
+              correctAnswer: 1,
+              topicId: 'algebra',
+              topic: { id: 'algebra', name: 'Algebra' },
+            },
+          },
+        ],
+      }),
     );
     const { service } = makeService(attempts);
     const result = await service.getStudentPerformanceIntelligence(STUDENT_ID);
     expect(result.subjects[0].subjectId).toBe('math');
     expect(result.subjects[0].topics[0].performance).toBe(100);
   });
-
 });

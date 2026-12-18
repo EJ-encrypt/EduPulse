@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -59,18 +63,13 @@ const PERFORMANCE_ATTEMPT_SELECT = {
  */
 @Injectable()
 export class PerformanceService {
-
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async getStudentTopicPerformance(
     studentId: string,
     subjectId: string,
   ): Promise<SubjectTopicPerformance> {
-
     const subject = await this.prisma.subject.findUnique({
-
       where: {
         id: subjectId,
       },
@@ -79,7 +78,6 @@ export class PerformanceService {
         id: true,
         name: true,
       },
-
     });
 
     if (!subject) {
@@ -87,9 +85,7 @@ export class PerformanceService {
     }
 
     const attempts = await this.prisma.quizAttempt.findMany({
-
       where: {
-
         studentId,
 
         submittedAt: {
@@ -99,25 +95,19 @@ export class PerformanceService {
         quiz: {
           subjectId,
         },
-
       },
 
       select: {
-
         quizId: true,
 
         answers: {
-
           where: { question: { kind: 'OBJECTIVE' as const } },
 
           select: {
-
             selectedAnswer: true,
 
             question: {
-
               select: {
-
                 marks: true,
                 correctAnswer: true,
                 topicId: true,
@@ -129,17 +119,11 @@ export class PerformanceService {
                     isActive: true,
                   },
                 },
-
               },
-
             },
-
           },
-
         },
-
       },
-
     });
 
     const evidenceRows = buildTopicEvidenceRows(attempts);
@@ -149,7 +133,6 @@ export class PerformanceService {
       subjectName: subject.name,
       topics: aggregateTopicPerformance(evidenceRows),
     };
-
   }
 
   /**
@@ -165,7 +148,6 @@ export class PerformanceService {
   async getStudentPerformanceIntelligence(
     studentId: string,
   ): Promise<StudentPerformanceIntelligenceResult> {
-
     const attempts = await this.prisma.quizAttempt.findMany({
       where: {
         studentId,
@@ -176,11 +158,10 @@ export class PerformanceService {
 
     // submittedAt is guaranteed non-null by the where clause above.
     const rows = buildTimestampedTopicEvidenceRows(
-      attempts as Array<typeof attempts[number] & { submittedAt: Date }>,
+      attempts as Array<(typeof attempts)[number] & { submittedAt: Date }>,
     );
 
     return calculateStudentPerformanceIntelligence(rows);
-
   }
 
   /**
@@ -194,23 +175,19 @@ export class PerformanceService {
     teacherId: string,
     classId: string,
   ) {
-
     const assignments = await this.prisma.teachingAssignment.findMany({
       where: { teacherId, classId },
       include: { class: true, subject: true },
     });
 
     if (assignments.length === 0) {
-      throw new ForbiddenException(
-        'You are not assigned to teach this class',
-      );
+      throw new ForbiddenException('You are not assigned to teach this class');
     }
 
     return {
       className: assignments[0].class.level,
       authorizedSubjectIds: assignments.map((a) => a.subjectId),
     };
-
   }
 
   /**
@@ -228,7 +205,6 @@ export class PerformanceService {
     className: string,
     authorizedSubjectIds: string[],
   ) {
-
     const roster = await this.prisma.user.findMany({
       where: { classId, role: 'STUDENT' },
       select: { id: true, studentId: true, firstName: true, lastName: true },
@@ -247,7 +223,7 @@ export class PerformanceService {
     });
 
     const rows = buildClassTimestampedTopicEvidenceRows(
-      attempts as Array<typeof attempts[number] & { submittedAt: Date }>,
+      attempts as Array<(typeof attempts)[number] & { submittedAt: Date }>,
     );
 
     const result = calculateClassPerformanceIntelligence(rows);
@@ -264,7 +240,9 @@ export class PerformanceService {
         const student = rosterById.get(entry.studentId);
         return {
           studentId: entry.studentId,
-          studentName: student ? `${student.firstName} ${student.lastName}` : 'Unknown student',
+          studentName: student
+            ? `${student.firstName} ${student.lastName}`
+            : 'Unknown student',
           studentCode: student?.studentId ?? null,
           weakTopicCount: entry.weakTopicCount,
           developingTopicCount: entry.developingTopicCount,
@@ -273,7 +251,6 @@ export class PerformanceService {
         };
       }),
     };
-
   }
 
   /**
@@ -284,12 +261,16 @@ export class PerformanceService {
    * Admin and self-service Student call sites).
    */
   private async buildStudentPerformanceIntelligenceResponse(
-    student: { id: string; studentId: string | null; firstName: string; lastName: string },
+    student: {
+      id: string;
+      studentId: string | null;
+      firstName: string;
+      lastName: string;
+    },
     classId: string,
     className: string,
     subjectIds?: string[],
   ) {
-
     const attempts = await this.prisma.quizAttempt.findMany({
       where: {
         studentId: student.id,
@@ -300,7 +281,7 @@ export class PerformanceService {
     });
 
     const rows = buildTimestampedTopicEvidenceRows(
-      attempts as Array<typeof attempts[number] & { submittedAt: Date }>,
+      attempts as Array<(typeof attempts)[number] & { submittedAt: Date }>,
     );
 
     const result = calculateStudentPerformanceIntelligence(rows);
@@ -318,7 +299,6 @@ export class PerformanceService {
       strongAreas: result.strongAreas,
       focusAreas: result.focusAreas,
     };
-
   }
 
   /**
@@ -328,18 +308,15 @@ export class PerformanceService {
    * TeachingAssignment for in this class (never every subject the class
    * offers).
    */
-  async getClassPerformanceIntelligence(
-    teacherId: string,
-    classId: string,
-  ) {
-
+  async getClassPerformanceIntelligence(teacherId: string, classId: string) {
     const { className, authorizedSubjectIds } =
       await this.assertTeacherClassAuthorization(teacherId, classId);
 
     return this.buildClassPerformanceIntelligenceResponse(
-      classId, className, authorizedSubjectIds,
+      classId,
+      className,
+      authorizedSubjectIds,
     );
-
   }
 
   /**
@@ -354,7 +331,6 @@ export class PerformanceService {
     classId: string,
     studentId: string,
   ) {
-
     const { className, authorizedSubjectIds } =
       await this.assertTeacherClassAuthorization(teacherId, classId);
 
@@ -368,9 +344,11 @@ export class PerformanceService {
     }
 
     return this.buildStudentPerformanceIntelligenceResponse(
-      student, classId, className, authorizedSubjectIds,
+      student,
+      classId,
+      className,
+      authorizedSubjectIds,
     );
-
   }
 
   /**
@@ -387,7 +365,6 @@ export class PerformanceService {
    * authenticated Admin's JWT — never a client-supplied parameter.
    */
   async getAdminSchoolPerformanceIntelligence(schoolId: string) {
-
     const school = await this.prisma.school.findUnique({
       where: { id: schoolId },
       select: { id: true, name: true },
@@ -404,7 +381,13 @@ export class PerformanceService {
 
     const roster = await this.prisma.user.findMany({
       where: { schoolId, role: 'STUDENT' },
-      select: { id: true, studentId: true, firstName: true, lastName: true, classId: true },
+      select: {
+        id: true,
+        studentId: true,
+        firstName: true,
+        lastName: true,
+        classId: true,
+      },
     });
 
     const attempts = await this.prisma.quizAttempt.findMany({
@@ -419,7 +402,7 @@ export class PerformanceService {
     });
 
     const rows = buildClassTimestampedTopicEvidenceRows(
-      attempts as Array<typeof attempts[number] & { submittedAt: Date }>,
+      attempts as Array<(typeof attempts)[number] & { submittedAt: Date }>,
     );
 
     const schoolResult = calculateClassPerformanceIntelligence(rows);
@@ -438,12 +421,13 @@ export class PerformanceService {
     }
 
     const classComparison = classes.map((schoolClass) => {
-
       const classStudentIds = new Set(
         (rosterByClassId.get(schoolClass.id) ?? []).map((s) => s.id),
       );
 
-      const classRows = rows.filter((row) => classStudentIds.has(row.studentId));
+      const classRows = rows.filter((row) =>
+        classStudentIds.has(row.studentId),
+      );
       const classResult = calculateClassPerformanceIntelligence(classRows);
 
       return {
@@ -452,7 +436,6 @@ export class PerformanceService {
         totalStudents: classStudentIds.size,
         ...classResult.overview,
       };
-
     });
 
     return {
@@ -466,23 +449,28 @@ export class PerformanceService {
       subjects: schoolResult.subjects,
       strongAreas: schoolResult.strongAreas,
       focusAreas: schoolResult.focusAreas,
-      studentsNeedingAttention: schoolResult.studentsNeedingAttention.map((entry) => {
-        const student = rosterById.get(entry.studentId);
-        const studentClass = student?.classId ? classById.get(student.classId) : undefined;
-        return {
-          studentId: entry.studentId,
-          studentName: student ? `${student.firstName} ${student.lastName}` : 'Unknown student',
-          studentCode: student?.studentId ?? null,
-          classId: student?.classId ?? null,
-          className: studentClass?.level ?? null,
-          weakTopicCount: entry.weakTopicCount,
-          developingTopicCount: entry.developingTopicCount,
-          highEvidenceWeakTopicCount: entry.highEvidenceWeakTopicCount,
-          attentionTier: entry.attentionTier,
-        };
-      }),
+      studentsNeedingAttention: schoolResult.studentsNeedingAttention.map(
+        (entry) => {
+          const student = rosterById.get(entry.studentId);
+          const studentClass = student?.classId
+            ? classById.get(student.classId)
+            : undefined;
+          return {
+            studentId: entry.studentId,
+            studentName: student
+              ? `${student.firstName} ${student.lastName}`
+              : 'Unknown student',
+            studentCode: student?.studentId ?? null,
+            classId: student?.classId ?? null,
+            className: studentClass?.level ?? null,
+            weakTopicCount: entry.weakTopicCount,
+            developingTopicCount: entry.developingTopicCount,
+            highEvidenceWeakTopicCount: entry.highEvidenceWeakTopicCount,
+            attentionTier: entry.attentionTier,
+          };
+        },
+      ),
     };
-
   }
 
   /**
@@ -492,8 +480,10 @@ export class PerformanceService {
    * covering every subject registered to the class (via ClassSubject)
    * rather than only the subjects one teacher is assigned to.
    */
-  async getAdminClassPerformanceIntelligence(schoolId: string, classId: string) {
-
+  async getAdminClassPerformanceIntelligence(
+    schoolId: string,
+    classId: string,
+  ) {
     const schoolClass = await this.prisma.class.findFirst({
       where: { id: classId, schoolId },
       select: { id: true, level: true },
@@ -509,9 +499,10 @@ export class PerformanceService {
     });
 
     return this.buildClassPerformanceIntelligenceResponse(
-      classId, schoolClass.level, classSubjects.map((cs) => cs.subjectId),
+      classId,
+      schoolClass.level,
+      classSubjects.map((cs) => cs.subjectId),
     );
-
   }
 
   /**
@@ -520,13 +511,19 @@ export class PerformanceService {
    * covering every subject the student has evidence for (Admin is not
    * restricted to any particular teacher's assignments).
    */
-  async getAdminStudentPerformanceIntelligence(schoolId: string, studentId: string) {
-
+  async getAdminStudentPerformanceIntelligence(
+    schoolId: string,
+    studentId: string,
+  ) {
     const student = await this.prisma.user.findFirst({
       where: { id: studentId, schoolId, role: 'STUDENT' },
       select: {
-        id: true, studentId: true, firstName: true, lastName: true,
-        classId: true, class: { select: { level: true } },
+        id: true,
+        studentId: true,
+        firstName: true,
+        lastName: true,
+        classId: true,
+        class: { select: { level: true } },
       },
     });
 
@@ -535,9 +532,9 @@ export class PerformanceService {
     }
 
     return this.buildStudentPerformanceIntelligenceResponse(
-      student, student.classId, student.class.level,
+      student,
+      student.classId,
+      student.class.level,
     );
-
   }
-
 }

@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileUp, Library, Trash2, Upload } from "lucide-react";
@@ -184,7 +185,7 @@ export default function PastQuestionsPage() {
   const load = useCallback(() => {
     getPastQuestionSummary()
       .then(setSummary)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load questions."));
+      .catch((err) => setError(errorMessage(err, "Failed to load questions.")));
   }, []);
   useEffect(load, [load]);
 

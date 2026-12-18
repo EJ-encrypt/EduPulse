@@ -8,6 +8,7 @@ import { getTeacherPractice, type TeacherPractice, type TopicStatus } from "@/se
 import { PageLoader, Skeleton } from "@/components/ui/page-loader";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
 
 interface TeacherClass {
   id: string;
@@ -31,7 +32,9 @@ export default function TeacherPracticePage() {
   const [classes, setClasses] = useState<TeacherClass[] | null>(null);
   const [classId, setClassId] = useState("");
   const [subjectId, setSubjectId] = useState("");
-  const [data, setData] = useState<TeacherPractice | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; data: TeacherPractice } | null>(null);
+  const key = `${classId}:${subjectId}`;
+  const data = loaded?.key === key ? loaded.data : null;
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -45,15 +48,14 @@ export default function TeacherPracticePage() {
           setSubjectId(list[0].subjects[0]?.id ?? "");
         }
       })
-      .catch((err) => setError(err.response?.data?.message || "Failed to load your classes."));
+      .catch((err) => setError(errorMessage(err, "Failed to load your classes.")));
   }, []);
 
   useEffect(() => {
     if (!classId || !subjectId) return;
-    setData(null);
     getTeacherPractice(classId, subjectId)
-      .then(setData)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load practice activity."));
+      .then((d) => setLoaded({ key: `${classId}:${subjectId}`, data: d }))
+      .catch((err) => setError(errorMessage(err, "Failed to load practice activity.")));
   }, [classId, subjectId]);
 
   if (error) return <p className="text-destructive">{error}</p>;

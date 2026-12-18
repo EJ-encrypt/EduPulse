@@ -25,9 +25,7 @@ export class SchoolsService {
     });
 
     if (existingUser) {
-      throw new ConflictException(
-        'An account with this email already exists',
-      );
+      throw new ConflictException('An account with this email already exists');
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
@@ -98,219 +96,112 @@ export class SchoolsService {
     });
   }
 
-  async getSchoolDashboard(
-  schoolId: string,
-) {
-
-
-  const school =
-    await this.prisma.school.findUnique({
-
+  async getSchoolDashboard(schoolId: string) {
+    const school = await this.prisma.school.findUnique({
       where: {
         id: schoolId,
       },
 
       select: {
-
         name: true,
-
       },
-
     });
 
+    if (!school) {
+      throw new NotFoundException('School not found');
+    }
 
-  if (!school) {
-
-    throw new NotFoundException(
-      'School not found',
-    );
-
-  }
-
-
-
-  const students =
-    await this.prisma.user.count({
-
+    const students = await this.prisma.user.count({
       where: {
-
         schoolId,
 
         role: Role.STUDENT,
-
       },
-
     });
 
-
-
-  const teachers =
-    await this.prisma.user.count({
-
+    const teachers = await this.prisma.user.count({
       where: {
-
         schoolId,
 
         role: Role.TEACHER,
-
       },
-
     });
 
-
-
-  const classes =
-    await this.prisma.class.count({
-
+    const classes = await this.prisma.class.count({
       where: {
-
         schoolId,
-
       },
-
     });
 
-
-
-  const subjects =
-    await this.prisma.subject.count({
-
+    const subjects = await this.prisma.subject.count({
       where: {
-
         schoolId,
-
       },
-
     });
 
-
-
-  const attempts =
-    await this.prisma.quizAttempt.findMany({
-
+    const attempts = await this.prisma.quizAttempt.findMany({
       where: {
-
         quiz: {
-
           class: {
             schoolId,
           },
-
         },
 
         submittedAt: {
-
           not: null,
-
         },
-
       },
 
       select: {
-
         score: true,
 
         totalMarks: true,
-
       },
-
     });
 
+    let totalPercentage = 0;
 
+    for (const attempt of attempts) {
+      totalPercentage += ((attempt.score ?? 0) / attempt.totalMarks) * 100;
+    }
 
-  let totalPercentage = 0;
+    const averagePercentage =
+      attempts.length > 0
+        ? Number((totalPercentage / attempts.length).toFixed(2))
+        : 0;
 
+    return {
+      school: {
+        name: school.name,
+      },
 
-  for (const attempt of attempts) {
+      summary: {
+        students,
 
-    totalPercentage +=
-      (
-        ((attempt.score ?? 0)
-        /
-        attempt.totalMarks)
-        * 100
-      );
+        teachers,
 
+        classes,
+
+        subjects,
+      },
+
+      performance: {
+        quizzesTaken: attempts.length,
+
+        averagePercentage,
+      },
+    };
   }
 
-
-
-  const averagePercentage =
-    attempts.length > 0
-
-      ?
-
-      Number(
-
-        (
-          totalPercentage /
-          attempts.length
-
-        ).toFixed(2)
-
-      )
-
-      :
-
-      0;
-
-
-
-  return {
-
-    school: {
-
-      name:
-        school.name,
-
-    },
-
-
-    summary: {
-
-      students,
-
-      teachers,
-
-      classes,
-
-      subjects,
-
-    },
-
-
-    performance: {
-
-      quizzesTaken:
-        attempts.length,
-
-      averagePercentage,
-
-    },
-
-  };
-
-
-  }
-
-  async getSchoolTeachers(
-  schoolId: string,
-) {
-
-  const teachers =
-    await this.prisma.user.findMany({
-
+  async getSchoolTeachers(schoolId: string) {
+    const teachers = await this.prisma.user.findMany({
       where: {
-
         schoolId,
 
         role: Role.TEACHER,
-
       },
 
-
       select: {
-
         id: true,
 
         firstName: true,
@@ -321,100 +212,55 @@ export class SchoolsService {
 
         isActive: true,
 
-
         teachingAssignments: {
-
           include: {
-
             subject: {
-
               select: {
-
                 name: true,
-
               },
-
             },
 
             class: {
-
               select: {
-
                 level: true,
-
               },
-
             },
-
           },
-
         },
-
       },
-
 
       orderBy: {
-
         createdAt: 'desc',
-
       },
-
     });
 
+    return teachers.map((teacher) => ({
+      id: teacher.id,
 
+      name: `${teacher.firstName} ${teacher.lastName}`,
 
-  return teachers.map(
-    (teacher) => ({
+      email: teacher.email,
 
-      id:
-        teacher.id,
+      isActive: teacher.isActive,
 
-      name:
-        `${teacher.firstName} ${teacher.lastName}`,
-
-      email:
-        teacher.email,
-
-      isActive:
-        teacher.isActive,
-
-
-      teachingAssignments:
-
-        teacher.teachingAssignments.map(
-          (assignment) => ({
-            classId: assignment.classId,
-            className: assignment.class.level,
-            subjectId: assignment.subjectId,
-            subjectName: assignment.subject.name,
-          }),
-        ),
-
-    }),
-  );
-
-
+      teachingAssignments: teacher.teachingAssignments.map((assignment) => ({
+        classId: assignment.classId,
+        className: assignment.class.level,
+        subjectId: assignment.subjectId,
+        subjectName: assignment.subject.name,
+      })),
+    }));
   }
 
-  async getSchoolStudents(
-  schoolId: string,
-) {
-
-
-  const students =
-    await this.prisma.user.findMany({
-
+  async getSchoolStudents(schoolId: string) {
+    const students = await this.prisma.user.findMany({
       where: {
-
         schoolId,
 
         role: Role.STUDENT,
-
       },
 
-
       select: {
-
         id: true,
 
         studentId: true,
@@ -425,53 +271,29 @@ export class SchoolsService {
 
         isActive: true,
 
-
         class: {
-
           select: {
-
             level: true,
-
           },
-
         },
-
       },
-
 
       orderBy: {
-
         createdAt: 'desc',
-
       },
-
     });
 
+    return students.map((student) => ({
+      id: student.id,
 
+      studentId: student.studentId,
 
-  return students.map(
-    (student) => ({
-
-      id:
-        student.id,
-
-      studentId:
-        student.studentId,
-
-      name:
-        `${student.firstName}
+      name: `${student.firstName}
         ${student.lastName}`,
 
-      class:
-        student.class?.level ?? null,
+      class: student.class?.level ?? null,
 
-      isActive:
-        student.isActive,
-
-    }),
-  );
-
-
+      isActive: student.isActive,
+    }));
   }
-
 }

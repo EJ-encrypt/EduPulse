@@ -28,7 +28,10 @@ export default function DashboardShell({
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+  // The menu is open only on the page it was opened on, so navigating closes it.
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  const menuOpen = menuOpenOn === pathname;
+  const setMenuOpen = (open: boolean) => setMenuOpenOn(open ? pathname : null);
   const { reloadPreferences } = useApp();
 
   // Load the signed-in user's own settings (they may differ from the last
@@ -36,9 +39,6 @@ export default function DashboardShell({
   useEffect(() => {
     reloadPreferences();
   }, [reloadPreferences]);
-
-  // Close the slide-out menu after navigating.
-  useEffect(() => setMenuOpen(false), [pathname]);
 
   return (
     <div className="flex min-h-screen bg-background">

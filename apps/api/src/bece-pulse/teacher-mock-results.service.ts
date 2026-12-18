@@ -18,10 +18,7 @@ const MIN_ELIGIBLE_COUNT = 2;
 
 @Injectable()
 export class TeacherMockResultsService {
-
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Class-level, post-completion Mock results for Teachers: every
@@ -42,7 +39,6 @@ export class TeacherMockResultsService {
     classId: string,
     mockId: string,
   ) {
-
     const schoolClass = await this.prisma.class.findFirst({
       where: {
         id: classId,
@@ -83,12 +79,14 @@ export class TeacherMockResultsService {
     // Authorization comes before the completion/business-state check, so
     // an unassigned teacher never learns whether a Mock is complete.
     if (teacherId !== null) {
-      const teachingAssignment = await this.prisma.teachingAssignment.findFirst({
-        where: {
-          teacherId,
-          classId,
+      const teachingAssignment = await this.prisma.teachingAssignment.findFirst(
+        {
+          where: {
+            teacherId,
+            classId,
+          },
         },
-      });
+      );
 
       if (!teachingAssignment) {
         throw new ForbiddenException(
@@ -109,17 +107,22 @@ export class TeacherMockResultsService {
       );
     }
 
-    const requiredSubjects = await this.prisma.mockClassRequiredSubject.findMany({
-      where: {
-        mockClassId: mockClass.id,
-      },
-      include: {
-        subject: true,
-      },
-    });
+    const requiredSubjects =
+      await this.prisma.mockClassRequiredSubject.findMany({
+        where: {
+          mockClassId: mockClass.id,
+        },
+        include: {
+          subject: true,
+        },
+      });
 
-    const coreCount = requiredSubjects.filter((entry) => entry.category === 'CORE').length;
-    const eligibleCount = requiredSubjects.filter((entry) => entry.category === 'ELIGIBLE').length;
+    const coreCount = requiredSubjects.filter(
+      (entry) => entry.category === 'CORE',
+    ).length;
+    const eligibleCount = requiredSubjects.filter(
+      (entry) => entry.category === 'ELIGIBLE',
+    ).length;
 
     if (coreCount !== REQUIRED_CORE_COUNT) {
       throw new BadRequestException(
@@ -166,7 +169,6 @@ export class TeacherMockResultsService {
     const resultsByStudentId = new Map<string, typeof results>();
 
     for (const result of results) {
-
       if (!requiredSubjectIds.has(result.subjectId)) {
         throw new InternalServerErrorException(
           `A Mock result exists for subject ${result.subjectId}, which is not part of this class's frozen Mock subject set`,
@@ -176,45 +178,43 @@ export class TeacherMockResultsService {
       const existing = resultsByStudentId.get(result.studentId) ?? [];
       existing.push(result);
       resultsByStudentId.set(result.studentId, existing);
-
     }
 
     const studentResults = students.map((student) => {
-
       const studentResultRows = resultsByStudentId.get(student.id) ?? [];
       const resultBySubjectId = new Map(
         studentResultRows.map((result) => [result.subjectId, result]),
       );
 
-      const subjects: MockAggregateSubjectInput[] = requiredSubjects.map((required) => {
+      const subjects: MockAggregateSubjectInput[] = requiredSubjects.map(
+        (required) => {
+          const result = resultBySubjectId.get(required.subjectId);
 
-        const result = resultBySubjectId.get(required.subjectId);
+          if (!result) {
+            throw new InternalServerErrorException(
+              `Missing Mock result for student ${student.id}, subject "${required.subject.name}", despite this class's Mock being finalized`,
+            );
+          }
 
-        if (!result) {
-          throw new InternalServerErrorException(
-            `Missing Mock result for student ${student.id}, subject "${required.subject.name}", despite this class's Mock being finalized`,
-          );
-        }
+          if (
+            result.grade === null ||
+            !Number.isInteger(result.grade) ||
+            result.grade < 1 ||
+            result.grade > 9
+          ) {
+            throw new InternalServerErrorException(
+              `Mock result for student ${student.id}, subject "${required.subject.name}" has an invalid grade (${result.grade})`,
+            );
+          }
 
-        if (
-          result.grade === null ||
-          !Number.isInteger(result.grade) ||
-          result.grade < 1 ||
-          result.grade > 9
-        ) {
-          throw new InternalServerErrorException(
-            `Mock result for student ${student.id}, subject "${required.subject.name}" has an invalid grade (${result.grade})`,
-          );
-        }
-
-        return {
-          subjectId: required.subjectId,
-          subjectName: required.subject.name,
-          category: required.category,
-          grade: result.grade,
-        };
-
-      });
+          return {
+            subjectId: required.subjectId,
+            subjectName: required.subject.name,
+            category: required.category,
+            grade: result.grade,
+          };
+        },
+      );
 
       const aggregateResult = calculateMockAggregate({
         mockId,
@@ -223,15 +223,27 @@ export class TeacherMockResultsService {
         subjects,
       });
 
+      // Admins also get each result's id and raw score so they can correct
+      // a grade. Teachers never see other subjects' raw scores.
+      const withScores = <T extends { subjectId: string }>(entry: T) => {
+        if (teacherId !== null) return entry;
+        const result = resultBySubjectId.get(entry.subjectId)!;
+        return {
+          ...entry,
+          resultId: result.id,
+          rawScore: Number(result.rawScore),
+          maxScore: Number(result.maxScore),
+        };
+      };
+
       return {
         studentId: student.id,
         studentCode: student.studentId,
         name: `${student.firstName} ${student.lastName}`,
         aggregate: aggregateResult.aggregate,
-        core: aggregateResult.core,
-        eligible: aggregateResult.eligible,
+        core: aggregateResult.core.map(withScores),
+        eligible: aggregateResult.eligible.map(withScores),
       };
-
     });
 
     // Lower aggregate is better -> ascending. Ties broken deterministically
@@ -244,7 +256,6 @@ export class TeacherMockResultsService {
     });
 
     return {
-
       mockId: mock.id,
       mockNumber: mock.mockNumber,
       mockName: mock.name,
@@ -257,9 +268,6 @@ export class TeacherMockResultsService {
       finalized: true as const,
 
       students: studentResults,
-
     };
-
   }
-
 }

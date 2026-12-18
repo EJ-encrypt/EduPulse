@@ -317,7 +317,6 @@ model QuizAttempt {
   answers               StudentAnswer[]
   quiz                  Quiz            @relation(fields: [quizId], references: [id])
   student               User            @relation(fields: [studentId], references: [id])
-  isLeaderboardEligible Boolean         @default(false)
 }
 
 model StudentAnswer {

@@ -24,20 +24,17 @@ import {
   THROTTLE_PER_IP,
 } from '../security/rate-limit';
 
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 @Controller('schools')
 export class SchoolsController {
-  constructor(
-    private readonly schoolsService: SchoolsService,
-  ) {}
+  constructor(private readonly schoolsService: SchoolsService) {}
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(ThrottlerGuard)
   @SkipThrottle({ [THROTTLE_PER_ACCOUNT]: true })
   @Throttle({ [THROTTLE_PER_IP]: { limit: 5, ttl: 60 * MINUTE_MS } })
-  registerSchool(
-    @Body() dto: RegisterSchoolDto,
-  ) {
+  registerSchool(@Body() dto: RegisterSchoolDto) {
     return this.schoolsService.registerSchool(dto);
   }
 
@@ -49,31 +46,21 @@ export class SchoolsController {
   @Get('dashboard')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.SCHOOL_ADMIN)
-  getSchoolDashboard(
-    @Req() req: any,
-  ) {
+  getSchoolDashboard(@Req() req: AuthenticatedRequest) {
     return this.schoolsService.getSchoolDashboard(req.user.schoolId);
   }
 
   @Get('students')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.SCHOOL_ADMIN)
-getSchoolStudents(
-  @Req() req: any,
-) {
-  return this.schoolsService.getSchoolStudents(
-    req.user.schoolId,
-  );
-}
-
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SCHOOL_ADMIN)
+  getSchoolStudents(@Req() req: AuthenticatedRequest) {
+    return this.schoolsService.getSchoolStudents(req.user.schoolId);
+  }
 
   @Get(':id/teachers')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.SCHOOL_ADMIN)
-  getSchoolTeachers(
-    @Req() req: any,
-  ) {
+  getSchoolTeachers(@Req() req: AuthenticatedRequest) {
     return this.schoolsService.getSchoolTeachers(req.user.schoolId);
   }
-
 }

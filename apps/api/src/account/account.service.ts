@@ -1,4 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
@@ -36,7 +42,9 @@ export class AccountService {
         createdAt: true,
         preferences: true,
         class: { select: { id: true, level: true } },
-        school: { select: { id: true, name: true, email: true, address: true } },
+        school: {
+          select: { id: true, name: true, email: true, address: true },
+        },
         teachingAssignments: {
           select: {
             class: { select: { id: true, level: true } },
@@ -50,16 +58,27 @@ export class AccountService {
   }
 
   async getPreferences(userId: string): Promise<Preferences> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { preferences: true },
+    });
     return this.withDefaults(user?.preferences ?? null);
   }
 
-  async updatePreferences(userId: string, dto: UpdatePreferencesDto): Promise<Preferences> {
+  async updatePreferences(
+    userId: string,
+    dto: UpdatePreferencesDto,
+  ): Promise<Preferences> {
     const current = await this.getPreferences(userId);
-    const next = { ...current, ...Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined)) };
+    const next = {
+      ...current,
+      ...Object.fromEntries(
+        Object.entries(dto).filter(([, v]) => v !== undefined),
+      ),
+    };
     await this.prisma.user.update({
       where: { id: userId },
-      data: { preferences: next as Prisma.InputJsonValue },
+      data: { preferences: next },
     });
     return next;
   }
@@ -67,16 +86,25 @@ export class AccountService {
   async changePassword(userId: string, role: Role, dto: ChangePasswordDto) {
     // Only the school admin changes student passwords (Classes → Reset password).
     if (role === Role.STUDENT) {
-      throw new ForbiddenException('Ask your school administrator to change your password.');
+      throw new ForbiddenException(
+        'Ask your school administrator to change your password.',
+      );
     }
     if (dto.newPassword.length < STAFF_MIN_LENGTH) {
-      throw new BadRequestException(`Your new password must be at least ${STAFF_MIN_LENGTH} characters.`);
+      throw new BadRequestException(
+        `Your new password must be at least ${STAFF_MIN_LENGTH} characters.`,
+      );
     }
     if (dto.newPassword === dto.currentPassword) {
-      throw new BadRequestException('Choose a password different from your current one.');
+      throw new BadRequestException(
+        'Choose a password different from your current one.',
+      );
     }
 
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
     if (!user) throw new NotFoundException('Account not found');
     if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
       throw new UnauthorizedException('Your current password is incorrect.');
@@ -90,7 +118,10 @@ export class AccountService {
   }
 
   private withDefaults(stored: Prisma.JsonValue | null): Preferences {
-    const value = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    const value =
+      stored && typeof stored === 'object' && !Array.isArray(stored)
+        ? stored
+        : {};
     return { ...DEFAULT_PREFERENCES, ...(value as Partial<Preferences>) };
   }
 }

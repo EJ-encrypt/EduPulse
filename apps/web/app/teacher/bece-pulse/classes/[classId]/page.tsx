@@ -1,4 +1,7 @@
 "use client";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDate } from "@/lib/format";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -10,38 +13,6 @@ import {
   type TeacherClassMock,
 } from "@/services/bece-pulse-teacher.service";
 import { PageLoader } from "@/components/ui/page-loader";
-
-function StatusBadge({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: "green" | "gray";
-}) {
-  return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-        tone === "green"
-          ? "bg-brand-soft text-brand-strong"
-          : "bg-muted text-muted-foreground"
-      }`}
-    >
-      {label}
-    </span>
-  );
-}
-
-function formatDate(date: string | null) {
-  if (!date) {
-    return null;
-  }
-
-  return new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 export default function TeacherClassMocksPage() {
   const params = useParams();
@@ -74,12 +45,11 @@ export default function TeacherClassMocksPage() {
           setMocks(data.mocks);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message ||
-              "Failed to load Mocks for this class.",
+            errorMessage(err, "Failed to load Mocks for this class."),
           );
         }
 

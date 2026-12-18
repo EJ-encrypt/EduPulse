@@ -5,6 +5,15 @@
  */
 const MIN_JWT_SECRET_LENGTH = 32;
 
+/** Env values are strings in practice; anything else is treated as invalid. */
+function text(value: unknown): string {
+  return typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+    ? String(value)
+    : '';
+}
+
 export function validateEnv(
   config: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -26,21 +35,21 @@ export function validateEnv(
   const sameSite = config.COOKIE_SAME_SITE;
   if (
     sameSite !== undefined &&
-    !['lax', 'strict', 'none'].includes(String(sameSite))
+    !['lax', 'strict', 'none'].includes(text(sameSite))
   ) {
     errors.push('COOKIE_SAME_SITE must be one of: lax, strict, none.');
   }
 
   const secure = config.COOKIE_SECURE;
-  if (secure !== undefined && !['true', 'false'].includes(String(secure))) {
+  if (secure !== undefined && !['true', 'false'].includes(text(secure))) {
     errors.push('COOKIE_SECURE must be true or false.');
   }
-  if (String(secure) === 'false' && String(sameSite) === 'none') {
+  if (text(secure) === 'false' && text(sameSite) === 'none') {
     errors.push('COOKIE_SAME_SITE=none requires COOKIE_SECURE=true.');
   }
 
   const perIp = config.RATE_LIMIT_PER_IP;
-  if (perIp !== undefined && !/^[1-9]\d*$/.test(String(perIp))) {
+  if (perIp !== undefined && !/^[1-9]\d*$/.test(text(perIp))) {
     errors.push('RATE_LIMIT_PER_IP must be a positive whole number.');
   }
 

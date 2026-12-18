@@ -24,10 +24,7 @@ import {
   type TrendDirection,
 } from './student-performance-intelligence.util';
 
-import {
-  STRONG_AREA_TIER,
-  FOCUS_PRIORITY_TIER,
-} from './student-performance-intelligence.constants';
+import { STRONG_AREA_TIER } from './student-performance-intelligence.constants';
 
 import { STUDENT_ATTENTION_TIER } from './class-performance-intelligence.constants';
 
@@ -72,12 +69,10 @@ export interface ClassTimestampedTopicEvidenceRow {
 export function buildClassTimestampedTopicEvidenceRows(
   attempts: readonly RawAttemptForClassPerformanceIntelligence[],
 ): ClassTimestampedTopicEvidenceRow[] {
-
   const rows: ClassTimestampedTopicEvidenceRow[] = [];
 
   for (const attempt of attempts) {
     for (const answer of attempt.answers) {
-
       const { question } = answer;
 
       if (!question.topicId || !question.topic) {
@@ -95,12 +90,10 @@ export function buildClassTimestampedTopicEvidenceRows(
         marks: question.marks,
         isCorrect: answer.selectedAnswer === question.correctAnswer,
       });
-
     }
   }
 
   return rows;
-
 }
 
 export interface ClassTopicIntelligenceEntry {
@@ -186,26 +179,32 @@ function attentionTierFor(
   developingTopicCount: number,
   highEvidenceWeakTopicCount: number,
 ): AttentionTier | null {
-
-  if (highEvidenceWeakTopicCount >= STUDENT_ATTENTION_TIER.HIGH_MIN_HIGH_EVIDENCE_WEAK_TOPICS) {
+  if (
+    highEvidenceWeakTopicCount >=
+    STUDENT_ATTENTION_TIER.HIGH_MIN_HIGH_EVIDENCE_WEAK_TOPICS
+  ) {
     return 'HIGH';
   }
 
   const totalWeakOrDeveloping = weakTopicCount + developingTopicCount;
 
   if (
-    highEvidenceWeakTopicCount >= STUDENT_ATTENTION_TIER.MEDIUM_MIN_HIGH_EVIDENCE_WEAK_TOPICS &&
-    totalWeakOrDeveloping >= STUDENT_ATTENTION_TIER.MEDIUM_MIN_TOTAL_WEAK_OR_DEVELOPING_WITH_HIGH_EVIDENCE_WEAK
+    highEvidenceWeakTopicCount >=
+      STUDENT_ATTENTION_TIER.MEDIUM_MIN_HIGH_EVIDENCE_WEAK_TOPICS &&
+    totalWeakOrDeveloping >=
+      STUDENT_ATTENTION_TIER.MEDIUM_MIN_TOTAL_WEAK_OR_DEVELOPING_WITH_HIGH_EVIDENCE_WEAK
   ) {
     return 'MEDIUM';
   }
 
-  if (totalWeakOrDeveloping >= STUDENT_ATTENTION_TIER.MEDIUM_MIN_TOTAL_WEAK_OR_DEVELOPING_WITHOUT_HIGH_EVIDENCE_WEAK) {
+  if (
+    totalWeakOrDeveloping >=
+    STUDENT_ATTENTION_TIER.MEDIUM_MIN_TOTAL_WEAK_OR_DEVELOPING_WITHOUT_HIGH_EVIDENCE_WEAK
+  ) {
     return 'MEDIUM';
   }
 
   return null;
-
 }
 
 /**
@@ -220,7 +219,6 @@ function attentionTierFor(
 export function calculateClassPerformanceIntelligence(
   rows: readonly ClassTimestampedTopicEvidenceRow[],
 ): ClassPerformanceIntelligenceResult {
-
   interface TopicGroup {
     subjectId: string;
     subjectName: string;
@@ -246,87 +244,124 @@ export function calculateClassPerformanceIntelligence(
     group.rows.push(row);
   }
 
-  const topicResults: ClassTopicIntelligenceEntry[] = Array.from(topicGroups.values()).map(
-    (group) => {
-
-      const { performance, classification, evidenceStrength } = classifyPooledRows(group.rows);
-      const trend = deriveTrend(group.rows);
-      const studentsWithEvidence = new Set(group.rows.map((r) => r.studentId)).size;
-
-      return {
-        subjectId: group.subjectId,
-        subjectName: group.subjectName,
-        topicId: group.topicId,
-        topicName: group.topicName,
-        performance,
-        classification,
-        evidenceStrength,
-        trend,
-        studentsWithEvidence,
-      };
-
-    },
-  );
-
-  const subjectIds = Array.from(new Set(topicResults.map((t) => t.subjectId)));
-
-  const subjects: ClassSubjectIntelligenceEntry[] = subjectIds.map((subjectId) => {
-
-    const subjectTopics = topicResults
-      .filter((t) => t.subjectId === subjectId)
-      .slice()
-      .sort((a, b) => a.topicName.localeCompare(b.topicName));
-
-    const subjectRows = rows.filter((r) => r.subjectId === subjectId);
-    const { performance, classification, evidenceStrength } = classifyPooledRows(subjectRows);
-    const trend = deriveTrend(subjectRows);
-    const studentsWithEvidence = new Set(subjectRows.map((r) => r.studentId)).size;
+  const topicResults: ClassTopicIntelligenceEntry[] = Array.from(
+    topicGroups.values(),
+  ).map((group) => {
+    const { performance, classification, evidenceStrength } =
+      classifyPooledRows(group.rows);
+    const trend = deriveTrend(group.rows);
+    const studentsWithEvidence = new Set(group.rows.map((r) => r.studentId))
+      .size;
 
     return {
-      subjectId,
-      subjectName: subjectTopics[0].subjectName,
+      subjectId: group.subjectId,
+      subjectName: group.subjectName,
+      topicId: group.topicId,
+      topicName: group.topicName,
       performance,
       classification,
       evidenceStrength,
       trend,
       studentsWithEvidence,
-      topics: subjectTopics,
     };
-
   });
+
+  const subjectIds = Array.from(new Set(topicResults.map((t) => t.subjectId)));
+
+  const subjects: ClassSubjectIntelligenceEntry[] = subjectIds.map(
+    (subjectId) => {
+      const subjectTopics = topicResults
+        .filter((t) => t.subjectId === subjectId)
+        .slice()
+        .sort((a, b) => a.topicName.localeCompare(b.topicName));
+
+      const subjectRows = rows.filter((r) => r.subjectId === subjectId);
+      const { performance, classification, evidenceStrength } =
+        classifyPooledRows(subjectRows);
+      const trend = deriveTrend(subjectRows);
+      const studentsWithEvidence = new Set(subjectRows.map((r) => r.studentId))
+        .size;
+
+      return {
+        subjectId,
+        subjectName: subjectTopics[0].subjectName,
+        performance,
+        classification,
+        evidenceStrength,
+        trend,
+        studentsWithEvidence,
+        topics: subjectTopics,
+      };
+    },
+  );
 
   subjects.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
 
   const overview: ClassPerformanceOverview = {
-    assessedTopicCount: topicResults.filter((t) => t.classification !== 'INSUFFICIENT_DATA').length,
-    strongCount: topicResults.filter((t) => t.classification === 'STRONG').length,
-    proficientCount: topicResults.filter((t) => t.classification === 'PROFICIENT').length,
-    developingCount: topicResults.filter((t) => t.classification === 'DEVELOPING').length,
+    assessedTopicCount: topicResults.filter(
+      (t) => t.classification !== 'INSUFFICIENT_DATA',
+    ).length,
+    strongCount: topicResults.filter((t) => t.classification === 'STRONG')
+      .length,
+    proficientCount: topicResults.filter(
+      (t) => t.classification === 'PROFICIENT',
+    ).length,
+    developingCount: topicResults.filter(
+      (t) => t.classification === 'DEVELOPING',
+    ).length,
     weakCount: topicResults.filter((t) => t.classification === 'WEAK').length,
-    insufficientDataCount: topicResults.filter((t) => t.classification === 'INSUFFICIENT_DATA').length,
+    insufficientDataCount: topicResults.filter(
+      (t) => t.classification === 'INSUFFICIENT_DATA',
+    ).length,
   };
 
   const strongAreas: ClassStrongAreaEntry[] = topicResults
-    .filter((t): t is ClassTopicIntelligenceEntry & { performance: number; evidenceStrength: 'MODERATE' | 'HIGH' } =>
-      t.classification === 'STRONG' && t.performance !== null && t.evidenceStrength !== 'INSUFFICIENT_DATA',
+    .filter(
+      (
+        t,
+      ): t is ClassTopicIntelligenceEntry & {
+        performance: number;
+        evidenceStrength: 'MODERATE' | 'HIGH';
+      } =>
+        t.classification === 'STRONG' &&
+        t.performance !== null &&
+        t.evidenceStrength !== 'INSUFFICIENT_DATA',
     )
     .sort((a, b) => {
-      const tierA = a.evidenceStrength === 'HIGH' ? STRONG_AREA_TIER.STRONG_HIGH_EVIDENCE : STRONG_AREA_TIER.STRONG_MODERATE_EVIDENCE;
-      const tierB = b.evidenceStrength === 'HIGH' ? STRONG_AREA_TIER.STRONG_HIGH_EVIDENCE : STRONG_AREA_TIER.STRONG_MODERATE_EVIDENCE;
+      const tierA =
+        a.evidenceStrength === 'HIGH'
+          ? STRONG_AREA_TIER.STRONG_HIGH_EVIDENCE
+          : STRONG_AREA_TIER.STRONG_MODERATE_EVIDENCE;
+      const tierB =
+        b.evidenceStrength === 'HIGH'
+          ? STRONG_AREA_TIER.STRONG_HIGH_EVIDENCE
+          : STRONG_AREA_TIER.STRONG_MODERATE_EVIDENCE;
       if (tierA !== tierB) return tierA - tierB;
       if (b.performance !== a.performance) return b.performance - a.performance;
       return a.topicName.localeCompare(b.topicName);
     })
     .map((t) => ({
-      subjectId: t.subjectId, subjectName: t.subjectName, topicId: t.topicId, topicName: t.topicName,
-      performance: t.performance, evidenceStrength: t.evidenceStrength, studentsWithEvidence: t.studentsWithEvidence,
+      subjectId: t.subjectId,
+      subjectName: t.subjectName,
+      topicId: t.topicId,
+      topicName: t.topicName,
+      performance: t.performance,
+      evidenceStrength: t.evidenceStrength,
+      studentsWithEvidence: t.studentsWithEvidence,
     }));
 
   const focusAreas: ClassFocusAreaEntry[] = topicResults
-    .filter((t): t is ClassTopicIntelligenceEntry & { performance: number; evidenceStrength: 'MODERATE' | 'HIGH'; classification: 'WEAK' | 'DEVELOPING' } =>
-      (t.classification === 'WEAK' || t.classification === 'DEVELOPING') &&
-      t.performance !== null &&
-      t.evidenceStrength !== 'INSUFFICIENT_DATA',
+    .filter(
+      (
+        t,
+      ): t is ClassTopicIntelligenceEntry & {
+        performance: number;
+        evidenceStrength: 'MODERATE' | 'HIGH';
+        classification: 'WEAK' | 'DEVELOPING';
+      } =>
+        (t.classification === 'WEAK' || t.classification === 'DEVELOPING') &&
+        t.performance !== null &&
+        t.evidenceStrength !== 'INSUFFICIENT_DATA',
     )
     .sort((a, b) => {
       const tierA = focusTier(a.classification, a.evidenceStrength);
@@ -336,9 +371,15 @@ export function calculateClassPerformanceIntelligence(
       return a.topicName.localeCompare(b.topicName);
     })
     .map((t) => ({
-      subjectId: t.subjectId, subjectName: t.subjectName, topicId: t.topicId, topicName: t.topicName,
-      performance: t.performance, classification: t.classification, evidenceStrength: t.evidenceStrength,
-      priority: t.classification === 'WEAK' ? 'HIGH' as const : 'MEDIUM' as const,
+      subjectId: t.subjectId,
+      subjectName: t.subjectName,
+      topicId: t.topicId,
+      topicName: t.topicName,
+      performance: t.performance,
+      classification: t.classification,
+      evidenceStrength: t.evidenceStrength,
+      priority:
+        t.classification === 'WEAK' ? ('HIGH' as const) : ('MEDIUM' as const),
       studentsWithEvidence: t.studentsWithEvidence,
     }));
 
@@ -355,8 +396,10 @@ export function calculateClassPerformanceIntelligence(
   const studentsNeedingAttention: StudentAttentionEntry[] = [];
 
   for (const [studentId, studentRows] of rowsByStudent) {
-
-    const studentTopicGroups = new Map<string, ClassTimestampedTopicEvidenceRow[]>();
+    const studentTopicGroups = new Map<
+      string,
+      ClassTimestampedTopicEvidenceRow[]
+    >();
     for (const row of studentRows) {
       const existing = studentTopicGroups.get(row.topicId) ?? [];
       existing.push(row);
@@ -368,7 +411,8 @@ export function calculateClassPerformanceIntelligence(
     let highEvidenceWeakTopicCount = 0;
 
     for (const topicRows of studentTopicGroups.values()) {
-      const { classification, evidenceStrength } = classifyPooledRows(topicRows);
+      const { classification, evidenceStrength } =
+        classifyPooledRows(topicRows);
       if (classification === 'WEAK') {
         weakTopicCount += 1;
         if (evidenceStrength === 'HIGH') {
@@ -379,14 +423,21 @@ export function calculateClassPerformanceIntelligence(
       }
     }
 
-    const attentionTier = attentionTierFor(weakTopicCount, developingTopicCount, highEvidenceWeakTopicCount);
+    const attentionTier = attentionTierFor(
+      weakTopicCount,
+      developingTopicCount,
+      highEvidenceWeakTopicCount,
+    );
 
     if (attentionTier) {
       studentsNeedingAttention.push({
-        studentId, weakTopicCount, developingTopicCount, highEvidenceWeakTopicCount, attentionTier,
+        studentId,
+        weakTopicCount,
+        developingTopicCount,
+        highEvidenceWeakTopicCount,
+        attentionTier,
       });
     }
-
   }
 
   studentsNeedingAttention.sort((a, b) => {
@@ -405,6 +456,11 @@ export function calculateClassPerformanceIntelligence(
     return a.studentId.localeCompare(b.studentId);
   });
 
-  return { overview, subjects, strongAreas, focusAreas, studentsNeedingAttention };
-
+  return {
+    overview,
+    subjects,
+    strongAreas,
+    focusAreas,
+    studentsNeedingAttention,
+  };
 }

@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -81,12 +82,11 @@ export default function TeacherQuizResultsPage() {
           setResults(resultsData);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message ||
-              "Failed to load this quiz's results.",
+            errorMessage(err, "Failed to load this quiz's results."),
           );
         }
 

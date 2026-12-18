@@ -1,4 +1,8 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { PracticeService, normaliseSubject } from './practice.service';
 
@@ -24,7 +28,11 @@ function makePrisma() {
   return {
     user: { findUnique: jest.fn().mockResolvedValue({ classId: 'class-1' }) },
     classSubject: {
-      findMany: jest.fn().mockResolvedValue([{ subject: { id: 'sub-maths', name: 'Mathematics' } }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { subject: { id: 'sub-maths', name: 'Mathematics' } },
+        ]),
     },
     pastQuestion: {
       groupBy: jest.fn(),
@@ -66,13 +74,22 @@ describe('PracticeService', () => {
     prisma.pastQuestion.findMany
       .mockResolvedValueOnce([{ subject: 'Mathematics' }])
       .mockResolvedValueOnce([question('q1'), question('q2'), question('q3')]);
-    prisma.practiceAttempt.create.mockImplementation(({ data }: any) => ({ id: 'att-1', ...data }));
+    prisma.practiceAttempt.create.mockImplementation(({ data }: any) => ({
+      id: 'att-1',
+      ...data,
+    }));
 
-    const session = await service.start('stu-1', { subjectId: 'sub-maths', topic: 'Fractions', count: 2 });
+    const session = await service.start('stu-1', {
+      subjectId: 'sub-maths',
+      topic: 'Fractions',
+      count: 2,
+    });
 
     expect(session.questions).toHaveLength(2);
     expect(JSON.stringify(session)).not.toContain('correctAnswer');
-    expect(prisma.practiceAttempt.create.mock.calls[0][0].data.totalQuestions).toBe(2);
+    expect(
+      prisma.practiceAttempt.create.mock.calls[0][0].data.totalQuestions,
+    ).toBe(2);
   });
 
   it('reports when a selection has no questions', async () => {
@@ -93,7 +110,10 @@ describe('PracticeService', () => {
     prisma.practiceAttempt.findUnique.mockResolvedValue(attempt);
     prisma.pastQuestion.findUnique.mockResolvedValue(question('q1', 2));
 
-    const first = await service.answer('stu-1', 'att-1', { questionId: 'q1', selectedAnswer: 2 });
+    const first = await service.answer('stu-1', 'att-1', {
+      questionId: 'q1',
+      selectedAnswer: 2,
+    });
     expect(first).toEqual({ questionId: 'q1', selected: 2 });
     expect(prisma.practiceAttempt.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ score: 1 }) }),
@@ -101,7 +121,10 @@ describe('PracticeService', () => {
 
     attempt.answers = [{ questionId: 'q1', selected: 2, correct: true }];
     prisma.practiceAttempt.update.mockClear();
-    const changed = await service.answer('stu-1', 'att-1', { questionId: 'q1', selectedAnswer: 3 });
+    const changed = await service.answer('stu-1', 'att-1', {
+      questionId: 'q1',
+      selectedAnswer: 3,
+    });
     expect(changed.selected).toBe(3);
     expect(prisma.practiceAttempt.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ score: 0 }) }),
@@ -138,17 +161,31 @@ describe('PracticeService', () => {
       submittedAt: null as Date | null,
     };
     prisma.practiceAttempt.findUnique.mockResolvedValue(attempt);
-    prisma.pastQuestion.findMany.mockResolvedValue([question('q1'), question('q2')]);
+    prisma.pastQuestion.findMany.mockResolvedValue([
+      question('q1'),
+      question('q2'),
+    ]);
 
     const during = await service.review('stu-1', 'att-1');
     expect(during.score).toBe(0);
-    expect(during.questions[0]).toMatchObject({ selected: 2, correct: null, correctAnswer: null, explanation: null });
+    expect(during.questions[0]).toMatchObject({
+      selected: 2,
+      correct: null,
+      correctAnswer: null,
+      explanation: null,
+    });
     expect(during.questions[1].correctAnswer).toBeNull();
 
     attempt.submittedAt = new Date();
     const after = await service.review('stu-1', 'att-1');
     expect(after.score).toBe(1);
-    expect(after.questions[0]).toMatchObject({ correct: true, correctAnswer: 2 });
-    expect(after.questions[1]).toMatchObject({ selected: null, correctAnswer: 2 });
+    expect(after.questions[0]).toMatchObject({
+      correct: true,
+      correctAnswer: 2,
+    });
+    expect(after.questions[1]).toMatchObject({
+      selected: null,
+      correctAnswer: 2,
+    });
   });
 });

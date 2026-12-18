@@ -1,7 +1,8 @@
 "use client";
 
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDate } from "@/lib/format";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { rowLink } from "@/lib/row-link";
 import { ArrowRight } from "lucide-react";
@@ -14,38 +15,7 @@ import {
   type ProjectedSubject,
   type ProjectionTrend,
 } from "@/services/bece-pulse-student.service";
-
-function StatusBadge({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: "green" | "gray";
-}) {
-  return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-        tone === "green"
-          ? "bg-brand-soft text-brand-strong"
-          : "bg-muted text-muted-foreground"
-      }`}
-    >
-      {label}
-    </span>
-  );
-}
-
-function formatDate(date: string | null) {
-  if (!date) {
-    return null;
-  }
-
-  return new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
+import { errorMessage } from "@/lib/errors";
 
 function confidenceLabel(confidence: "LOW" | "MODERATE" | "HIGH") {
   return confidence.charAt(0) + confidence.slice(1).toLowerCase();
@@ -208,7 +178,7 @@ function ProjectedAggregateCard() {
 
           <div className="mt-4">
             <h3 className="text-xs font-semibold uppercase text-muted-foreground">
-              Eligible Subjects
+              Elective Subjects
             </h3>
 
             <ul className="mt-1 divide-y rounded-md border">
@@ -250,11 +220,11 @@ export default function StudentBecePulsePage() {
           setMocks(data.mocks);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message || "Failed to load your Mocks.",
+            errorMessage(err, "Failed to load your Mocks."),
           );
         }
 

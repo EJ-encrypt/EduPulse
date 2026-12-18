@@ -17,7 +17,8 @@ import {
 } from 'class-validator';
 import { QuestionKind } from '@prisma/client';
 
-const objective = (o: { kind?: QuestionKind }) => o.kind !== QuestionKind.THEORY;
+const objective = (o: { kind?: QuestionKind }) =>
+  o.kind !== QuestionKind.THEORY;
 
 export class ImportQuestionDto {
   @IsOptional() @IsString() @MaxLength(120) id?: string;
@@ -29,10 +30,26 @@ export class ImportQuestionDto {
   // and uses explanation for its marking scheme.
   @IsOptional() @IsEnum(QuestionKind) kind?: QuestionKind;
   @IsString() @MinLength(1) @MaxLength(4000) question: string;
-  @ValidateIf(objective) @IsString() @MinLength(1) @MaxLength(1000) optionA: string;
-  @ValidateIf(objective) @IsString() @MinLength(1) @MaxLength(1000) optionB: string;
-  @ValidateIf(objective) @IsString() @MinLength(1) @MaxLength(1000) optionC: string;
-  @ValidateIf(objective) @IsString() @MinLength(1) @MaxLength(1000) optionD: string;
+  @ValidateIf(objective)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  optionA: string;
+  @ValidateIf(objective)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  optionB: string;
+  @ValidateIf(objective)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  optionC: string;
+  @ValidateIf(objective)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  optionD: string;
   @ValidateIf(objective) @IsInt() @Min(1) @Max(4) correctAnswer: number;
   @IsOptional() @IsString() @MaxLength(5000) explanation?: string | null;
   @IsOptional() @IsBoolean() isSample?: boolean;

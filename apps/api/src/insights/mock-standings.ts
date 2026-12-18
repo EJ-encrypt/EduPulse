@@ -44,8 +44,12 @@ export function bandCounts(aggregates: number[]) {
   }));
 }
 
-export function rankByAggregate<T extends { aggregate: number; name: string }>(rows: T[]) {
-  const sorted = [...rows].sort((a, b) => a.aggregate - b.aggregate || a.name.localeCompare(b.name));
+export function rankByAggregate<T extends { aggregate: number; name: string }>(
+  rows: T[],
+) {
+  const sorted = [...rows].sort(
+    (a, b) => a.aggregate - b.aggregate || a.name.localeCompare(b.name),
+  );
   let position = 0;
   let previous: number | null = null;
   return sorted.map((row, index) => {
@@ -76,7 +80,9 @@ export async function getClassMockStandings(
     include: {
       mock: true,
       completion: true,
-      requiredSubjects: { include: { subject: { select: { id: true, name: true } } } },
+      requiredSubjects: {
+        include: { subject: { select: { id: true, name: true } } },
+      },
     },
   });
   if (!mockClasses.length) return [];
@@ -109,7 +115,12 @@ export async function getClassMockStandings(
       let complete = true;
       for (const required of mc.requiredSubjects) {
         const grade = grades.get(required.subjectId);
-        if (grade == null || !Number.isInteger(grade) || grade < 1 || grade > 9) {
+        if (
+          grade == null ||
+          !Number.isInteger(grade) ||
+          grade < 1 ||
+          grade > 9
+        ) {
           complete = false;
           break;
         }
@@ -122,12 +133,19 @@ export async function getClassMockStandings(
       }
       if (!complete) continue;
       try {
-        const { aggregate } = calculateMockAggregate({ mockId: mc.mockId, classId, studentId, subjects });
+        const { aggregate } = calculateMockAggregate({
+          mockId: mc.mockId,
+          classId,
+          studentId,
+          subjects,
+        });
         const student = studentById.get(studentId);
         computed.push({
           studentId,
           studentCode: student?.studentId ?? null,
-          name: student ? `${student.firstName} ${student.lastName}` : 'Former student',
+          name: student
+            ? `${student.firstName} ${student.lastName}`
+            : 'Former student',
           aggregate,
         });
       } catch {
@@ -146,7 +164,9 @@ export async function getClassMockStandings(
       date: mc.mock.date,
       completedAt: mc.completion!.completedAt,
       students: ranked,
-      classAverage: round1(aggregates.reduce((a, b) => a + b, 0) / aggregates.length),
+      classAverage: round1(
+        aggregates.reduce((a, b) => a + b, 0) / aggregates.length,
+      ),
       best: Math.min(...aggregates),
       worst: Math.max(...aggregates),
     });

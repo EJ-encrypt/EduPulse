@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { ArrowLeft, Download, KeyRound, Loader2, Search, X } from "lucide-react"
 import { getClassDetails } from "@/services/classes.service";
 import { getSubjects } from "@/services/subjects.service";
 import { assignSubjectToClass, removeSubjectFromClass } from "@/services/class-subjects.service";
+import { BeceSetup } from "@/components/admin/bece-setup";
 import {
   createStudentsInClass,
   resetStudentPassword,
@@ -62,7 +64,12 @@ export default function ClassRegisterPage() {
   const [justAdded, setJustAdded] = useState<NewStudentCredentials[]>([]);
 
   // Add students
-  const [adding, setAdding] = useState(false);
+  // Arriving from "Create class" (?add=1) opens the add-students form straight
+  // away. The page shows a loader until the class loads, so the server and
+  // browser first renders match even though only the browser sees the URL.
+  const [adding, setAdding] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("add"),
+  );
   const [rows, setRows] = useState<DraftRow[]>(emptyRows(0));
   const nextKey = useRef(3);
   const [saving, setSaving] = useState(false);
@@ -79,24 +86,21 @@ export default function ClassRegisterPage() {
   const [dialogError, setDialogError] = useState("");
   const [exporting, setExporting] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      setDetails(await getClassDetails(classId));
-    } catch (err: any) {
-      setLoadError(err.response?.data?.message || "Failed to load this class.");
-    } finally {
-      setLoading(false);
-    }
-  }, [classId]);
+  const load = useCallback(
+    () =>
+      getClassDetails(classId)
+        .then(setDetails)
+        .catch((err) => setLoadError(errorMessage(err, "Failed to load this class.")))
+        .finally(() => setLoading(false)),
+    [classId],
+  );
 
   useEffect(() => {
-    load();
+    void load();
     getSubjects().then(setAllSubjects).catch(() => {});
     getAccount()
       .then((a) => a.school?.name && setSchoolName(a.school.name))
       .catch(() => {});
-    // Arriving from "Create class": open the add-students form straight away.
-    if (new URLSearchParams(window.location.search).get("add")) setAdding(true);
   }, [load]);
 
   function updateRow(key: number, field: "lastName" | "firstName", value: string) {
@@ -133,9 +137,8 @@ export default function ClassRegisterPage() {
       nextKey.current += 3;
       setAdding(false);
       await load();
-    } catch (err: any) {
-      const message = err.response?.data?.message;
-      setAddError(Array.isArray(message) ? message[0] : message || "Could not add the students. Please try again.");
+    } catch (err) {
+      setAddError(errorMessage(err, "Could not add the students. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -147,8 +150,8 @@ export default function ClassRegisterPage() {
       if (offered) await removeSubjectFromClass(classId, subjectId);
       else await assignSubjectToClass({ classId, subjectId });
       await load();
-    } catch (err: any) {
-      notify(err.response?.data?.message || "Could not update the subjects.");
+    } catch (err) {
+      notify(errorMessage(err, "Could not update the subjects."));
     } finally {
       setSubjectBusy(null);
     }
@@ -163,8 +166,8 @@ export default function ClassRegisterPage() {
       notify(`${statusTarget.firstName} ${statusTarget.lastName} ${statusTarget.isActive ? "deactivated" : "reactivated"}.`);
       setStatusTarget(null);
       await load();
-    } catch (err: any) {
-      setDialogError(err.response?.data?.message || "Could not update this student.");
+    } catch (err) {
+      setDialogError(errorMessage(err, "Could not update this student."));
     } finally {
       setDialogBusy(false);
     }
@@ -179,8 +182,8 @@ export default function ClassRegisterPage() {
       setKnownPasswords((prev) => ({ ...prev, [result.id]: result.password }));
       notify(`New password for ${result.firstName}: ${result.password}`);
       setResetTarget(null);
-    } catch (err: any) {
-      setDialogError(err.response?.data?.message || "Could not reset the password.");
+    } catch (err) {
+      setDialogError(errorMessage(err, "Could not reset the password."));
     } finally {
       setDialogBusy(false);
     }
@@ -325,6 +328,15 @@ export default function ClassRegisterPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      {/* BECE: which subjects count towards the mock aggregate. */}
+      <section className="ep-card mt-6 p-5">
+        <h2 className="font-semibold">BECE subjects</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          Choose the four core subjects and the electives. A mock aggregate uses the four core grades plus the best two electives.
+        </p>
+        <BeceSetup classId={classId} subjectsKey={[...offeredIds].sort().join(",")} />
       </section>
 
       {/* Add students */}

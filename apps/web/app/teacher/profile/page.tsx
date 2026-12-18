@@ -6,6 +6,7 @@ import { BookOpen, Mail, School, Settings } from "lucide-react";
 
 import { getAccount, type Account } from "@/services/account.service";
 import { PageLoader } from "@/components/ui/page-loader";
+import { errorMessage } from "@/lib/errors";
 
 export default function TeacherProfilePage() {
   const [account, setAccount] = useState<Account | null>(null);
@@ -14,7 +15,7 @@ export default function TeacherProfilePage() {
   useEffect(() => {
     getAccount()
       .then(setAccount)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load your profile."));
+      .catch((err) => setError(errorMessage(err, "Failed to load your profile.")));
   }, []);
 
   if (error) return <p className="text-destructive">{error}</p>;

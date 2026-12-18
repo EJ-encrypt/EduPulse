@@ -12,9 +12,7 @@ import {
 
 import { Type } from 'class-transformer';
 
-
 export class AnswerDto {
-
   @IsString()
   questionId: string;
 
@@ -30,12 +28,9 @@ export class AnswerDto {
   @IsString()
   @MaxLength(10000)
   textAnswer?: string;
-
 }
 
-
 export class SubmitQuizDto {
-
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => AnswerDto)
@@ -44,5 +39,4 @@ export class SubmitQuizDto {
   @IsOptional()
   @IsBoolean()
   autoSubmit?: boolean;
-
 }

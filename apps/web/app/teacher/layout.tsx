@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -12,6 +13,7 @@ import {
   User,
   Settings,
   Target,
+  Trophy,
 } from "lucide-react";
 
 import { getToken } from "@/lib/auth";
@@ -26,9 +28,10 @@ const TEACHER_NAV: SidebarNavItem[] = [
   { label: "Dashboard", href: "/teacher", icon: LayoutDashboard },
   { label: "Classes", href: "/teacher/classes", icon: BookOpen },
   { label: "Quizzes", href: "/teacher/quizzes", icon: ClipboardList },
-  { label: "Practice", href: "/teacher/practice", icon: Target, badge: "New" },
+  { label: "Practice", href: "/teacher/practice", icon: Target },
   { label: "BECE Pulse", href: "/teacher/bece-pulse", icon: ClipboardCheck },
   { label: "Performance", href: "/teacher/performance", icon: TrendingUp },
+  { label: "Leaderboard", href: "/teacher/leaderboard", icon: Trophy },
   { label: "Profile", href: "/teacher/profile", icon: User },
   { label: "Settings", href: "/teacher/settings", icon: Settings },
 ];
@@ -81,14 +84,13 @@ export default function TeacherLayout({
           email: profile.email,
         });
 
-      } catch (err: any) {
+      } catch (err) {
 
-        if (err.response?.status === 403) {
+        if (errorStatus(err) === 403) {
           setForbidden(true);
         } else {
           setError(
-            err.response?.data?.message ||
-              "Failed to load your account.",
+            errorMessage(err, "Failed to load your account."),
           );
         }
 

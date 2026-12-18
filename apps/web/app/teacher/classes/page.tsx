@@ -8,6 +8,7 @@ import {
 } from "@/services/teacher-dashboard.service";
 import { AnimatedValue } from "@/components/ui/animated-value";
 import { PageLoader } from "@/components/ui/page-loader";
+import { errorMessage } from "@/lib/errors";
 
 interface ClassGroup {
   id: string;
@@ -56,14 +57,18 @@ export default function TeacherClassesPage() {
   const [selectedSubjectId, setSelectedSubjectId] =
     useState<string | null>(null);
 
-  const [performance, setPerformance] =
-    useState<ClassSubjectPerformance | null>(null);
+  const [perfResult, setPerfResult] = useState<{
+    key: string;
+    data: ClassSubjectPerformance | null;
+    error: string;
+  } | null>(null);
 
-  const [loadingPerformance, setLoadingPerformance] =
-    useState(false);
-
-  const [performanceError, setPerformanceError] =
-    useState("");
+  const perfKey =
+    selectedClassId && selectedSubjectId ? `${selectedClassId}:${selectedSubjectId}` : null;
+  const perfCurrent = perfKey && perfResult?.key === perfKey ? perfResult : null;
+  const performance = perfCurrent?.data ?? null;
+  const performanceError = perfCurrent?.error ?? "";
+  const loadingPerformance = perfKey !== null && perfCurrent === null;
 
   useEffect(() => {
 
@@ -85,11 +90,10 @@ export default function TeacherClassesPage() {
           }
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         setError(
-          err.response?.data?.message ||
-            "Failed to load your classes.",
+          errorMessage(err, "Failed to load your classes."),
         );
 
       } finally {
@@ -103,45 +107,27 @@ export default function TeacherClassesPage() {
   }, []);
 
   useEffect(() => {
-
-    if (!selectedClassId || !selectedSubjectId) {
-      setPerformance(null);
-      return;
-    }
-
+    if (!selectedClassId || !selectedSubjectId) return;
+    const key = `${selectedClassId}:${selectedSubjectId}`;
     let cancelled = false;
 
-    setLoadingPerformance(true);
-    setPerformanceError("");
-
-    getClassSubjectPerformance(
-      selectedClassId,
-      selectedSubjectId,
-    )
+    getClassSubjectPerformance(selectedClassId, selectedSubjectId)
       .then((data) => {
-        if (!cancelled) {
-          setPerformance(data);
-        }
+        if (!cancelled) setPerfResult({ key, data, error: "" });
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (!cancelled) {
-          setPerformance(null);
-          setPerformanceError(
-            err.response?.data?.message ||
-              "Failed to load student data for this class and subject.",
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingPerformance(false);
+          setPerfResult({
+            key,
+            data: null,
+            error: errorMessage(err, "Failed to load student data for this class and subject."),
+          });
         }
       });
 
     return () => {
       cancelled = true;
     };
-
   }, [selectedClassId, selectedSubjectId]);
 
   function handleSelectClass(classId: string) {

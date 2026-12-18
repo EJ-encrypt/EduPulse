@@ -1,4 +1,8 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { Prisma, QuestionKind } from '@prisma/client';
 import { randomInt } from 'node:crypto';
 
@@ -32,10 +36,15 @@ export class QuizPastQuestionsService {
         where: { teacherId, subjectId },
         select: { subject: { select: { name: true } } },
       }),
-      this.prisma.user.findUnique({ where: { id: teacherId }, select: { schoolId: true } }),
+      this.prisma.user.findUnique({
+        where: { id: teacherId },
+        select: { schoolId: true },
+      }),
     ]);
-    if (!assignment) throw new ForbiddenException('You do not teach this subject');
-    if (!teacher?.schoolId) throw new ForbiddenException('You are not linked to a school');
+    if (!assignment)
+      throw new ForbiddenException('You do not teach this subject');
+    if (!teacher?.schoolId)
+      throw new ForbiddenException('You are not linked to a school');
     const where: Prisma.PastQuestionWhereInput = {
       subject: { equals: assignment.subject.name, mode: 'insensitive' },
       OR: [{ schoolId: null }, { schoolId: teacher.schoolId }],
@@ -47,7 +56,11 @@ export class QuizPastQuestionsService {
   async options(teacherId: string, subjectId: string) {
     const { subjectName, where } = await this.context(teacherId, subjectId);
     const [byTopic, byYear] = await Promise.all([
-      this.prisma.pastQuestion.groupBy({ by: ['topic', 'kind'], where, _count: { _all: true } }),
+      this.prisma.pastQuestion.groupBy({
+        by: ['topic', 'kind'],
+        where,
+        _count: { _all: true },
+      }),
       this.prisma.pastQuestion.groupBy({
         by: ['year', 'kind'],
         where: { AND: [where, { year: { not: null } }] },
@@ -55,16 +68,30 @@ export class QuizPastQuestionsService {
       }),
     ]);
 
-    const topics = new Map<string, { name: string; objective: number; theory: number }>();
+    const topics = new Map<
+      string,
+      { name: string; objective: number; theory: number }
+    >();
     for (const g of byTopic) {
-      const t = topics.get(g.topic) ?? { name: g.topic, objective: 0, theory: 0 };
+      const t = topics.get(g.topic) ?? {
+        name: g.topic,
+        objective: 0,
+        theory: 0,
+      };
       if (g.kind === QuestionKind.THEORY) t.theory += g._count._all;
       else t.objective += g._count._all;
       topics.set(g.topic, t);
     }
-    const years = new Map<number, { year: number; objective: number; theory: number }>();
+    const years = new Map<
+      number,
+      { year: number; objective: number; theory: number }
+    >();
     for (const g of byYear) {
-      const y = years.get(g.year!) ?? { year: g.year!, objective: 0, theory: 0 };
+      const y = years.get(g.year!) ?? {
+        year: g.year!,
+        objective: 0,
+        theory: 0,
+      };
       if (g.kind === QuestionKind.THEORY) y.theory += g._count._all;
       else y.objective += g._count._all;
       years.set(g.year!, y);
@@ -112,10 +139,18 @@ export class QuizPastQuestionsService {
         where: { AND: [filter, { kind }] },
         select: { id: true },
       });
-      const chosen = shuffle(ids).slice(0, count).map((q) => q.id);
-      const rows = await this.prisma.pastQuestion.findMany({ where: { id: { in: chosen } }, select });
+      const chosen = shuffle(ids)
+        .slice(0, count)
+        .map((q) => q.id);
+      const rows = await this.prisma.pastQuestion.findMany({
+        where: { id: { in: chosen } },
+        select,
+      });
       const byId = new Map(rows.map((r) => [r.id, r]));
-      return { questions: chosen.map((id) => byId.get(id)!), available: ids.length };
+      return {
+        questions: chosen.map((id) => byId.get(id)!),
+        available: ids.length,
+      };
     };
 
     const [objective, theory] = await Promise.all([

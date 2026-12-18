@@ -12,10 +12,7 @@ import { rawScoreToGrade } from './grading/mock-grading.util';
 
 @Injectable()
 export class MockResultService {
-
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async getRoster(
     teacherId: string,
@@ -24,7 +21,6 @@ export class MockResultService {
     classId: string,
     subjectId: string,
   ) {
-
     const mockClass = await this.assertTeacherCanAccess(
       teacherId,
       schoolId,
@@ -34,7 +30,6 @@ export class MockResultService {
     );
 
     return this.buildRosterResponse(mockClass.id, mockId, classId, subjectId);
-
   }
 
   /**
@@ -51,7 +46,6 @@ export class MockResultService {
     subjectId: string,
     dto: SubmitMockResultsDto,
   ) {
-
     const mockClass = await this.assertTeacherCanAccess(
       teacherId,
       schoolId,
@@ -81,13 +75,10 @@ export class MockResultService {
     const uniqueStudentIds = new Set(studentIds);
 
     if (uniqueStudentIds.size !== studentIds.length) {
-      throw new BadRequestException(
-        'Duplicate student in submission payload',
-      );
+      throw new BadRequestException('Duplicate student in submission payload');
     }
 
     for (const entry of dto.results) {
-
       if (entry.maxScore <= 0) {
         throw new BadRequestException(
           `maxScore must be greater than 0 for student ${entry.studentId}`,
@@ -120,7 +111,6 @@ export class MockResultService {
           `Student ${entry.studentId} was not found in this class`,
         );
       }
-
     }
 
     const existingResults = await this.prisma.mockResult.findMany({
@@ -138,7 +128,6 @@ export class MockResultService {
     );
 
     for (const entry of dto.results) {
-
       const existing = existingByStudentId.get(entry.studentId);
 
       if (existing && existing.teacherId !== teacherId) {
@@ -146,17 +135,13 @@ export class MockResultService {
           `The result for student ${entry.studentId} was submitted by another teacher and cannot be overwritten`,
         );
       }
-
     }
 
     await this.prisma.$transaction(async (tx) => {
-
       for (const entry of dto.results) {
-
         const grade = rawScoreToGrade(entry.rawScore, entry.maxScore);
 
         await tx.mockResult.upsert({
-
           where: {
             mockId_studentId_subjectId: {
               mockId,
@@ -181,17 +166,13 @@ export class MockResultService {
             maxScore: entry.maxScore,
             grade,
           },
-
         });
-
       }
-
     });
 
     await this.checkAndFinalizeCompletion(mockClass.id, mockId, classId);
 
     return this.buildRosterResponse(mockClass.id, mockId, classId, subjectId);
-
   }
 
   /**
@@ -205,7 +186,6 @@ export class MockResultService {
     resultId: string,
     dto: UpdateMockResultDto,
   ) {
-
     const result = await this.prisma.mockResult.findFirst({
       where: {
         id: resultId,
@@ -249,7 +229,6 @@ export class MockResultService {
         grade,
       },
     });
-
   }
 
   private async buildRosterResponse(
@@ -258,7 +237,6 @@ export class MockResultService {
     classId: string,
     subjectId: string,
   ) {
-
     const students = await this.prisma.user.findMany({
       where: {
         classId,
@@ -294,18 +272,15 @@ export class MockResultService {
     });
 
     return {
-
       mockId,
       classId,
       subjectId,
       finalized: completion !== null,
 
       students: students.map((student) => {
-
         const existing = resultByStudentId.get(student.id);
 
         return {
-
           studentId: student.id,
           studentCode: student.studentId,
           name: `${student.firstName} ${student.lastName}`,
@@ -319,13 +294,9 @@ export class MockResultService {
                 submittedAt: existing.submittedAt,
               }
             : null,
-
         };
-
       }),
-
     };
-
   }
 
   /**
@@ -342,7 +313,6 @@ export class MockResultService {
     subjectId: string,
     options: { requireActiveMock?: boolean } = {},
   ) {
-
     const mock = await this.prisma.mock.findFirst({
       where: {
         id: mockId,
@@ -414,14 +384,15 @@ export class MockResultService {
       );
     }
 
-    const requiredSubject = await this.prisma.mockClassRequiredSubject.findUnique({
-      where: {
-        mockClassId_subjectId: {
-          mockClassId: mockClass.id,
-          subjectId,
+    const requiredSubject =
+      await this.prisma.mockClassRequiredSubject.findUnique({
+        where: {
+          mockClassId_subjectId: {
+            mockClassId: mockClass.id,
+            subjectId,
+          },
         },
-      },
-    });
+      });
 
     if (!requiredSubject) {
       throw new ForbiddenException(
@@ -430,7 +401,6 @@ export class MockResultService {
     }
 
     return mockClass;
-
   }
 
   /**
@@ -448,22 +418,24 @@ export class MockResultService {
     mockId: string,
     classId: string,
   ) {
-
-    const existingCompletion = await this.prisma.mockClassCompletion.findUnique({
-      where: {
-        mockClassId,
+    const existingCompletion = await this.prisma.mockClassCompletion.findUnique(
+      {
+        where: {
+          mockClassId,
+        },
       },
-    });
+    );
 
     if (existingCompletion) {
       return;
     }
 
-    const requiredSubjects = await this.prisma.mockClassRequiredSubject.findMany({
-      where: {
-        mockClassId,
-      },
-    });
+    const requiredSubjects =
+      await this.prisma.mockClassRequiredSubject.findMany({
+        where: {
+          mockClassId,
+        },
+      });
 
     const requiredSubjectIds = requiredSubjects.map((entry) => entry.subjectId);
 
@@ -495,23 +467,17 @@ export class MockResultService {
     }
 
     try {
-
       await this.prisma.mockClassCompletion.create({
         data: {
           mockClassId,
         },
       });
-
-    } catch (error: any) {
-
+    } catch (error: unknown) {
       // A concurrent request may have created it first — @@unique on
       // mockClassId makes that harmless, not a real error.
-      if (error?.code !== 'P2002') {
+      if ((error as { code?: string } | null)?.code !== 'P2002') {
         throw error;
       }
-
     }
-
   }
-
 }

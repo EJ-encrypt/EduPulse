@@ -102,6 +102,8 @@ api.interceptors.response.use(
       removeToken();
 
       if (typeof window !== "undefined") {
+        // A full page load on purpose: it clears all in-memory state after sign-out.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.href = "/login";
       }
 

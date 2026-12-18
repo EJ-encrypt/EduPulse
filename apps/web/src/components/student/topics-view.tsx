@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -145,7 +146,7 @@ function FocusAreaRow({ area, index }: { area: PerformanceFocusArea; index: numb
   );
 }
 
-export default function StudentPerformancePage() {
+export function TopicsView() {
   const [data, setData] = useState<StudentPerformanceIntelligence | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -167,11 +168,11 @@ export default function StudentPerformancePage() {
           setData(result);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message || "Failed to load your performance data.",
+            errorMessage(err, "Failed to load your performance data."),
           );
         }
 
@@ -214,12 +215,8 @@ export default function StudentPerformancePage() {
   return (
     <div>
 
-      <h1 className="text-3xl font-bold">
-        Performance
-      </h1>
-
-      <p className="mt-1 text-muted-foreground">
-        Your quiz and topic performance, based on completed quizzes.
+      <p className="text-muted-foreground">
+        How you are doing in each topic, based on your completed quizzes.
       </p>
 
       {noEvidence ? (

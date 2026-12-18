@@ -6,21 +6,11 @@ import { StudentsService } from './students.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PerformanceModule } from '../performance/performance.module';
 
-
 @Module({
+  imports: [PrismaModule, PerformanceModule],
 
-  imports: [
-    PrismaModule,
-    PerformanceModule,
-  ],
+  controllers: [StudentsController],
 
-  controllers: [
-    StudentsController,
-  ],
-
-  providers: [
-    StudentsService,
-  ],
-
+  providers: [StudentsService],
 })
 export class StudentsModule {}

@@ -60,7 +60,6 @@ export const MOCK_GRADING_SCALE_APPROVED = true;
 export function validateMockGradingScale(
   scale: readonly MockGradingTier[],
 ): void {
-
   if (scale.length !== 9) {
     throw new Error(
       `Mock grading scale must contain exactly 9 tiers, found ${scale.length}`,
@@ -68,7 +67,6 @@ export function validateMockGradingScale(
   }
 
   for (let index = 0; index < scale.length; index++) {
-
     const tier = scale[index];
     const expectedGrade = index + 1;
 
@@ -89,7 +87,6 @@ export function validateMockGradingScale(
         `Mock grading scale thresholds must strictly descend from grade 1 to grade 9; grade ${tier.grade}'s threshold (${tier.minPercentage}) does not fall below grade ${scale[index - 1].grade}'s (${scale[index - 1].minPercentage})`,
       );
     }
-
   }
 
   const lowestTier = scale[scale.length - 1];
@@ -99,7 +96,6 @@ export function validateMockGradingScale(
       `Mock grading scale's lowest grade (${lowestTier.grade}) must have a minPercentage of 0, found ${lowestTier.minPercentage}`,
     );
   }
-
 }
 
 // Fail fast at module load if the constant above is ever edited into an

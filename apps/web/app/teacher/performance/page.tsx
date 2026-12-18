@@ -22,6 +22,7 @@ import type {
 
 import { getMyQuizzes } from "@/services/quiz.service";
 import { PageLoader } from "@/components/ui/page-loader";
+import { errorMessage } from "@/lib/errors";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
   STRONG: "Strong",
@@ -140,11 +141,11 @@ function StudentDetailPanel({ classId, studentId }: { classId: string; studentId
           setDetail(data);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message || "Failed to load this student's performance.",
+            errorMessage(err, "Failed to load this student's performance."),
           );
         }
 
@@ -259,11 +260,11 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
           setIntelligence(data);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message || "Failed to load Performance Intelligence for this class.",
+            errorMessage(err, "Failed to load Performance Intelligence for this class."),
           );
         }
 
@@ -533,14 +534,18 @@ export default function TeacherPerformancePage() {
   const [selectedQuizId, setSelectedQuizId] =
     useState<string | null>(null);
 
-  const [performance, setPerformance] =
-    useState<ClassSubjectPerformance | null>(null);
+  const [perfResult, setPerfResult] = useState<{
+    key: string;
+    data: ClassSubjectPerformance | null;
+    error: string;
+  } | null>(null);
 
-  const [loadingPerformance, setLoadingPerformance] =
-    useState(false);
-
-  const [performanceError, setPerformanceError] =
-    useState("");
+  const perfKey =
+    selectedClassId && selectedSubjectId ? `${selectedClassId}:${selectedSubjectId}` : null;
+  const perfCurrent = perfKey && perfResult?.key === perfKey ? perfResult : null;
+  const performance = perfCurrent?.data ?? null;
+  const performanceError = perfCurrent?.error ?? "";
+  const loadingPerformance = perfKey !== null && perfCurrent === null;
 
   // Initial load: classes/subjects the teacher is authorized to teach,
   // and their own quizzes (used only to populate the quiz dropdown —
@@ -560,11 +565,10 @@ export default function TeacherPerformancePage() {
         setClasses(classesData.classes);
         setAllQuizzes(quizzesData);
 
-      } catch (err: any) {
+      } catch (err) {
 
         setError(
-          err.response?.data?.message ||
-            "Failed to load your classes and quizzes.",
+          errorMessage(err, "Failed to load your classes and quizzes."),
         );
 
       } finally {
@@ -581,45 +585,23 @@ export default function TeacherPerformancePage() {
   // results table) only when the class or subject changes — never
   // re-fetched when just the quiz selection changes.
   useEffect(() => {
-
-    if (!selectedClassId || !selectedSubjectId) {
-      setPerformance(null);
-      return;
-    }
-
+    if (!selectedClassId || !selectedSubjectId) return;
+    const key = `${selectedClassId}:${selectedSubjectId}`;
     let cancelled = false;
 
-    setLoadingPerformance(true);
-    setPerformanceError("");
-
-    getClassSubjectPerformance(
-      selectedClassId,
-      selectedSubjectId,
-    )
+    getClassSubjectPerformance(selectedClassId, selectedSubjectId)
       .then((data) => {
-        if (!cancelled) {
-          setPerformance(data);
-        }
+        if (!cancelled) setPerfResult({ key, data, error: "" });
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (!cancelled) {
-          setPerformance(null);
-          setPerformanceError(
-            err.response?.data?.message ||
-              "Failed to load results for this class and subject.",
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingPerformance(false);
+          setPerfResult({ key, data: null, error: errorMessage(err, "Failed to load results for this class and subject.") });
         }
       });
 
     return () => {
       cancelled = true;
     };
-
   }, [selectedClassId, selectedSubjectId]);
 
   function handleSelectClass(classId: string) {

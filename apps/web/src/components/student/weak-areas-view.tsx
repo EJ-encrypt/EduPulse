@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -17,7 +18,7 @@ const STATUS: Record<TopicStatus, { label: string; tone: string; bar: string }> 
   not_enough_data: { label: "Not enough answers yet", tone: "bg-muted text-muted-foreground", bar: "bg-muted-foreground/40" },
 };
 
-export default function WeakAreasPage() {
+export function WeakAreasView() {
   const [data, setData] = useState<WeakAreas | null>(null);
   const [catalog, setCatalog] = useState<PracticeSubject[]>([]);
   const [subject, setSubject] = useState("all");
@@ -29,7 +30,7 @@ export default function WeakAreasPage() {
         setData(w);
         setCatalog(c);
       })
-      .catch((err) => setError(err.response?.data?.message || "Failed to load your weak areas."));
+      .catch((err) => setError(errorMessage(err, "Failed to load your weak areas.")));
   }, []);
 
   const subjects = useMemo(
@@ -46,9 +47,8 @@ export default function WeakAreasPage() {
   if (!data) return <PageLoader label="Finding your weak areas…" />;
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="text-3xl font-bold tracking-tight">Weak areas</h1>
-      <p className="mt-1 text-muted-foreground">
+    <div>
+      <p className="text-muted-foreground">
         Topics ranked by how often you answer correctly, from your quizzes and practice together.
       </p>
 

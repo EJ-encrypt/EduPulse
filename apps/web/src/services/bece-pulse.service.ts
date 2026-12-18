@@ -156,3 +156,13 @@ export async function getMockClassResults(
 
   return response.data;
 }
+
+/** Admin: correct one student's score in one subject. The grade is recalculated. */
+export async function correctMockResult(
+  resultId: string,
+  data: { rawScore: number; maxScore: number },
+) {
+  const response = await api.patch(`/bece-pulse/mock-results/${resultId}`, data);
+
+  return response.data;
+}

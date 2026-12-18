@@ -1,13 +1,14 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class TeacherMockService {
-
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Teacher-facing Mock discovery for one class: every Mock the class
@@ -25,7 +26,6 @@ export class TeacherMockService {
     schoolId: string,
     classId: string,
   ) {
-
     const schoolClass = await this.prisma.class.findFirst({
       where: {
         id: classId,
@@ -48,9 +48,7 @@ export class TeacherMockService {
     });
 
     if (assignments.length === 0) {
-      throw new ForbiddenException(
-        'You are not assigned to teach this class',
-      );
+      throw new ForbiddenException('You are not assigned to teach this class');
     }
 
     const teacherSubjectIds = new Set(
@@ -113,14 +111,15 @@ export class TeacherMockService {
     }
 
     const mocks = mockClasses.map((mockClass) => {
-
       const mySubjects = mockClass.requiredSubjects
         .filter((entry) => teacherSubjectIds.has(entry.subjectId))
         .map((entry) => ({
           subjectId: entry.subjectId,
           subjectName: entry.subject.name,
           submittedCount:
-            submittedCountByKey.get(`${mockClass.mockId}::${entry.subjectId}`) ?? 0,
+            submittedCountByKey.get(
+              `${mockClass.mockId}::${entry.subjectId}`,
+            ) ?? 0,
           totalStudents,
         }));
 
@@ -133,7 +132,6 @@ export class TeacherMockService {
         finalized: mockClass.completion !== null,
         mySubjects,
       };
-
     });
 
     mocks.sort((a, b) => a.mockNumber - b.mockNumber);
@@ -143,7 +141,5 @@ export class TeacherMockService {
       className: schoolClass.level,
       mocks,
     };
-
   }
-
 }

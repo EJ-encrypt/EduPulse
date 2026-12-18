@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import api from "@/lib/axios";
 import { saveToken } from "@/lib/auth";
+import { errorMessage } from "@/lib/errors";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -41,10 +42,9 @@ export default function RegisterPage() {
       saveToken(response.data.accessToken);
 
       router.push("/dashboard");
-    } catch (error: any) {
+    } catch (error) {
       setError(
-        error.response?.data?.message ||
-          "Registration failed. Please try again.",
+        errorMessage(error, "Registration failed. Please try again."),
       );
     } finally {
       setLoading(false);

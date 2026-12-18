@@ -5,9 +5,3 @@ export async function getSchools() {
 
   return response.data;
 }
-
-export async function getSchoolStudents() {
-  const response = await api.get("/schools/students");
-
-  return response.data;
-}

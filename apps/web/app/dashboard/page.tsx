@@ -17,11 +17,17 @@ import { getAdminHighlights, type AdminHighlights } from "@/services/insights.se
 import api from "@/lib/axios";
 import { AnimatedValue } from "@/components/ui/animated-value";
 import { PageLoader } from "@/components/ui/page-loader";
+import { errorMessage } from "@/lib/errors";
+
+interface AdminDashboard {
+  school: { name: string };
+  summary: { students: number; teachers: number; classes: number; subjects: number };
+}
 
 export default function DashboardPage() {
 
     const [dashboard, setDashboard] =
-        useState<any>(null);
+        useState<AdminDashboard | null>(null);
 
     const [loading, setLoading] =
         useState(true);
@@ -40,10 +46,9 @@ export default function DashboardPage() {
         await api.get("/schools/dashboard");
 
       setDashboard(response.data);
-    } catch (err: any) {
+    } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Failed to load dashboard.",
+        errorMessage(err, "Failed to load dashboard."),
       );
     } finally {
       setLoading(false);
@@ -86,7 +91,7 @@ if (!dashboard) {
 </h1>
 
 <p className="mt-1 text-muted-foreground">
-  Here's an overview of{" "}
+  Here&apos;s an overview of{" "}
   <span className="font-medium text-foreground">
     {dashboard.school.name}
   </span>

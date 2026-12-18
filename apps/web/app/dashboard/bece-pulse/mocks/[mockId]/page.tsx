@@ -1,4 +1,7 @@
 "use client";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDate } from "@/lib/format";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -22,36 +25,33 @@ interface SchoolClass {
   level: string;
 }
 
-function StatusBadge({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: "green" | "gray";
-}) {
-  return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-        tone === "green"
-          ? "bg-brand-soft text-brand-strong"
-          : "bg-muted text-muted-foreground"
-      }`}
-    >
-      {label}
-    </span>
-  );
+interface MockPageData {
+  classes: SchoolClass[];
+  mock: MockDetail;
+  /** For classes not yet in this mock: whether their BECE subjects are set. */
+  readiness: Record<string, boolean>;
 }
 
-function formatDate(date: string | null) {
-  if (!date) {
-    return null;
-  }
+/** Everything the page shows, fetched without touching component state. */
+async function fetchMockPage(mockId: string): Promise<MockPageData> {
+  const [classes, mock] = await Promise.all([getSchoolClasses(), getMockDetail(mockId)]);
 
-  return new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
+  // Readiness only matters for classes not already participating —
+  // participating classes show Complete/Pending instead.
+  const participatingIds = new Set(mock.classes.map((c) => c.classId));
+  const candidates = classes.filter((c: SchoolClass) => !participatingIds.has(c.id));
+  const configs = await Promise.allSettled(candidates.map((c: SchoolClass) => getBeceSubjectConfig(c.id)));
+
+  const readiness: Record<string, boolean> = {};
+  configs.forEach((result, i) => {
+    const subjects: BeceSubjectConfigEntry[] = result.status === "fulfilled" ? (result.value.subjects ?? []) : [];
+    // An aggregate needs exactly 4 core subjects and at least 2 electives.
+    const core = subjects.filter((entry) => entry.category === "CORE").length;
+    const electives = subjects.filter((entry) => entry.category === "ELIGIBLE").length;
+    readiness[candidates[i].id] = core === 4 && electives >= 2;
   });
+
+  return { classes, mock, readiness };
 }
 
 export default function BecePulseMockDetailPage() {
@@ -77,73 +77,11 @@ export default function BecePulseMockDetailPage() {
   const [statusError, setStatusError] = useState("");
   const [statusSuccess, setStatusSuccess] = useState(false);
 
-  async function loadAll(isCancelled?: () => boolean) {
-    setLoading(true);
-    setLoadError("");
-
-    try {
-      const [classesData, mockData] = await Promise.all([
-        getSchoolClasses(),
-        getMockDetail(mockId),
-      ]);
-
-      if (isCancelled?.()) {
-        return;
-      }
-
-      setAllClasses(classesData);
-      setMock(mockData);
-      setSelectedClassIds(mockData.classes.map((c) => c.classId));
-
-      const participatingIds = new Set(
-        mockData.classes.map((c) => c.classId),
-      );
-
-      // Readiness only matters for classes not already participating —
-      // participating classes show Complete/Pending instead (§16).
-      const classesNeedingReadiness = classesData.filter(
-        (schoolClass: SchoolClass) => !participatingIds.has(schoolClass.id),
-      );
-
-      const readinessResults = await Promise.allSettled(
-        classesNeedingReadiness.map((schoolClass: SchoolClass) =>
-          getBeceSubjectConfig(schoolClass.id),
-        ),
-      );
-
-      if (isCancelled?.()) {
-        return;
-      }
-
-      const readiness: Record<string, boolean> = {};
-
-      readinessResults.forEach((result, index) => {
-        const classId = classesNeedingReadiness[index].id;
-
-        if (result.status === "fulfilled") {
-          const subjects: BeceSubjectConfigEntry[] =
-            result.value.subjects ?? [];
-
-          readiness[classId] = subjects.some(
-            (entry) => entry.category !== null,
-          );
-        } else {
-          readiness[classId] = false;
-        }
-      });
-
-      setReadinessByClassId(readiness);
-    } catch (err: any) {
-      if (!isCancelled?.()) {
-        setLoadError(
-          err.response?.data?.message || "Failed to load this Mock.",
-        );
-      }
-    } finally {
-      if (!isCancelled?.()) {
-        setLoading(false);
-      }
-    }
+  function apply(data: MockPageData) {
+    setAllClasses(data.classes);
+    setMock(data.mock);
+    setSelectedClassIds(data.mock.classes.map((c) => c.classId));
+    setReadinessByClassId(data.readiness);
   }
 
   useEffect(() => {
@@ -153,7 +91,10 @@ export default function BecePulseMockDetailPage() {
 
     let cancelled = false;
 
-    loadAll(() => cancelled);
+    fetchMockPage(mockId)
+      .then((data) => !cancelled && apply(data))
+      .catch((err) => !cancelled && setLoadError(errorMessage(err, "Failed to load this Mock.")))
+      .finally(() => !cancelled && setLoading(false));
 
     return () => {
       cancelled = true;
@@ -176,12 +117,11 @@ export default function BecePulseMockDetailPage() {
 
     try {
       await setMockClasses(mockId, selectedClassIds);
-      await loadAll();
+      apply(await fetchMockPage(mockId));
       setParticipationSuccess(true);
-    } catch (err: any) {
+    } catch (err) {
       setParticipationError(
-        err.response?.data?.message ||
-          "Failed to save class participation. Please try again.",
+        errorMessage(err, "Failed to save class participation. Please try again."),
       );
 
       // The save was rejected — nothing changed on the server, so revert
@@ -214,13 +154,12 @@ export default function BecePulseMockDetailPage() {
 
     try {
       await updateMockStatus(mockId, !mock.isActive);
-      await loadAll();
+      apply(await fetchMockPage(mockId));
       setStatusSuccess(true);
       notify(mock.isActive ? "Mock closed." : "Mock opened.");
-    } catch (err: any) {
+    } catch (err) {
       setStatusError(
-        err.response?.data?.message ||
-          "Failed to update this Mock's status. Please try again.",
+        errorMessage(err, "Failed to update this Mock's status. Please try again."),
       );
     } finally {
       setUpdatingStatus(false);
@@ -371,9 +310,9 @@ export default function BecePulseMockDetailPage() {
         </p>
 
         <p className="mt-3 text-sm text-muted-foreground">
-          Selecting a class saves its current BECE subject configuration
-          with this Mock. Later changes to a class&apos;s BECE
-          configuration will not affect Mocks it has already joined.
+          A class needs its BECE subjects chosen first (Classes → the class →
+          BECE subjects). Joining saves that setup with this Mock, so later
+          changes don&apos;t affect mocks a class has already joined.
         </p>
 
         {allClasses.length === 0 ? (
@@ -416,7 +355,7 @@ export default function BecePulseMockDetailPage() {
                       label={
                         readinessByClassId[schoolClass.id]
                           ? "Ready"
-                          : "Not configured"
+                          : "Needs BECE setup"
                       }
                       tone={
                         readinessByClassId[schoolClass.id] ? "green" : "gray"

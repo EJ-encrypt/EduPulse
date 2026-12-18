@@ -37,13 +37,29 @@ export async function ensureDemoIdentity(prisma: PrismaClient) {
     });
     console.log(`Renamed "${OLD_SCHOOL_NAME}" to "${SCHOOL_NAME}".`);
   }
-  const staff: [string, { email: string; firstName?: string; lastName?: string }][] = [
+  const staff: [
+    string,
+    { email: string; firstName?: string; lastName?: string },
+  ][] = [
     [`admin@${OLD_DOMAIN}`, { email: `admin@${DOMAIN}` }],
-    [`kwame.mensah@${OLD_DOMAIN}`, { email: `bismark.mensah@${DOMAIN}`, firstName: 'Sir Bismark', lastName: 'Mensah' }],
-    [`abena.owusu@${OLD_DOMAIN}`, { email: `divine@${DOMAIN}`, firstName: 'Madam', lastName: 'Divine' }],
+    [
+      `kwame.mensah@${OLD_DOMAIN}`,
+      {
+        email: `bismark.mensah@${DOMAIN}`,
+        firstName: 'Sir Bismark',
+        lastName: 'Mensah',
+      },
+    ],
+    [
+      `abena.owusu@${OLD_DOMAIN}`,
+      { email: `divine@${DOMAIN}`, firstName: 'Madam', lastName: 'Divine' },
+    ],
   ];
   for (const [oldEmail, data] of staff) {
-    const { count } = await prisma.user.updateMany({ where: { email: oldEmail, schoolId: school.id }, data });
+    const { count } = await prisma.user.updateMany({
+      where: { email: oldEmail, schoolId: school.id },
+      data,
+    });
     if (count) console.log(`Updated ${oldEmail} -> ${data.email}`);
   }
 }
@@ -79,16 +95,23 @@ function rand(): number {
 }
 
 function score(ability: number) {
-  return Math.max(12, Math.min(100, Math.round(ability * 100 + (rand() - 0.5) * 20)));
+  return Math.max(
+    12,
+    Math.min(100, Math.round(ability * 100 + (rand() - 0.5) * 20)),
+  );
 }
 
 export async function ensureDemoMocks(prisma: PrismaClient) {
-  const school = await prisma.school.findFirst({ where: { name: SCHOOL_NAME } });
+  const school = await prisma.school.findFirst({
+    where: { name: SCHOOL_NAME },
+  });
   if (!school) {
     console.log(`"${SCHOOL_NAME}" not found; run seed:demo first.`);
     return;
   }
-  const jhs3 = await prisma.class.findFirst({ where: { schoolId: school.id, level: 'JHS 3' } });
+  const jhs3 = await prisma.class.findFirst({
+    where: { schoolId: school.id, level: 'JHS 3' },
+  });
   if (!jhs3) return;
 
   const config = await prisma.beceSubjectConfig.findMany({
@@ -99,23 +122,40 @@ export async function ensureDemoMocks(prisma: PrismaClient) {
     where: { classId: jhs3.id, role: 'STUDENT' },
     select: { id: true, firstName: true, lastName: true },
   });
-  const assignments = await prisma.teachingAssignment.findMany({ where: { classId: jhs3.id } });
+  const assignments = await prisma.teachingAssignment.findMany({
+    where: { classId: jhs3.id },
+  });
   const fallbackTeacher = assignments[0]?.teacherId;
   if (!fallbackTeacher || !config.length) return;
   const teacherFor = (subjectId: string) =>
-    assignments.find((a) => a.subjectId === subjectId)?.teacherId ?? fallbackTeacher;
+    assignments.find((a) => a.subjectId === subjectId)?.teacherId ??
+    fallbackTeacher;
 
-  const fill = async (mockId: string, mockClassId: string, change: (name: string) => number) => {
+  const fill = async (
+    mockId: string,
+    mockClassId: string,
+    change: (name: string) => number,
+  ) => {
     await prisma.mockClassRequiredSubject.createMany({
-      data: config.map((c) => ({ mockClassId, subjectId: c.subjectId, category: c.category as BeceSubjectCategory })),
+      data: config.map((c) => ({
+        mockClassId,
+        subjectId: c.subjectId,
+        category: c.category as BeceSubjectCategory,
+      })),
       skipDuplicates: true,
     });
-    const existing = await prisma.mockResult.findMany({ where: { mockId, classId: jhs3.id }, select: { studentId: true, subjectId: true } });
+    const existing = await prisma.mockResult.findMany({
+      where: { mockId, classId: jhs3.id },
+      select: { studentId: true, subjectId: true },
+    });
     const have = new Set(existing.map((r) => `${r.studentId}:${r.subjectId}`));
     let added = 0;
     for (const student of students) {
       const name = `${student.firstName} ${student.lastName}`;
-      const ability = Math.min(0.98, Math.max(0.2, (ABILITY[name] ?? 0.6) + change(name)));
+      const ability = Math.min(
+        0.98,
+        Math.max(0.2, (ABILITY[name] ?? 0.6) + change(name)),
+      );
       for (const c of config) {
         if (have.has(`${student.id}:${c.subjectId}`)) continue;
         const raw = score(ability);
@@ -138,28 +178,55 @@ export async function ensureDemoMocks(prisma: PrismaClient) {
   };
 
   // Mock 1: add the electives that were missing.
-  const mock1 = await prisma.mock.findFirst({ where: { schoolId: school.id, mockNumber: 1 } });
+  const mock1 = await prisma.mock.findFirst({
+    where: { schoolId: school.id, mockNumber: 1 },
+  });
   if (mock1) {
-    const mc1 = await prisma.mockClass.findUnique({ where: { mockId_classId: { mockId: mock1.id, classId: jhs3.id } } });
+    const mc1 = await prisma.mockClass.findUnique({
+      where: { mockId_classId: { mockId: mock1.id, classId: jhs3.id } },
+    });
     if (mc1) {
       const added = await fill(mock1.id, mc1.id, () => 0);
-      await prisma.mockClassCompletion.upsert({ where: { mockClassId: mc1.id }, create: { mockClassId: mc1.id }, update: {} });
+      await prisma.mockClassCompletion.upsert({
+        where: { mockClassId: mc1.id },
+        create: { mockClassId: mc1.id },
+        update: {},
+      });
       console.log(`Mock 1: ${added} results added.`);
     }
   }
 
   // Mock 2: create it if missing.
-  let mock2 = await prisma.mock.findFirst({ where: { schoolId: school.id, mockNumber: 2 } });
+  let mock2 = await prisma.mock.findFirst({
+    where: { schoolId: school.id, mockNumber: 2 },
+  });
   if (!mock2) {
     mock2 = await prisma.mock.create({
-      data: { schoolId: school.id, mockNumber: 2, name: 'Second Term Mock', date: new Date(Date.now() - 4 * 86_400_000) },
+      data: {
+        schoolId: school.id,
+        mockNumber: 2,
+        name: 'Second Term Mock',
+        date: new Date(Date.now() - 4 * 86_400_000),
+      },
     });
   }
   const mc2 =
-    (await prisma.mockClass.findUnique({ where: { mockId_classId: { mockId: mock2.id, classId: jhs3.id } } })) ??
-    (await prisma.mockClass.create({ data: { mockId: mock2.id, classId: jhs3.id } }));
-  const added2 = await fill(mock2.id, mc2.id, (name) => MOCK2_CHANGE[name] ?? 0.05);
-  await prisma.mockClassCompletion.upsert({ where: { mockClassId: mc2.id }, create: { mockClassId: mc2.id }, update: {} });
+    (await prisma.mockClass.findUnique({
+      where: { mockId_classId: { mockId: mock2.id, classId: jhs3.id } },
+    })) ??
+    (await prisma.mockClass.create({
+      data: { mockId: mock2.id, classId: jhs3.id },
+    }));
+  const added2 = await fill(
+    mock2.id,
+    mc2.id,
+    (name) => MOCK2_CHANGE[name] ?? 0.05,
+  );
+  await prisma.mockClassCompletion.upsert({
+    where: { mockClassId: mc2.id },
+    create: { mockClassId: mc2.id },
+    update: {},
+  });
   console.log(`Mock 2: ${added2} results added.`);
 }
 

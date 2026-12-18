@@ -25,7 +25,6 @@ export function rawScoreToGrade(
   rawScore: number,
   maxScore: number,
 ): number | null {
-
   if (maxScore <= 0) {
     throw new Error('maxScore must be greater than 0');
   }
@@ -57,5 +56,4 @@ export function rawScoreToGrade(
   }
 
   return tier.grade;
-
 }

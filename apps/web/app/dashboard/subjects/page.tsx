@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 
@@ -12,12 +13,6 @@ import {
   updateTopic,
   type Topic,
 } from "@/services/topics.service";
-import {
-  getBeceSubjectConfig,
-  setBeceSubjectConfig,
-  type BeceSubjectCategory,
-  type BeceSubjectConfigEntry,
-} from "@/services/bece-pulse.service";
 import { useApp } from "@/components/providers/app-providers";
 
 interface Subject {
@@ -124,108 +119,58 @@ export default function SubjectsPage() {
   const [topicActionError, setTopicActionError] =
     useState("");
 
-  // BECE Subject Configuration — independent of the Subject/performance
-  // workflow above, since this configuration is scoped by Class, not Subject.
-  const [selectedBeceClassId, setSelectedBeceClassId] =
-    useState("");
-
-  const [beceConfigSubjects, setBeceConfigSubjects] =
-    useState<BeceSubjectConfigEntry[]>([]);
-
-  const [beceCategoryDraft, setBeceCategoryDraft] =
-    useState<Record<string, BeceSubjectCategory | "">>({});
-
-  const [loadingBeceConfig, setLoadingBeceConfig] =
-    useState(false);
-
-  const [beceConfigError, setBeceConfigError] =
-    useState("");
-
-  const [savingBeceConfig, setSavingBeceConfig] =
-    useState(false);
-
-  const [beceSaveError, setBeceSaveError] =
-    useState("");
-
-  const [beceSaveSuccess, setBeceSaveSuccess] =
-    useState(false);
-
-  async function loadInitialData() {
-    try {
-      const [subjectsData, classesData] = await Promise.all([
-        getSubjects(),
-        getSchoolClasses(),
-      ]);
-
-      setSubjects(subjectsData);
-      setAllClasses(classesData);
-    } catch (err: any) {
-      setLoadError(
-        err.response?.data?.message ||
-          "Failed to load subjects and classes.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadInitialData();
+    Promise.all([getSubjects(), getSchoolClasses()])
+      .then(([subjectsData, classesData]) => {
+        setSubjects(subjectsData);
+        setAllClasses(classesData);
+      })
+      .catch((err) => setLoadError(errorMessage(err, "Failed to load subjects and classes.")))
+      .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    if (!selectedSubjectId) {
-      setCompatibleClasses([]);
-      setSelectedClassId("");
-      setPerformance(null);
-      return;
-    }
+  /** Picking a subject clears everything that depended on the old one. */
+  function selectSubject(subjectId: string) {
+    setSelectedSubjectId(subjectId);
+    setCompatibleClasses([]);
+    setLoadingCompatibleClasses(subjectId !== "");
+    selectClass("");
+    setTopics([]);
+    setTopicsError("");
+    setLoadingTopics(subjectId !== "");
+    setShowAddTopicForm(false);
+    setNewTopicName("");
+    setCreateTopicError("");
+    setEditingTopicId(null);
+    setTopicActionError("");
+  }
 
+  function selectClass(classId: string) {
+    setSelectedClassId(classId);
+    setPerformance(null);
+    setPerformanceError("");
+    setLoadingPerformance(classId !== "");
+  }
+
+  // Classes that offer the selected subject.
+  useEffect(() => {
+    if (!selectedSubjectId) return;
     let cancelled = false;
 
-    async function loadCompatibleClasses() {
-      setLoadingCompatibleClasses(true);
-      setSelectedClassId("");
-      setPerformance(null);
-      setPerformanceError("");
-
-      try {
-        const results = await Promise.all(
-          allClasses.map(async (schoolClass) => {
-            const assignments = await getClassSubjects(
-              schoolClass.id,
-            );
-
-            const offersSubject = assignments.some(
-              (assignment: any) =>
-                assignment.subjectId === selectedSubjectId,
-            );
-
-            return offersSubject ? schoolClass : null;
-          }),
-        );
-
+    Promise.all(
+      allClasses.map((schoolClass) =>
+        getClassSubjects(schoolClass.id).then((assignments: Array<{ subjectId: string }>) =>
+          assignments.some((assignment) => assignment.subjectId === selectedSubjectId) ? schoolClass : null,
+        ),
+      ),
+    )
+      .then((results) => {
         if (!cancelled) {
-          setCompatibleClasses(
-            results.filter(
-              (schoolClass): schoolClass is SchoolClass =>
-                schoolClass !== null,
-            ),
-          );
+          setCompatibleClasses(results.filter((c): c is SchoolClass => c !== null));
         }
-      } catch (error) {
-        console.error(
-          "Failed to load compatible classes:",
-          error,
-        );
-      } finally {
-        if (!cancelled) {
-          setLoadingCompatibleClasses(false);
-        }
-      }
-    }
-
-    loadCompatibleClasses();
+      })
+      .catch((error: unknown) => console.error("Failed to load compatible classes:", error))
+      .finally(() => !cancelled && setLoadingCompatibleClasses(false));
 
     return () => {
       cancelled = true;
@@ -233,41 +178,13 @@ export default function SubjectsPage() {
   }, [selectedSubjectId, allClasses]);
 
   useEffect(() => {
-    if (!selectedSubjectId || !selectedClassId) {
-      setPerformance(null);
-      return;
-    }
-
+    if (!selectedSubjectId || !selectedClassId) return;
     let cancelled = false;
 
-    async function loadPerformance() {
-      setLoadingPerformance(true);
-      setPerformanceError("");
-
-      try {
-        const data = await getSubjectPerformance(
-          selectedClassId,
-          selectedSubjectId,
-        );
-
-        if (!cancelled) {
-          setPerformance(data);
-        }
-      } catch (err: any) {
-        if (!cancelled) {
-          setPerformanceError(
-            err.response?.data?.message ||
-              "Failed to load performance data.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingPerformance(false);
-        }
-      }
-    }
-
-    loadPerformance();
+    getSubjectPerformance(selectedClassId, selectedSubjectId)
+      .then((data) => !cancelled && setPerformance(data))
+      .catch((err) => !cancelled && setPerformanceError(errorMessage(err, "Failed to load performance data.")))
+      .finally(() => !cancelled && setLoadingPerformance(false));
 
     return () => {
       cancelled = true;
@@ -275,136 +192,18 @@ export default function SubjectsPage() {
   }, [selectedSubjectId, selectedClassId]);
 
   useEffect(() => {
-    setShowAddTopicForm(false);
-    setNewTopicName("");
-    setCreateTopicError("");
-    setEditingTopicId(null);
-    setTopicActionError("");
-
-    if (!selectedSubjectId) {
-      setTopics([]);
-      return;
-    }
-
+    if (!selectedSubjectId) return;
     let cancelled = false;
 
-    setLoadingTopics(true);
-    setTopicsError("");
-
     getSubjectTopics(selectedSubjectId)
-      .then((data: Topic[]) => {
-        if (!cancelled) {
-          setTopics(data);
-        }
-      })
-      .catch((err: any) => {
-        if (!cancelled) {
-          setTopicsError(
-            err.response?.data?.message ||
-              "Failed to load topics.",
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingTopics(false);
-        }
-      });
+      .then((data: Topic[]) => !cancelled && setTopics(data))
+      .catch((err: unknown) => !cancelled && setTopicsError(errorMessage(err, "Failed to load topics.")))
+      .finally(() => !cancelled && setLoadingTopics(false));
 
     return () => {
       cancelled = true;
     };
   }, [selectedSubjectId]);
-
-  useEffect(() => {
-    setBeceSaveError("");
-    setBeceSaveSuccess(false);
-
-    if (!selectedBeceClassId) {
-      setBeceConfigSubjects([]);
-      setBeceCategoryDraft({});
-      return;
-    }
-
-    let cancelled = false;
-
-    setLoadingBeceConfig(true);
-    setBeceConfigError("");
-
-    getBeceSubjectConfig(selectedBeceClassId)
-      .then((data: { subjects: BeceSubjectConfigEntry[] }) => {
-        if (!cancelled) {
-          setBeceConfigSubjects(data.subjects);
-
-          const draft: Record<string, BeceSubjectCategory | ""> = {};
-
-          data.subjects.forEach((entry) => {
-            draft[entry.subjectId] = entry.category ?? "";
-          });
-
-          setBeceCategoryDraft(draft);
-        }
-      })
-      .catch((err: any) => {
-        if (!cancelled) {
-          setBeceConfigError(
-            err.response?.data?.message ||
-              "Failed to load BECE subject configuration.",
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingBeceConfig(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedBeceClassId]);
-
-  function handleBeceCategoryChange(
-    subjectId: string,
-    value: BeceSubjectCategory | "",
-  ) {
-    setBeceCategoryDraft((prev) => ({
-      ...prev,
-      [subjectId]: value,
-    }));
-
-    setBeceSaveSuccess(false);
-  }
-
-  async function handleSaveBeceConfig() {
-    setSavingBeceConfig(true);
-    setBeceSaveError("");
-    setBeceSaveSuccess(false);
-
-    const subjects = Object.entries(beceCategoryDraft)
-      .filter(([, category]) => category !== "")
-      .map(([subjectId, category]) => ({
-        subjectId,
-        category: category as BeceSubjectCategory,
-      }));
-
-    try {
-      const updated = await setBeceSubjectConfig(
-        selectedBeceClassId,
-        subjects,
-      );
-
-      setBeceConfigSubjects(updated.subjects);
-      setBeceSaveSuccess(true);
-    } catch (err: any) {
-      setBeceSaveError(
-        err.response?.data?.message ||
-          "Failed to save BECE subject configuration. Please try again.",
-      );
-    } finally {
-      setSavingBeceConfig(false);
-    }
-  }
 
   async function handleCreateTopic(e: React.FormEvent) {
     e.preventDefault();
@@ -431,10 +230,9 @@ export default function SubjectsPage() {
       setNewTopicName("");
       setShowAddTopicForm(false);
       notify("Topic added.");
-    } catch (err: any) {
+    } catch (err) {
       setCreateTopicError(
-        err.response?.data?.message ||
-          "Failed to create topic. Please try again.",
+        errorMessage(err, "Failed to create topic. Please try again."),
       );
     } finally {
       setCreatingTopic(false);
@@ -463,10 +261,9 @@ export default function SubjectsPage() {
 
       setEditingTopicId(null);
       notify("Topic renamed.");
-    } catch (err: any) {
+    } catch (err) {
       setTopicActionError(
-        err.response?.data?.message ||
-          "Failed to rename this topic. Please try again.",
+        errorMessage(err, "Failed to rename this topic. Please try again."),
       );
     } finally {
       setSavingTopicId(null);
@@ -488,10 +285,9 @@ export default function SubjectsPage() {
         ),
       );
       notify(updated.isActive ? "Topic turned on." : "Topic turned off.");
-    } catch (err: any) {
+    } catch (err) {
       setTopicActionError(
-        err.response?.data?.message ||
-          "Failed to update this topic. Please try again.",
+        errorMessage(err, "Failed to update this topic. Please try again."),
       );
     } finally {
       setSavingTopicId(null);
@@ -538,9 +334,7 @@ export default function SubjectsPage() {
 
               <select
                 value={selectedSubjectId}
-                onChange={(e) =>
-                  setSelectedSubjectId(e.target.value)
-                }
+                onChange={(e) => selectSubject(e.target.value)}
                 className="w-64 rounded-md border p-2"
               >
                 <option value="">
@@ -566,9 +360,7 @@ export default function SubjectsPage() {
 
                 <select
                   value={selectedClassId}
-                  onChange={(e) =>
-                    setSelectedClassId(e.target.value)
-                  }
+                  onChange={(e) => selectClass(e.target.value)}
                   disabled={loadingCompatibleClasses}
                   className="w-64 rounded-md border p-2 disabled:opacity-50"
                 >
@@ -785,125 +577,6 @@ export default function SubjectsPage() {
               </div>
             </div>
           )}
-
-          <div className="mt-6 border-t pt-6">
-            <h2 className="text-lg font-semibold">
-              BECE Subject Configuration
-            </h2>
-
-            <p className="mt-1 text-sm text-muted-foreground">
-              Choose which of a class&apos;s offered subjects count toward
-              BECE Pulse, and whether each is Core or Eligible.
-            </p>
-
-            <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium">
-                Class
-              </label>
-
-              <select
-                value={selectedBeceClassId}
-                onChange={(e) =>
-                  setSelectedBeceClassId(e.target.value)
-                }
-                className="w-64 rounded-md border p-2"
-              >
-                <option value="">
-                  Select a class
-                </option>
-
-                {allClasses.map((schoolClass) => (
-                  <option
-                    key={schoolClass.id}
-                    value={schoolClass.id}
-                  >
-                    {schoolClass.level}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedBeceClassId && (
-              <div className="mt-4">
-                {loadingBeceConfig ? (
-                  <p className="text-sm text-muted-foreground">
-                    Loading BECE subject configuration...
-                  </p>
-                ) : beceConfigError ? (
-                  <p className="text-sm text-destructive">
-                    {beceConfigError}
-                  </p>
-                ) : beceConfigSubjects.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    This class has no subjects assigned yet. Assign
-                    subjects to this class before configuring BECE Pulse.
-                  </p>
-                ) : (
-                  <>
-                    <ul className="divide-y ep-card">
-                      {beceConfigSubjects.map((entry) => (
-                        <li
-                          key={entry.subjectId}
-                          className="flex items-center justify-between gap-4 px-4 py-3"
-                        >
-                          <span className="text-sm font-medium">
-                            {entry.subjectName}
-                          </span>
-
-                          <select
-                            value={
-                              beceCategoryDraft[entry.subjectId] ?? ""
-                            }
-                            onChange={(e) =>
-                              handleBeceCategoryChange(
-                                entry.subjectId,
-                                e.target.value as BeceSubjectCategory | "",
-                              )
-                            }
-                            className="w-48 rounded-md border p-2 text-sm"
-                          >
-                            <option value="">
-                              Not in BECE
-                            </option>
-                            <option value="CORE">
-                              Core
-                            </option>
-                            <option value="ELIGIBLE">
-                              Eligible
-                            </option>
-                          </select>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-4 flex items-center gap-3">
-                      <button
-                        onClick={handleSaveBeceConfig}
-                        disabled={savingBeceConfig}
-                        className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
-                      >
-                        {savingBeceConfig
-                          ? "Saving..."
-                          : "Save Configuration"}
-                      </button>
-
-                      {beceSaveSuccess && (
-                        <span className="text-sm text-brand-strong">
-                          Saved.
-                        </span>
-                      )}
-
-                      {beceSaveError && (
-                        <span className="text-sm text-destructive">
-                          {beceSaveError}
-                        </span>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
 
           {selectedSubject && selectedClass && (
             <div className="mt-6 border-t pt-6">

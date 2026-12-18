@@ -64,10 +64,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [preferences, setState] = useState<Preferences>(DEFAULT_PREFERENCES);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);
+  // Latest preferences for callbacks; kept in step by commit().
   const prefsRef = useRef(preferences);
-  prefsRef.current = preferences;
 
   const commit = useCallback((prefs: Preferences) => {
+    prefsRef.current = prefs;
     setState(prefs);
     apply(prefs);
     window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(prefs));
@@ -83,8 +84,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   }, [commit]);
 
   useEffect(() => {
-    commit(readCached());
-    reloadPreferences();
+    // Cached first (instant), then the server copy.
+    void Promise.resolve(readCached()).then(commit).then(reloadPreferences);
     // Follow the operating system when the theme is "system".
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => apply(prefsRef.current);

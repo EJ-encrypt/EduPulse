@@ -1,7 +1,13 @@
-import { IsDateString, IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export class CreateMockDto {
-
   @IsInt()
   @Min(1)
   mockNumber: number;
@@ -13,5 +19,4 @@ export class CreateMockDto {
   @IsOptional()
   @IsDateString()
   date?: string;
-
 }

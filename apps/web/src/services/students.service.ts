@@ -1,22 +1,5 @@
 import api from "@/lib/axios";
 
-export interface CreateStudentPayload {
-  firstName: string;
-  lastName: string;
-  classId: string;
-}
-
-export async function createStudent(
-  data: CreateStudentPayload,
-) {
-  const response = await api.post(
-    "/students",
-    data,
-  );
-
-  return response.data;
-}
-
 export async function updateStudentStatus(
   studentId: string,
   isActive: boolean,

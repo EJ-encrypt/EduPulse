@@ -32,12 +32,24 @@ export class PastQuestionsAdminService {
         total: number;
         ours: number;
         theory: number;
-        topics: Array<{ topic: string; shared: number; ours: number; theory: number }>;
+        topics: Array<{
+          topic: string;
+          shared: number;
+          ours: number;
+          theory: number;
+        }>;
         years: number[];
       }
     >();
     for (const g of groups) {
-      const entry = subjects.get(g.subject) ?? { subject: g.subject, total: 0, ours: 0, theory: 0, topics: [], years: [] };
+      const entry = subjects.get(g.subject) ?? {
+        subject: g.subject,
+        total: 0,
+        ours: 0,
+        theory: 0,
+        topics: [],
+        years: [],
+      };
       let topic = entry.topics.find((t) => t.topic === g.topic);
       if (!topic) {
         topic = { topic: g.topic, shared: 0, ours: 0, theory: 0 };
@@ -60,26 +72,39 @@ export class PastQuestionsAdminService {
       subjects.get(y.subject)?.years.push(y.year!);
     }
     return [...subjects.values()]
-      .map((s) => ({ ...s, topics: s.topics.sort((a, b) => a.topic.localeCompare(b.topic)), years: s.years.sort() }))
+      .map((s) => ({
+        ...s,
+        topics: s.topics.sort((a, b) => a.topic.localeCompare(b.topic)),
+        years: s.years.sort(),
+      }))
       .sort((a, b) => a.subject.localeCompare(b.subject));
   }
 
   async import(schoolId: string, dto: ImportQuestionsDto) {
-    const ids = dto.questions.map((q) => q.id).filter((id): id is string => Boolean(id));
+    const ids = dto.questions
+      .map((q) => q.id)
+      .filter((id): id is string => Boolean(id));
     if (new Set(ids).size !== ids.length) {
-      throw new BadRequestException('Two or more questions in the file share the same id.');
+      throw new BadRequestException(
+        'Two or more questions in the file share the same id.',
+      );
     }
     // Never let a school overwrite the shared bank or another school's questions.
     const clash = ids.length
       ? await this.prisma.pastQuestion.findFirst({
           // schoolId null (shared bank) must count as a clash too; NOT { schoolId }
           // alone would skip those rows because SQL NULL never equals anything.
-          where: { id: { in: ids }, OR: [{ schoolId: null }, { schoolId: { not: schoolId } }] },
+          where: {
+            id: { in: ids },
+            OR: [{ schoolId: null }, { schoolId: { not: schoolId } }],
+          },
           select: { id: true },
         })
       : null;
     if (clash) {
-      throw new BadRequestException(`Question id "${clash.id}" is already used. Give your questions different ids.`);
+      throw new BadRequestException(
+        `Question id "${clash.id}" is already used. Give your questions different ids.`,
+      );
     }
 
     let created = 0;
@@ -104,11 +129,21 @@ export class PastQuestionsAdminService {
         schoolId,
       };
       if (q.id) {
-        const existing = await this.prisma.pastQuestion.findUnique({ where: { id: q.id }, select: { id: true } });
-        await this.prisma.pastQuestion.upsert({ where: { id: q.id }, create: { id: q.id, ...data }, update: data });
-        existing ? updated++ : created++;
+        const existing = await this.prisma.pastQuestion.findUnique({
+          where: { id: q.id },
+          select: { id: true },
+        });
+        await this.prisma.pastQuestion.upsert({
+          where: { id: q.id },
+          create: { id: q.id, ...data },
+          update: data,
+        });
+        if (existing) updated++;
+        else created++;
       } else {
-        await this.prisma.pastQuestion.create({ data: { id: randomUUID(), ...data } });
+        await this.prisma.pastQuestion.create({
+          data: { id: randomUUID(), ...data },
+        });
         created++;
       }
     }

@@ -16,10 +16,10 @@ import { ClassInsights } from "@/components/teacher/class-insights";
 import {
   getTeacherDashboard,
   getMyClasses,
-  getClassSubjectPerformance,
 } from "@/services/teacher-dashboard.service";
 import { AnimatedValue } from "@/components/ui/animated-value";
 import { PageLoader } from "@/components/ui/page-loader";
+import { errorMessage } from "@/lib/errors";
 
 interface AssignmentSummaryRow {
   classId: string;
@@ -42,13 +42,6 @@ interface ClassGroup {
   subjects: { id: string; name: string }[];
 }
 
-interface ClassSubjectPerformance {
-  classId: string;
-  className: string;
-  subjectId: string;
-  subjectName: string;
-  students: { studentId: string; name: string }[];
-}
 
 export default function TeacherDashboardPage() {
   const [loading, setLoading] =
@@ -68,12 +61,6 @@ export default function TeacherDashboardPage() {
 
   const [selectedSubjectId, setSelectedSubjectId] =
     useState<string | null>(null);
-
-  const [performance, setPerformance] =
-    useState<ClassSubjectPerformance | null>(null);
-
-  const [loadingPerformance, setLoadingPerformance] =
-    useState(false);
 
   useEffect(() => {
 
@@ -100,11 +87,10 @@ export default function TeacherDashboardPage() {
           }
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         setError(
-          err.response?.data?.message ||
-            "Failed to load your dashboard.",
+          errorMessage(err, "Failed to load your dashboard."),
         );
 
       } finally {
@@ -116,43 +102,6 @@ export default function TeacherDashboardPage() {
     load();
 
   }, []);
-
-  useEffect(() => {
-
-    if (!selectedClassId || !selectedSubjectId) {
-      setPerformance(null);
-      return;
-    }
-
-    let cancelled = false;
-
-    setLoadingPerformance(true);
-
-    getClassSubjectPerformance(
-      selectedClassId,
-      selectedSubjectId,
-    )
-      .then((data) => {
-        if (!cancelled) {
-          setPerformance(data);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setPerformance(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingPerformance(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-
-  }, [selectedClassId, selectedSubjectId]);
 
   function handleSelectClass(classId: string) {
     setSelectedClassId(classId);

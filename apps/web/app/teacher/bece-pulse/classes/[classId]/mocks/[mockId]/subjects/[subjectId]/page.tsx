@@ -1,4 +1,7 @@
 "use client";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDate } from "@/lib/format";
+import { errorMessage } from "@/lib/errors";
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
@@ -16,38 +19,6 @@ import {
 } from "@/services/bece-pulse-teacher.service";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useApp } from "@/components/providers/app-providers";
-
-function StatusBadge({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: "green" | "gray";
-}) {
-  return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-        tone === "green"
-          ? "bg-brand-soft text-brand-strong"
-          : "bg-muted text-muted-foreground"
-      }`}
-    >
-      {label}
-    </span>
-  );
-}
-
-function formatDate(date: string | null) {
-  if (!date) {
-    return null;
-  }
-
-  return new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 export default function TeacherMockScoreEntryPage() {
   const { notify } = useApp();
@@ -81,10 +52,9 @@ export default function TeacherMockScoreEntryPage() {
     );
   }
 
+  // Callers reset loading/loadError first when reloading; the first load
+  // starts with loading=true already.
   async function loadAll(isCancelled?: () => boolean) {
-
-    setLoading(true);
-    setLoadError("");
 
     try {
 
@@ -151,11 +121,11 @@ export default function TeacherMockScoreEntryPage() {
 
       }
 
-    } catch (err: any) {
+    } catch (err) {
 
       if (!isCancelled?.()) {
         setLoadError(
-          err.response?.data?.message || "Failed to load this Mock.",
+          errorMessage(err, "Failed to load this Mock."),
         );
       }
 
@@ -175,12 +145,14 @@ export default function TeacherMockScoreEntryPage() {
 
     let cancelled = false;
 
-    loadAll(() => cancelled);
+    // Started from a promise callback so loadAll's state updates land after the effect.
+    void Promise.resolve().then(() => loadAll(() => cancelled));
 
     return () => {
       cancelled = true;
     };
-
+    // loadAll only reads these route params; listing it would refetch every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classId, mockId, subjectId]);
 
   function handleRawScoreChange(studentId: string, value: string) {
@@ -275,13 +247,14 @@ export default function TeacherMockScoreEntryPage() {
       setSubmitSuccess(true);
       notify("Scores saved.");
 
+      setLoading(true);
+      setLoadError("");
       await loadAll();
 
-    } catch (err: any) {
+    } catch (err) {
 
       setSubmitError(
-        err.response?.data?.message ||
-          "Failed to save scores. Please try again.",
+        errorMessage(err, "Failed to save scores. Please try again."),
       );
 
     } finally {

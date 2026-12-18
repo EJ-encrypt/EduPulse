@@ -1,4 +1,9 @@
-import { formatStudentId, prefixCandidates, schoolInitials, studentNumber } from './student-id.util';
+import {
+  formatStudentId,
+  prefixCandidates,
+  schoolInitials,
+  studentNumber,
+} from './student-id.util';
 
 describe('student IDs', () => {
   it('uses the school initials', () => {

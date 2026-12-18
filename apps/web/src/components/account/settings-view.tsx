@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import {
@@ -38,7 +39,7 @@ export function SettingsView() {
   useEffect(() => {
     getAccount()
       .then(setAccount)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load your account."));
+      .catch((err) => setError(errorMessage(err, "Failed to load your account.")));
   }, []);
 
   if (error) return <p className="text-destructive">{error}</p>;
@@ -281,9 +282,8 @@ function PasswordForm({ isStudent }: { isStudent: boolean }) {
       setNext("");
       setConfirm("");
       notify("Password changed. Use your new password next time you sign in.");
-    } catch (err: any) {
-      const message = err.response?.data?.message;
-      setError(Array.isArray(message) ? message[0] : message || "Couldn't change your password.");
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't change your password."));
     } finally {
       setSaving(false);
     }

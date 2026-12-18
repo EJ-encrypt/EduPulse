@@ -12,16 +12,9 @@ import { UpdateMockStatusDto } from './dto/update-mock-status.dto';
 
 @Injectable()
 export class MockService {
+  constructor(private readonly prisma: PrismaService) {}
 
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
-
-  async createMock(
-    schoolId: string,
-    dto: CreateMockDto,
-  ) {
-
+  async createMock(schoolId: string, dto: CreateMockDto) {
     const existing = await this.prisma.mock.findFirst({
       where: {
         schoolId,
@@ -43,13 +36,9 @@ export class MockService {
         date: dto.date ? new Date(dto.date) : null,
       },
     });
-
   }
 
-  async getMocks(
-    schoolId: string,
-  ) {
-
+  async getMocks(schoolId: string) {
     const mocks = await this.prisma.mock.findMany({
       where: {
         schoolId,
@@ -74,14 +63,9 @@ export class MockService {
       isActive: mock.isActive,
       participatingClassCount: mock._count.classes,
     }));
-
   }
 
-  async getMockDetail(
-    schoolId: string,
-    mockId: string,
-  ) {
-
+  async getMockDetail(schoolId: string, mockId: string) {
     const mock = await this.assertMockInSchool(schoolId, mockId);
 
     const mockClasses = await this.prisma.mockClass.findMany({
@@ -107,7 +91,6 @@ export class MockService {
     const teachersByKey = new Map<string, string[]>();
 
     if (classIds.length > 0) {
-
       const [studentCounts, resultCounts, assignments] = await Promise.all([
         this.prisma.user.groupBy({
           by: ['classId'],
@@ -141,11 +124,9 @@ export class MockService {
         list.push(`${row.teacher.firstName} ${row.teacher.lastName}`);
         teachersByKey.set(key, list);
       }
-
     }
 
     return {
-
       id: mock.id,
       mockNumber: mock.mockNumber,
       name: mock.name,
@@ -154,11 +135,9 @@ export class MockService {
 
       classes: mockClasses
         .map((mockClass) => {
-
           const totalStudents = studentCountByClass.get(mockClass.classId) ?? 0;
 
           return {
-
             classId: mockClass.classId,
             className: mockClass.class.level,
             finalized: mockClass.completion !== null,
@@ -179,16 +158,14 @@ export class MockService {
               .sort((a, b) =>
                 a.category === b.category
                   ? a.subjectName.localeCompare(b.subjectName)
-                  : a.category === 'CORE' ? -1 : 1,
+                  : a.category === 'CORE'
+                    ? -1
+                    : 1,
               ),
-
           };
-
         })
         .sort((a, b) => a.className.localeCompare(b.className)),
-
     };
-
   }
 
   /**
@@ -205,16 +182,13 @@ export class MockService {
     mockId: string,
     dto: SetMockClassesDto,
   ) {
-
     await this.assertMockInSchool(schoolId, mockId);
 
     const classIds = dto.classIds;
     const uniqueClassIds = new Set(classIds);
 
     if (uniqueClassIds.size !== classIds.length) {
-      throw new BadRequestException(
-        'Duplicate class in participation payload',
-      );
+      throw new BadRequestException('Duplicate class in participation payload');
     }
 
     const existingMockClasses = await this.prisma.mockClass.findMany({
@@ -227,16 +201,13 @@ export class MockService {
       existingMockClasses.map((mockClass) => mockClass.classId),
     );
 
-    const toAdd = classIds.filter(
-      (classId) => !existingClassIds.has(classId),
-    );
+    const toAdd = classIds.filter((classId) => !existingClassIds.has(classId));
 
     const toRemove = existingMockClasses.filter(
       (mockClass) => !uniqueClassIds.has(mockClass.classId),
     );
 
     for (const classId of toAdd) {
-
       const schoolClass = await this.prisma.class.findFirst({
         where: {
           id: classId,
@@ -259,11 +230,9 @@ export class MockService {
           `Class "${schoolClass.level}" has no BECE subject configuration and cannot join a Mock`,
         );
       }
-
     }
 
     for (const mockClass of toRemove) {
-
       const resultCount = await this.prisma.mockResult.count({
         where: {
           mockId,
@@ -282,13 +251,10 @@ export class MockService {
           'Cannot remove a class that already has Mock results or a finalized completion for this Mock',
         );
       }
-
     }
 
     await this.prisma.$transaction(async (tx) => {
-
       for (const mockClass of toRemove) {
-
         await tx.mockClassRequiredSubject.deleteMany({
           where: {
             mockClassId: mockClass.id,
@@ -300,11 +266,9 @@ export class MockService {
             id: mockClass.id,
           },
         });
-
       }
 
       for (const classId of toAdd) {
-
         const createdMockClass = await tx.mockClass.create({
           data: {
             mockId,
@@ -325,13 +289,10 @@ export class MockService {
             category: config.category,
           })),
         });
-
       }
-
     });
 
     return this.getMockDetail(schoolId, mockId);
-
   }
 
   /**
@@ -345,7 +306,6 @@ export class MockService {
     mockId: string,
     dto: UpdateMockStatusDto,
   ) {
-
     await this.assertMockInSchool(schoolId, mockId);
 
     return this.prisma.mock.update({
@@ -356,14 +316,9 @@ export class MockService {
         isActive: dto.isActive,
       },
     });
-
   }
 
-  private async assertMockInSchool(
-    schoolId: string,
-    mockId: string,
-  ) {
-
+  private async assertMockInSchool(schoolId: string, mockId: string) {
     const mock = await this.prisma.mock.findFirst({
       where: {
         id: mockId,
@@ -376,7 +331,5 @@ export class MockService {
     }
 
     return mock;
-
   }
-
 }

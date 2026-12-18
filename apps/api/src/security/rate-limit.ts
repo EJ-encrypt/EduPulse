@@ -20,7 +20,13 @@ export const THROTTLE_PER_ACCOUNT = 'perAccount';
 
 export const MINUTE_MS = 60_000;
 
-function clientIp(req: Record<string, any>): string {
+interface TrackedRequest {
+  ip?: string;
+  socket?: { remoteAddress?: string };
+  body?: { identifier?: unknown };
+}
+
+function clientIp(req: TrackedRequest): string {
   return req.ip ?? req.socket?.remoteAddress ?? 'unknown';
 }
 
@@ -40,11 +46,10 @@ export function rateLimitOptions(
         name: THROTTLE_PER_ACCOUNT,
         ttl: 15 * MINUTE_MS,
         limit: 10,
-        getTracker: (req) => {
+        getTracker: (req: TrackedRequest) => {
+          const raw = req.body?.identifier;
           const identifier =
-            typeof req.body?.identifier === 'string'
-              ? req.body.identifier.trim().toLowerCase()
-              : '';
+            typeof raw === 'string' ? raw.trim().toLowerCase() : '';
 
           return `${clientIp(req)}|${identifier}`;
         },

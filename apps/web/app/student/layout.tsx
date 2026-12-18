@@ -1,18 +1,17 @@
 "use client";
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
-  BookOpen,
   ClipboardList,
   ClipboardCheck,
   FileCheck2,
   TrendingUp,
   Target,
-  AlertTriangle,
-  User,
+  Trophy,
   Settings,
 } from "lucide-react";
 
@@ -26,14 +25,12 @@ import type { SidebarNavItem } from "@/components/layout/sidebar";
 
 const STUDENT_NAV: SidebarNavItem[] = [
   { label: "Dashboard", href: "/student", icon: LayoutDashboard },
-  { label: "Subjects", href: "/student/subjects", icon: BookOpen },
   { label: "Quizzes", href: "/student/quizzes", icon: ClipboardList },
-  { label: "Practice", href: "/student/practice", icon: Target, badge: "New" },
+  { label: "Practice", href: "/student/practice", icon: Target },
   { label: "Results", href: "/student/results", icon: FileCheck2 },
   { label: "BECE Pulse", href: "/student/bece-pulse", icon: ClipboardCheck },
-  { label: "Performance", href: "/student/performance", icon: TrendingUp },
-  { label: "Weak Areas", href: "/student/weak-areas", icon: AlertTriangle },
-  { label: "Profile", href: "/student/profile", icon: User },
+  { label: "My progress", href: "/student/progress", icon: TrendingUp },
+  { label: "Leaderboard", href: "/student/leaderboard", icon: Trophy },
   { label: "Settings", href: "/student/settings", icon: Settings },
 ];
 
@@ -79,14 +76,13 @@ export default function StudentLayout({
 
         setStudent(dashboard.student);
 
-      } catch (err: any) {
+      } catch (err) {
 
-        if (err.response?.status === 403) {
+        if (errorStatus(err) === 403) {
           setForbidden(true);
         } else {
           setError(
-            err.response?.data?.message ||
-              "Failed to load your account.",
+            errorMessage(err, "Failed to load your account."),
           );
         }
 

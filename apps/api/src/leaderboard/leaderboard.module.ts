@@ -6,14 +6,8 @@ import { LeaderboardService } from './leaderboard.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [
-    PrismaModule,
-  ],
-  controllers: [
-    LeaderboardController,
-  ],
-  providers: [
-    LeaderboardService,
-  ],
+  imports: [PrismaModule],
+  controllers: [LeaderboardController],
+  providers: [LeaderboardService],
 })
 export class LeaderboardModule {}

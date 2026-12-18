@@ -4,15 +4,9 @@ import { CreateSubjectDto } from './dto/create-subject.dto';
 
 @Injectable()
 export class SubjectsService {
+  constructor(private readonly prisma: PrismaService) {}
 
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
-
-  async createSubject(
-    schoolId: string,
-    dto: CreateSubjectDto,
-  ) {
+  async createSubject(schoolId: string, dto: CreateSubjectDto) {
     const existingSubject = await this.prisma.subject.findFirst({
       where: {
         schoolId,
@@ -34,9 +28,7 @@ export class SubjectsService {
     });
   }
 
-  async getSubjects(
-    schoolId: string,
-  ) {
+  async getSubjects(schoolId: string) {
     return this.prisma.subject.findMany({
       where: {
         schoolId,
@@ -46,5 +38,4 @@ export class SubjectsService {
       },
     });
   }
-
 }

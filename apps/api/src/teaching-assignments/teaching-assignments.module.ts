@@ -5,16 +5,9 @@ import { TeachingAssignmentsService } from './teaching-assignments.service';
 
 import { PrismaModule } from '../prisma/prisma.module';
 
-
 @Module({
-  imports: [
-    PrismaModule,
-  ],
-  controllers: [
-    TeachingAssignmentsController,
-  ],
-  providers: [
-    TeachingAssignmentsService,
-  ],
+  imports: [PrismaModule],
+  controllers: [TeachingAssignmentsController],
+  providers: [TeachingAssignmentsService],
 })
 export class TeachingAssignmentsModule {}

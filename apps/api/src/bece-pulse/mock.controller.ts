@@ -25,11 +25,10 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 
-
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 @Controller('bece-pulse')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class MockController {
-
   constructor(
     private readonly mockService: MockService,
     private readonly classResults: TeacherMockResultsService,
@@ -39,89 +38,57 @@ export class MockController {
   @Get('mocks/:mockId/classes/:classId/results')
   @Roles(Role.SCHOOL_ADMIN)
   getClassResults(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('mockId', ParseUUIDPipe) mockId: string,
     @Param('classId', ParseUUIDPipe) classId: string,
   ) {
-    return this.classResults.getClassResults(null, req.user.schoolId, classId, mockId);
+    return this.classResults.getClassResults(
+      null,
+      req.user.schoolId,
+      classId,
+      mockId,
+    );
   }
-
 
   @Post('mocks')
   @HttpCode(HttpStatus.CREATED)
   @Roles(Role.SCHOOL_ADMIN)
-  createMock(
-    @Req() req: any,
-    @Body() dto: CreateMockDto,
-  ) {
-
-    return this.mockService.createMock(
-      req.user.schoolId,
-      dto,
-    );
-
+  createMock(@Req() req: AuthenticatedRequest, @Body() dto: CreateMockDto) {
+    return this.mockService.createMock(req.user.schoolId, dto);
   }
-
 
   @Get('mocks')
   @Roles(Role.SCHOOL_ADMIN)
-  getMocks(
-    @Req() req: any,
-  ) {
-
-    return this.mockService.getMocks(
-      req.user.schoolId,
-    );
-
+  getMocks(@Req() req: AuthenticatedRequest) {
+    return this.mockService.getMocks(req.user.schoolId);
   }
-
 
   @Get('mocks/:mockId')
   @Roles(Role.SCHOOL_ADMIN)
   getMockDetail(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('mockId') mockId: string,
   ) {
-
-    return this.mockService.getMockDetail(
-      req.user.schoolId,
-      mockId,
-    );
-
+    return this.mockService.getMockDetail(req.user.schoolId, mockId);
   }
-
 
   @Put('mocks/:mockId/classes')
   @Roles(Role.SCHOOL_ADMIN)
   setMockClasses(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('mockId') mockId: string,
     @Body() dto: SetMockClassesDto,
   ) {
-
-    return this.mockService.setMockClasses(
-      req.user.schoolId,
-      mockId,
-      dto,
-    );
-
+    return this.mockService.setMockClasses(req.user.schoolId, mockId, dto);
   }
-
 
   @Patch('mocks/:mockId/status')
   @Roles(Role.SCHOOL_ADMIN)
   setMockActive(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('mockId') mockId: string,
     @Body() dto: UpdateMockStatusDto,
   ) {
-
-    return this.mockService.setMockActive(
-      req.user.schoolId,
-      mockId,
-      dto,
-    );
-
+    return this.mockService.setMockActive(req.user.schoolId, mockId, dto);
   }
-
 }

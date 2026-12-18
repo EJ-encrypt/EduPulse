@@ -1,5 +1,7 @@
 "use client";
 
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDate } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -10,38 +12,7 @@ import {
   type StudentMockDetail,
 } from "@/services/bece-pulse-student.service";
 import { PageLoader } from "@/components/ui/page-loader";
-
-function StatusBadge({
-  label,
-  tone,
-}: {
-  label: string;
-  tone: "green" | "gray";
-}) {
-  return (
-    <span
-      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-        tone === "green"
-          ? "bg-brand-soft text-brand-strong"
-          : "bg-muted text-muted-foreground"
-      }`}
-    >
-      {label}
-    </span>
-  );
-}
-
-function formatDate(date: string | null) {
-  if (!date) {
-    return null;
-  }
-
-  return new Date(date).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 export default function StudentMockDetailPage() {
   const params = useParams();
@@ -74,19 +45,19 @@ export default function StudentMockDetailPage() {
           setResult(data);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (cancelled) {
           return;
         }
 
-        if (err.response?.status === 409) {
+        if (errorStatus(err) === 409) {
           setPending(true);
-        } else if (err.response?.status === 404) {
+        } else if (errorStatus(err) === 404) {
           setLoadError("Mock not found.");
         } else {
           setLoadError(
-            err.response?.data?.message || "Failed to load this Mock's results.",
+            errorMessage(err, "Failed to load this Mock's results."),
           );
         }
 
@@ -202,7 +173,7 @@ export default function StudentMockDetailPage() {
 
       <div className="mt-6">
         <h3 className="text-sm font-semibold uppercase text-muted-foreground">
-          Eligible Subjects
+          Elective Subjects
         </h3>
 
         <ul className="mt-2 divide-y ep-card">

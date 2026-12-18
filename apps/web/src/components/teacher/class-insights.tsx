@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/page-loader";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
 
 const BAR: Record<TopicStatus, string> = {
   weak: "bg-destructive",
@@ -19,16 +20,19 @@ const BAR: Record<TopicStatus, string> = {
 
 /** Real figures for one class + subject on the teacher dashboard. */
 export function ClassInsights({ classId, subjectId }: { classId: string; subjectId: string }) {
-  const [data, setData] = useState<TeacherClassSubject | null>(null);
-  const [error, setError] = useState("");
+  const key = `${classId}:${subjectId}`;
+  const [result, setResult] = useState<{ key: string; data?: TeacherClassSubject; error?: string } | null>(null);
 
   useEffect(() => {
-    setData(null);
-    setError("");
     getTeacherClassSubject(classId, subjectId)
-      .then(setData)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load class figures."));
-  }, [classId, subjectId]);
+      .then((d) => setResult({ key, data: d }))
+      .catch((err) => setResult({ key, error: errorMessage(err, "Failed to load class figures.") }));
+  }, [classId, subjectId, key]);
+
+  // Ignore results that belong to a previously selected class/subject.
+  const current = result?.key === key ? result : null;
+  const data = current?.data ?? null;
+  const error = current?.error ?? "";
 
   if (error) return <p className="mt-6 text-sm text-destructive">{error}</p>;
   if (!data) {

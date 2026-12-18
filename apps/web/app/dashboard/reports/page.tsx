@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -187,7 +188,7 @@ export default function ReportsPage() {
   useEffect(() => {
     getAdminReports()
       .then(setData)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load reports."));
+      .catch((err) => setError(errorMessage(err, "Failed to load reports.")));
   }, []);
 
   if (error) return <div className="p-4 sm:p-6 lg:p-8 text-destructive">{error}</div>;

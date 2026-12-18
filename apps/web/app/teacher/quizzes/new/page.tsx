@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -102,13 +103,15 @@ export default function NewQuizPage() {
   const [description, setDescription] = useState("");
   const [type, setType] = useState<"PRACTICE" | "TEST">("PRACTICE");
   const [durationMinutes, setDurationMinutes] = useState("");
+  const [countsForLeaderboard, setCountsForLeaderboard] = useState(true);
 
   const [questions, setQuestions] =
     useState<LocalQuestion[]>([]);
 
-  const [topics, setTopics] = useState<Topic[]>([]);
+  const [topicsFor, setTopicsFor] = useState<{ subjectId: string; topics: Topic[] } | null>(null);
+  const topics = topicsFor && topicsFor.subjectId === subjectId ? topicsFor.topics : [];
   const [showPicker, setShowPicker] = useState(false);
-  const [loadingTopics, setLoadingTopics] = useState(false);
+  const loadingTopics = subjectId !== "" && topicsFor?.subjectId !== subjectId;
 
   const [quizId, setQuizId] = useState<string | null>(null);
 
@@ -129,10 +132,9 @@ export default function NewQuizPage() {
       try {
         const data = await getMyClasses();
         setClasses(data.classes);
-      } catch (err: any) {
+      } catch (err) {
         setLoadError(
-          err.response?.data?.message ||
-            "Failed to load your assigned classes.",
+          errorMessage(err, "Failed to load your assigned classes."),
         );
       } finally {
         setLoadingClasses(false);
@@ -142,47 +144,32 @@ export default function NewQuizPage() {
     load();
   }, []);
 
-  // Refresh the available Topic list whenever the subject changes, and
-  // never let a Topic belonging to the previous subject remain silently
-  // selected on a not-yet-saved question.
+  // Refresh the available Topic list whenever the subject changes.
   useEffect(() => {
-    setQuestions((prev) =>
-      prev.map((q) =>
-        q.remoteId === null ? { ...q, topicId: "" } : q,
-      ),
-    );
-
-    if (!subjectId) {
-      setTopics([]);
-      return;
-    }
-
+    if (!subjectId) return;
     let cancelled = false;
-
-    setLoadingTopics(true);
 
     getSubjectTopics(subjectId)
       .then((data: Topic[]) => {
-        if (!cancelled) {
-          setTopics(data);
-        }
+        if (!cancelled) setTopicsFor({ subjectId, topics: data });
       })
       .catch(() => {
-        if (!cancelled) {
-          setTopics([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingTopics(false);
-        }
+        if (!cancelled) setTopicsFor({ subjectId, topics: [] });
       });
 
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subjectId]);
+
+  // Never let a Topic from the previous subject stay silently selected on a
+  // not-yet-saved question.
+  function changeSubject(nextSubjectId: string) {
+    setSubjectId(nextSubjectId);
+    setQuestions((prev) =>
+      prev.map((q) => (q.remoteId === null ? { ...q, topicId: "" } : q)),
+    );
+  }
 
   const selectedClass =
     classes.find((c) => c.id === classId) ?? null;
@@ -194,7 +181,7 @@ export default function NewQuizPage() {
 
     const nextClass = classes.find((c) => c.id === nextClassId);
 
-    setSubjectId(
+    changeSubject(
       nextClass && nextClass.subjects.length > 0
         ? nextClass.subjects[0].id
         : "",
@@ -337,7 +324,7 @@ export default function NewQuizPage() {
           durationMinutes: durationMinutes
             ? Number(durationMinutes)
             : undefined,
-          countsForLeaderboard: true,
+          countsForLeaderboard,
           classId,
           subjectId,
         });
@@ -388,7 +375,7 @@ export default function NewQuizPage() {
 
       const allQuizzes = await getMyQuizzes();
       const fresh = allQuizzes.find(
-        (quiz: any) => quiz.id === activeQuizId,
+        (quiz: { id: string }) => quiz.id === activeQuizId,
       );
 
       if (fresh) {
@@ -407,10 +394,9 @@ export default function NewQuizPage() {
 
       setSaveSuccess("Draft saved.");
       return true;
-    } catch (err: any) {
+    } catch (err) {
       setSaveError(
-        err.response?.data?.message ||
-          "Failed to save this quiz. Please try again.",
+        errorMessage(err, "Failed to save this quiz. Please try again."),
       );
       return false;
     } finally {
@@ -453,10 +439,9 @@ export default function NewQuizPage() {
         isPublished: true,
       });
       notify("Quiz published. Students can take it now.");
-    } catch (err: any) {
+    } catch (err) {
       setPublishError(
-        err.response?.data?.message ||
-          "Failed to publish this quiz. Please try again.",
+        errorMessage(err, "Failed to publish this quiz. Please try again."),
       );
     } finally {
       setPublishing(false);
@@ -721,7 +706,7 @@ export default function NewQuizPage() {
 
             <select
               value={subjectId}
-              onChange={(e) => setSubjectId(e.target.value)}
+              onChange={(e) => changeSubject(e.target.value)}
               disabled={detailsLocked || !selectedClass}
               className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             >
@@ -800,6 +785,22 @@ export default function NewQuizPage() {
               className="w-full rounded-md border p-2 disabled:bg-muted disabled:opacity-70"
             />
           </div>
+
+          <label className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={countsForLeaderboard}
+              onChange={(e) => setCountsForLeaderboard(e.target.checked)}
+              disabled={detailsLocked}
+              className="mt-0.5 h-4 w-4 accent-[var(--primary)]"
+            />
+            <span>
+              <span className="block font-medium">Count on the class leaderboard</span>
+              <span className="block text-muted-foreground">
+                Students&apos; scores on this quiz go into their leaderboard average. Untick for a warm-up or trial quiz.
+              </span>
+            </span>
+          </label>
         </div>
       </div>
 

@@ -21,10 +21,7 @@ const MIN_ELIGIBLE_COUNT = 2;
 
 @Injectable()
 export class MockAggregateService {
-
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Resolves and calculates a single student's EduPulse Mock Aggregate.
@@ -45,7 +42,6 @@ export class MockAggregateService {
     classId: string,
     studentId: string,
   ): Promise<MockAggregateResult> {
-
     if (requestingUserRole === Role.STUDENT && requestingUserId !== studentId) {
       throw new ForbiddenException('You may only view your own Mock Aggregate');
     }
@@ -53,20 +49,20 @@ export class MockAggregateService {
     const mockClass = await this.assertParticipation(schoolId, mockId, classId);
 
     if (requestingUserRole === Role.TEACHER) {
-
-      const teachingAssignment = await this.prisma.teachingAssignment.findFirst({
-        where: {
-          teacherId: requestingUserId,
-          classId,
+      const teachingAssignment = await this.prisma.teachingAssignment.findFirst(
+        {
+          where: {
+            teacherId: requestingUserId,
+            classId,
+          },
         },
-      });
+      );
 
       if (!teachingAssignment) {
         throw new ForbiddenException(
           'You are not assigned to teach this class',
         );
       }
-
     }
 
     const completion = await this.prisma.mockClassCompletion.findUnique({
@@ -81,17 +77,22 @@ export class MockAggregateService {
       );
     }
 
-    const requiredSubjects = await this.prisma.mockClassRequiredSubject.findMany({
-      where: {
-        mockClassId: mockClass.id,
-      },
-      include: {
-        subject: true,
-      },
-    });
+    const requiredSubjects =
+      await this.prisma.mockClassRequiredSubject.findMany({
+        where: {
+          mockClassId: mockClass.id,
+        },
+        include: {
+          subject: true,
+        },
+      });
 
-    const coreCount = requiredSubjects.filter((entry) => entry.category === 'CORE').length;
-    const eligibleCount = requiredSubjects.filter((entry) => entry.category === 'ELIGIBLE').length;
+    const coreCount = requiredSubjects.filter(
+      (entry) => entry.category === 'CORE',
+    ).length;
+    const eligibleCount = requiredSubjects.filter(
+      (entry) => entry.category === 'ELIGIBLE',
+    ).length;
 
     if (coreCount !== REQUIRED_CORE_COUNT) {
       throw new BadRequestException(
@@ -135,35 +136,35 @@ export class MockAggregateService {
       results.map((result) => [result.subjectId, result]),
     );
 
-    const subjects: MockAggregateSubjectInput[] = requiredSubjects.map((required) => {
+    const subjects: MockAggregateSubjectInput[] = requiredSubjects.map(
+      (required) => {
+        const result = resultBySubjectId.get(required.subjectId);
 
-      const result = resultBySubjectId.get(required.subjectId);
+        if (!result) {
+          throw new InternalServerErrorException(
+            `Missing Mock result for required subject "${required.subject.name}" despite this class's Mock being finalized`,
+          );
+        }
 
-      if (!result) {
-        throw new InternalServerErrorException(
-          `Missing Mock result for required subject "${required.subject.name}" despite this class's Mock being finalized`,
-        );
-      }
+        if (
+          result.grade === null ||
+          !Number.isInteger(result.grade) ||
+          result.grade < 1 ||
+          result.grade > 9
+        ) {
+          throw new InternalServerErrorException(
+            `Mock result for subject "${required.subject.name}" has an invalid grade (${result.grade})`,
+          );
+        }
 
-      if (
-        result.grade === null ||
-        !Number.isInteger(result.grade) ||
-        result.grade < 1 ||
-        result.grade > 9
-      ) {
-        throw new InternalServerErrorException(
-          `Mock result for subject "${required.subject.name}" has an invalid grade (${result.grade})`,
-        );
-      }
-
-      return {
-        subjectId: required.subjectId,
-        subjectName: required.subject.name,
-        category: required.category,
-        grade: result.grade,
-      };
-
-    });
+        return {
+          subjectId: required.subjectId,
+          subjectName: required.subject.name,
+          category: required.category,
+          grade: result.grade,
+        };
+      },
+    );
 
     return calculateMockAggregate({
       mockId,
@@ -171,7 +172,6 @@ export class MockAggregateService {
       studentId,
       subjects,
     });
-
   }
 
   private async assertParticipation(
@@ -179,7 +179,6 @@ export class MockAggregateService {
     mockId: string,
     classId: string,
   ) {
-
     const mock = await this.prisma.mock.findFirst({
       where: {
         id: mockId,
@@ -218,7 +217,5 @@ export class MockAggregateService {
     }
 
     return mockClass;
-
   }
-
 }

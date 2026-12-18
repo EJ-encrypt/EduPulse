@@ -1,16 +1,14 @@
 import { IsOptional, IsString, MinLength } from 'class-validator';
 
 export class LoginDto {
-
   @IsString()
-  identifier:string;
+  identifier: string;
 
   @IsString()
   @MinLength(5)
-  password:string;
+  password: string;
 
   @IsOptional()
   @IsString()
   schoolId?: string;
-
 }

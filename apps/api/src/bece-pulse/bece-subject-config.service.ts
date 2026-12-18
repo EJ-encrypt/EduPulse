@@ -12,20 +12,12 @@ import { SetBeceSubjectConfigDto } from './dto/set-bece-subject-config.dto';
 
 @Injectable()
 export class BeceSubjectConfigService {
+  constructor(private readonly prisma: PrismaService) {}
 
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
-
-  async getClassConfig(
-    schoolId: string,
-    classId: string,
-  ) {
-
+  async getClassConfig(schoolId: string, classId: string) {
     await this.assertClassInSchool(schoolId, classId);
 
     return this.buildClassConfigResponse(classId);
-
   }
 
   async setClassConfig(
@@ -33,7 +25,6 @@ export class BeceSubjectConfigService {
     classId: string,
     dto: SetBeceSubjectConfigDto,
   ) {
-
     await this.assertClassInSchool(schoolId, classId);
 
     const subjectIds = dto.subjects.map((entry) => entry.subjectId);
@@ -47,7 +38,6 @@ export class BeceSubjectConfigService {
     }
 
     for (const entry of dto.subjects) {
-
       const subject = await this.prisma.subject.findFirst({
         where: {
           id: entry.subjectId,
@@ -73,11 +63,9 @@ export class BeceSubjectConfigService {
           'This subject is not offered to the selected class',
         );
       }
-
     }
 
     await this.prisma.$transaction(async (tx) => {
-
       await tx.beceSubjectConfig.deleteMany({
         where: {
           classId,
@@ -88,9 +76,7 @@ export class BeceSubjectConfigService {
       });
 
       for (const entry of dto.subjects) {
-
         await tx.beceSubjectConfig.upsert({
-
           where: {
             classId_subjectId: {
               classId,
@@ -107,22 +93,14 @@ export class BeceSubjectConfigService {
           update: {
             category: entry.category,
           },
-
         });
-
       }
-
     });
 
     return this.buildClassConfigResponse(classId);
-
   }
 
-  private async assertClassInSchool(
-    schoolId: string,
-    classId: string,
-  ) {
-
+  private async assertClassInSchool(schoolId: string, classId: string) {
     const classExists = await this.prisma.class.findFirst({
       where: {
         id: classId,
@@ -133,7 +111,6 @@ export class BeceSubjectConfigService {
     if (!classExists) {
       throw new NotFoundException('Class not found');
     }
-
   }
 
   /**
@@ -142,10 +119,7 @@ export class BeceSubjectConfigService {
    * to this class but not yet part of its BECE configuration," which the
    * future UI needs to render an unchecked/unconfigured subject.
    */
-  private async buildClassConfigResponse(
-    classId: string,
-  ) {
-
+  private async buildClassConfigResponse(classId: string) {
     const classSubjects = await this.prisma.classSubject.findMany({
       where: {
         classId,
@@ -171,7 +145,6 @@ export class BeceSubjectConfigService {
     );
 
     return {
-
       classId,
 
       subjects: classSubjects.map((classSubject) => ({
@@ -179,9 +152,6 @@ export class BeceSubjectConfigService {
         subjectName: classSubject.subject.name,
         category: categoryBySubjectId.get(classSubject.subject.id) ?? null,
       })),
-
     };
-
   }
-
 }

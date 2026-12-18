@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -36,7 +37,7 @@ export default function MarkAttemptPage() {
           ),
         );
       })
-      .catch((err) => setError(err.response?.data?.message || "Failed to load this submission."));
+      .catch((err) => setError(errorMessage(err, "Failed to load this submission.")));
   }, [attemptId]);
 
   if (error) return <p className="text-destructive">{error}</p>;

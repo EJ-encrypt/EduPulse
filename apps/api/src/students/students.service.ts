@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
   ForbiddenException,
@@ -24,17 +23,13 @@ export function generateStudentPassword(): string {
   return String(randomInt(10000, 100000));
 }
 
-
 @Injectable()
 export class StudentsService {
-
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly performanceService: PerformanceService,
   ) {}
 
-  
   /** Adds one student to a class and returns their one-time credentials. */
   async createStudent(schoolId: string, dto: CreateStudentDto) {
     const [created] = await this.createStudents(schoolId, dto.classId, [
@@ -58,7 +53,11 @@ export class StudentsService {
    * and a random 5-digit password, returned only this once.
    */
   async createStudentsInClass(schoolId: string, dto: CreateStudentsDto) {
-    const students = await this.createStudents(schoolId, dto.classId, dto.students);
+    const students = await this.createStudents(
+      schoolId,
+      dto.classId,
+      dto.students,
+    );
     return { students };
   }
 
@@ -72,7 +71,9 @@ export class StudentsService {
       lastName: p.lastName.trim(),
     }));
     if (cleaned.some((p) => !p.firstName || !p.lastName)) {
-      throw new BadRequestException('Every student needs a first name and a last name.');
+      throw new BadRequestException(
+        'Every student needs a first name and a last name.',
+      );
     }
 
     const selectedClass = await this.prisma.class.findFirst({
@@ -87,7 +88,11 @@ export class StudentsService {
     const withPasswords = await Promise.all(
       cleaned.map(async (p) => {
         const password = generateStudentPassword();
-        return { ...p, password, passwordHash: await bcrypt.hash(password, 12) };
+        return {
+          ...p,
+          password,
+          passwordHash: await bcrypt.hash(password, 12),
+        };
       }),
     );
 
@@ -152,328 +157,223 @@ export class StudentsService {
     };
   }
 
-
   async updateStudentStatus(
     schoolId: string,
     studentId: string,
     isActive: boolean,
   ) {
-
-    const student =
-      await this.prisma.user.findFirst({
-        where: {
-          id: studentId,
-          schoolId,
-          role: Role.STUDENT,
-        },
-      });
+    const student = await this.prisma.user.findFirst({
+      where: {
+        id: studentId,
+        schoolId,
+        role: Role.STUDENT,
+      },
+    });
 
     if (!student) {
-      throw new NotFoundException(
-        'Student not found',
-      );
+      throw new NotFoundException('Student not found');
     }
 
-    const updated =
-      await this.prisma.user.update({
-        where: {
-          id: studentId,
-        },
-        data: {
-          isActive,
-        },
-      });
+    const updated = await this.prisma.user.update({
+      where: {
+        id: studentId,
+      },
+      data: {
+        isActive,
+      },
+    });
 
     return {
       id: updated.id,
       isActive: updated.isActive,
     };
-
   }
 
-  
-  async getSubjectQuizzes(
-  studentId: string,
-  subjectId: string,
-) {
-
-
-  const student =
-    await this.prisma.user.findUnique({
-
+  async getSubjectQuizzes(studentId: string, subjectId: string) {
+    const student = await this.prisma.user.findUnique({
       where: {
         id: studentId,
       },
 
       select: {
-
         classId: true,
-
       },
-
     });
 
+    if (!student || !student.classId) {
+      throw new NotFoundException('Student class not found');
+    }
 
-  if (!student || !student.classId) {
-
-    throw new NotFoundException(
-      'Student class not found',
-    );
-
-  }
-
-
-  const classSubject =
-    await this.prisma.classSubject.findFirst({
-
+    const classSubject = await this.prisma.classSubject.findFirst({
       where: {
+        classId: student.classId,
 
-        classId:
-          student.classId,
+        subjectId,
+      },
+    });
+
+    if (!classSubject) {
+      throw new ForbiddenException('You are not registered for this subject');
+    }
+
+    const quizzes = await this.prisma.quiz.findMany({
+      where: {
+        classId: student.classId,
 
         subjectId,
 
+        isPublished: true,
       },
-
-    });
-
-
-  if (!classSubject) {
-
-    throw new ForbiddenException(
-      'You are not registered for this subject',
-    );
-
-  }
-
-
-  const quizzes =
-    await this.prisma.quiz.findMany({
-
-      where: {
-
-        classId:
-          student.classId,
-
-        subjectId,
-
-        isPublished:
-          true,
-
-      },
-
 
       include: {
-
         teacher: {
-
           select: {
-
             firstName: true,
 
             lastName: true,
-
           },
-
         },
 
         attempts: {
-
           where: {
-
             studentId,
-
           },
 
           orderBy: {
-
             startedAt: 'desc',
-
           },
-
         },
-
       },
-
 
       orderBy: {
-
-        createdAt:
-          'desc',
-
+        createdAt: 'desc',
       },
-
     });
 
+    const availableQuizzes: Array<{
+      id: string;
+      title: string;
+      description: string | null;
+      durationMinutes: number | null;
+      totalMarks: number;
+      type: string;
+      teacher: string;
+    }> = [];
 
+    const inProgressQuizzes: Array<{
+      quizId: string;
+      attemptId: string;
+      title: string;
+      type: string;
+      durationMinutes: number | null;
+      totalMarks: number;
+      startedAt: Date;
+      expiresAt: Date | null;
+    }> = [];
 
-  const availableQuizzes: any[] = [];
+    const completedQuizzes: Array<{
+      id: string;
+      title: string;
+      score: string;
+      percentage: number;
+      submittedAt: Date | null;
+    }> = [];
 
-  const inProgressQuizzes: any[] = [];
-
-  const completedQuizzes: any[] = [];
-
-
-  for (const quiz of quizzes) {
-
-
-    const completedAttempt =
-      quiz.attempts.find(
+    for (const quiz of quizzes) {
+      const completedAttempt = quiz.attempts.find(
         (attempt) => attempt.submittedAt !== null,
       );
 
+      if (completedAttempt) {
+        completedQuizzes.push({
+          id: quiz.id,
 
-    if (completedAttempt) {
+          title: quiz.title,
 
+          score: `${completedAttempt.score ?? 0}/${quiz.totalMarks}`,
 
-      completedQuizzes.push({
-
-        id:
-          quiz.id,
-
-        title:
-          quiz.title,
-
-        score:
-          `${completedAttempt.score ?? 0}/${quiz.totalMarks}`,
-
-        percentage:
-          Number(
-
-            (
-              ((completedAttempt.score ?? 0)
-              /
-              quiz.totalMarks)
-              * 100
-
-            ).toFixed(2),
-
+          percentage: Number(
+            (((completedAttempt.score ?? 0) / quiz.totalMarks) * 100).toFixed(
+              2,
+            ),
           ),
 
-        submittedAt:
-          completedAttempt.submittedAt,
+          submittedAt: completedAttempt.submittedAt,
+        });
 
+        continue;
+      }
+
+      // Most recent attempt for this quiz, if any. Since no completed
+      // attempt was found above, an attempt here is necessarily
+      // unsubmitted (submittedAt IS NULL) — i.e. in progress.
+      const inProgressAttempt = quiz.attempts[0];
+
+      if (inProgressAttempt) {
+        inProgressQuizzes.push({
+          quizId: quiz.id,
+
+          attemptId: inProgressAttempt.id,
+
+          title: quiz.title,
+
+          type: quiz.type,
+
+          durationMinutes: quiz.durationMinutes,
+
+          totalMarks: quiz.totalMarks,
+
+          startedAt: inProgressAttempt.startedAt,
+
+          expiresAt: inProgressAttempt.expiresAt,
+        });
+
+        continue;
+      }
+
+      availableQuizzes.push({
+        id: quiz.id,
+
+        title: quiz.title,
+
+        description: quiz.description,
+
+        durationMinutes: quiz.durationMinutes,
+
+        totalMarks: quiz.totalMarks,
+
+        type: quiz.type,
+
+        teacher: `${quiz.teacher.firstName} ${quiz.teacher.lastName}`,
       });
-
-
-      continue;
-
     }
 
+    const averagePercentage =
+      completedQuizzes.length > 0
+        ? Number(
+            (
+              completedQuizzes.reduce((sum, quiz) => sum + quiz.percentage, 0) /
+              completedQuizzes.length
+            ).toFixed(2),
+          )
+        : 0;
 
-    // Most recent attempt for this quiz, if any. Since no completed
-    // attempt was found above, an attempt here is necessarily
-    // unsubmitted (submittedAt IS NULL) — i.e. in progress.
-    const inProgressAttempt =
-      quiz.attempts[0];
-
-
-    if (inProgressAttempt) {
-
-
-      inProgressQuizzes.push({
-
-        quizId:
-          quiz.id,
-
-        attemptId:
-          inProgressAttempt.id,
-
-        title:
-          quiz.title,
-
-        type:
-          quiz.type,
-
-        durationMinutes:
-          quiz.durationMinutes,
-
-        totalMarks:
-          quiz.totalMarks,
-
-        startedAt:
-          inProgressAttempt.startedAt,
-
-        expiresAt:
-          inProgressAttempt.expiresAt,
-
-      });
-
-
-      continue;
-
-    }
-
-
-    availableQuizzes.push({
-
-      id:
-        quiz.id,
-
-      title:
-        quiz.title,
-
-      description:
-        quiz.description,
-
-      durationMinutes:
-        quiz.durationMinutes,
-
-      totalMarks:
-        quiz.totalMarks,
-
-      type:
-        quiz.type,
-
-      teacher:
-
-        `${quiz.teacher.firstName}
-        ${quiz.teacher.lastName}`,
-
-    });
-
-
-  }
-
-
-
-  const averagePercentage =
-    completedQuizzes.length > 0
-      ? Number(
-          (
-            completedQuizzes.reduce(
-              (sum, quiz) => sum + quiz.percentage,
-              0,
-            ) / completedQuizzes.length
-          ).toFixed(2),
-        )
-      : 0;
-
-
-  const recentResults =
-    [...completedQuizzes]
+    const recentResults = [...completedQuizzes]
       .sort(
         (a, b) =>
-          new Date(b.submittedAt).getTime() -
-          new Date(a.submittedAt).getTime(),
+          (b.submittedAt?.getTime() ?? 0) - (a.submittedAt?.getTime() ?? 0),
       )
       .slice(0, 5);
 
+    // Heuristic only: these are the student's lowest-scoring completed
+    // quizzes in this subject, not real topic/skill diagnostics. There is
+    // no Question.topic/category field in the current data model.
+    const AREAS_TO_IMPROVE_THRESHOLD = 70;
+    const AREAS_TO_IMPROVE_LIMIT = 3;
 
-  // Heuristic only: these are the student's lowest-scoring completed
-  // quizzes in this subject, not real topic/skill diagnostics. There is
-  // no Question.topic/category field in the current data model.
-  const AREAS_TO_IMPROVE_THRESHOLD = 70;
-  const AREAS_TO_IMPROVE_LIMIT = 3;
-
-  const areasToImprove =
-    [...completedQuizzes]
-      .filter(
-        (quiz) => quiz.percentage < AREAS_TO_IMPROVE_THRESHOLD,
-      )
-      .sort(
-        (a, b) => a.percentage - b.percentage,
-      )
+    const areasToImprove = [...completedQuizzes]
+      .filter((quiz) => quiz.percentage < AREAS_TO_IMPROVE_THRESHOLD)
+      .sort((a, b) => a.percentage - b.percentage)
       .slice(0, AREAS_TO_IMPROVE_LIMIT)
       .map((quiz) => ({
         quizId: quiz.id,
@@ -481,103 +381,66 @@ export class StudentsService {
         percentage: quiz.percentage,
       }));
 
+    // Only suggest practice when there is an identified area of concern,
+    // and only from PRACTICE-type quizzes already available in this same
+    // subject. This is a "same subject" relationship that genuinely exists
+    // in the data model, not a fabricated topic match.
+    const recommendedPractice =
+      areasToImprove.length > 0
+        ? availableQuizzes.filter((quiz) => quiz.type === 'PRACTICE')
+        : [];
 
-  // Only suggest practice when there is an identified area of concern,
-  // and only from PRACTICE-type quizzes already available in this same
-  // subject. This is a "same subject" relationship that genuinely exists
-  // in the data model, not a fabricated topic match.
-  const recommendedPractice =
-    areasToImprove.length > 0
-      ? availableQuizzes.filter(
-          (quiz) => quiz.type === 'PRACTICE',
-        )
-      : [];
+    return {
+      subjectId,
 
+      availableQuizzes,
 
-  return {
+      inProgressQuizzes,
 
-    subjectId,
+      completedQuizzes,
 
-    availableQuizzes,
+      averagePercentage,
 
-    inProgressQuizzes,
+      recentResults,
 
-    completedQuizzes,
+      areasToImprove,
 
-    averagePercentage,
+      recommendedPractice,
+    };
+  }
 
-    recentResults,
-
-    areasToImprove,
-
-    recommendedPractice,
-
-  };
-
-
-}
-
-  async getSubjectTopicPerformance(
-  studentId: string,
-  subjectId: string,
-) {
-
-
-  const student =
-    await this.prisma.user.findUnique({
-
+  async getSubjectTopicPerformance(studentId: string, subjectId: string) {
+    const student = await this.prisma.user.findUnique({
       where: {
         id: studentId,
       },
 
       select: {
-
         classId: true,
-
       },
-
     });
 
+    if (!student || !student.classId) {
+      throw new NotFoundException('Student class not found');
+    }
 
-  if (!student || !student.classId) {
-
-    throw new NotFoundException(
-      'Student class not found',
-    );
-
-  }
-
-
-  const classSubject =
-    await this.prisma.classSubject.findFirst({
-
+    const classSubject = await this.prisma.classSubject.findFirst({
       where: {
-
-        classId:
-          student.classId,
+        classId: student.classId,
 
         subjectId,
-
       },
-
     });
 
+    if (!classSubject) {
+      throw new ForbiddenException('You are not registered for this subject');
+    }
 
-  if (!classSubject) {
-
-    throw new ForbiddenException(
-      'You are not registered for this subject',
+    return this.performanceService.getStudentTopicPerformance(
+      studentId,
+      subjectId,
     );
-
   }
-
-
-  return this.performanceService.getStudentTopicPerformance(
-    studentId,
-    subjectId,
-  );
-
-}
 
   /**
    * Self-scoped Performance Intelligence rollup across every subject/topic
@@ -586,352 +449,174 @@ export class StudentsService {
    * underlying query is already scoped entirely to this studentId's own
    * submitted attempts, so there is nothing else to authorize.
    */
-  async getPerformanceIntelligence(
-    studentId: string,
-  ) {
-
-    return this.performanceService.getStudentPerformanceIntelligence(
-      studentId,
-    );
-
+  async getPerformanceIntelligence(studentId: string) {
+    return this.performanceService.getStudentPerformanceIntelligence(studentId);
   }
 
-
-  async getStudentProfile(
-  studentId: string,
-) {
-
-
-  const student =
-    await this.prisma.user.findUnique({
-
+  async getStudentProfile(studentId: string) {
+    const student = await this.prisma.user.findUnique({
       where: {
         id: studentId,
       },
 
       select: {
-
         firstName: true,
 
         lastName: true,
 
         class: {
-
           select: {
-
             level: true,
-
           },
-
         },
-
       },
-
     });
 
+    if (!student) {
+      throw new NotFoundException('Student not found');
+    }
 
-  if (!student) {
-
-    throw new NotFoundException(
-      'Student not found',
-    );
-
-  }
-
-
-
-  const attempts =
-    await this.prisma.quizAttempt.findMany({
-
+    const attempts = await this.prisma.quizAttempt.findMany({
       where: {
-
         studentId,
 
         submittedAt: {
-
           not: null,
-
         },
-
       },
-
 
       include: {
-
         quiz: {
-
           include: {
-
             subject: true,
-
           },
-
         },
-
       },
-
 
       orderBy: {
-
-        submittedAt:
-          'desc',
-
+        submittedAt: 'desc',
       },
-
     });
 
     type StudentAttempt = (typeof attempts)[number];
 
-  const quizzesTaken =
-    attempts.length;
+    const quizzesTaken = attempts.length;
 
+    let totalPercentage = 0;
 
+    let highestAttempt: StudentAttempt | null = null;
 
-  let totalPercentage = 0;
+    let lowestAttempt: StudentAttempt | null = null;
 
+    for (const attempt of attempts) {
+      const percentage = ((attempt.score ?? 0) / attempt.totalMarks) * 100;
 
-  let highestAttempt: StudentAttempt | null = null;
+      totalPercentage += percentage;
 
-  let lowestAttempt: StudentAttempt | null = null;
+      if (
+        !highestAttempt ||
+        (attempt.score ?? 0) > (highestAttempt.score ?? 0)
+      ) {
+        highestAttempt = attempt;
+      }
 
-
-
-  for (const attempt of attempts) {
-
-
-    const percentage =
-      (
-        ((attempt.score ?? 0)
-        /
-        attempt.totalMarks)
-        * 100
-      );
-
-
-    totalPercentage += percentage;
-
-
-
-    if (
-  !highestAttempt ||
-  (attempt.score ?? 0)
-  >
-  (highestAttempt.score ?? 0)
-) {
-
-  highestAttempt = attempt;
-
-}
-
-
-
-if (
-  !lowestAttempt ||
-  (attempt.score ?? 0)
-  <
-  (lowestAttempt.score ?? 0)
-) {
-
-  lowestAttempt = attempt;
-
+      if (!lowestAttempt || (attempt.score ?? 0) < (lowestAttempt.score ?? 0)) {
+        lowestAttempt = attempt;
+      }
     }
 
+    const averagePercentage =
+      quizzesTaken > 0
+        ? Number((totalPercentage / quizzesTaken).toFixed(2))
+        : 0;
 
-  }
-
-
-
-  const averagePercentage =
-    quizzesTaken > 0
-      ?
-      Number(
-        (
-          totalPercentage
-          /
-          quizzesTaken
-        ).toFixed(2),
-      )
-      :
-      0;
-
-
-
-  return {
-
-    student: {
-
-      name:
-        `${student.firstName}
+    return {
+      student: {
+        name: `${student.firstName}
         ${student.lastName}`,
 
-      class:
-        student.class?.level,
+        class: student.class?.level,
+      },
 
-    },
+      statistics: {
+        quizzesTaken,
 
+        averagePercentage,
 
-    statistics: {
+        highestScore: highestAttempt
+          ? {
+              score: `${highestAttempt.score ?? 0}/${highestAttempt.totalMarks}`,
 
-      quizzesTaken,
+              quiz: highestAttempt.quiz.title,
 
-      averagePercentage,
+              subject: highestAttempt.quiz.subject.name,
+            }
+          : null,
 
-      highestScore:
+        lowestScore: lowestAttempt
+          ? {
+              score: `${lowestAttempt.score ?? 0}/${lowestAttempt.totalMarks}`,
 
-  highestAttempt
-    ? {
+              quiz: lowestAttempt.quiz.title,
 
-        score:
-          `${highestAttempt.score ?? 0}/${highestAttempt.totalMarks}`,
+              subject: lowestAttempt.quiz.subject.name,
+            }
+          : null,
+      },
 
-        quiz:
-          highestAttempt.quiz.title,
+      recentResults: attempts.slice(0, 5).map((attempt) => ({
+        quiz: attempt.quiz.title,
 
-        subject:
-          highestAttempt.quiz.subject.name,
+        subject: attempt.quiz.subject.name,
 
-      }
-    :
-      null,
+        score: `${attempt.score ?? 0}/${attempt.totalMarks}`,
 
-
-lowestScore:
-
-  lowestAttempt
-    ? {
-
-        score:
-          `${lowestAttempt.score ?? 0}/${lowestAttempt.totalMarks}`,
-
-        quiz:
-          lowestAttempt.quiz.title,
-
-        subject:
-          lowestAttempt.quiz.subject.name,
-
-      }
-    :
-      null,
-
-    },
-
-
-    recentResults:
-
-      attempts
-        .slice(0,5)
-        .map(
-          (attempt) => ({
-
-            quiz:
-              attempt.quiz.title,
-
-            subject:
-              attempt.quiz.subject.name,
-
-            score:
-              `${attempt.score ?? 0}/${attempt.totalMarks}`,
-
-            percentage:
-              Number(
-
-                (
-                  ((attempt.score ?? 0)
-                  /
-                  attempt.totalMarks)
-                  *100
-
-                ).toFixed(2),
-
-              ),
-
-          }),
+        percentage: Number(
+          (((attempt.score ?? 0) / attempt.totalMarks) * 100).toFixed(2),
         ),
-
-  };
-
-
-}  
-
-
-  async getStudentSubjects(
-    studentId: string,
-  ) {
-
-
-    const student =
-      await this.prisma.user.findUnique({
-
-        where: {
-          id: studentId,
-        },
-
-        select: {
-
-          classId: true,
-
-        },
-
-      });
-
-
-    if (!student || !student.classId) {
-
-      throw new NotFoundException(
-        'Student class not found',
-      );
-
-    }
-
-
-    const classSubjects =
-      await this.prisma.classSubject.findMany({
-
-        where: {
-
-          classId:
-            student.classId,
-
-        },
-
-        include: {
-
-          subject: true,
-
-        },
-
-      });
-
-
-    return classSubjects.map(
-      (item) => ({
-
-        subjectId:
-          item.subject.id,
-
-        subjectName:
-          item.subject.name,
-
-      }),
-    );
-
+      })),
+    };
   }
 
-
-  async getStudentDashboard(
-  studentId: string,
-) {
-
-
-  const student =
-    await this.prisma.user.findUnique({
-
+  async getStudentSubjects(studentId: string) {
+    const student = await this.prisma.user.findUnique({
       where: {
         id: studentId,
       },
 
       select: {
+        classId: true,
+      },
+    });
 
+    if (!student || !student.classId) {
+      throw new NotFoundException('Student class not found');
+    }
+
+    const classSubjects = await this.prisma.classSubject.findMany({
+      where: {
+        classId: student.classId,
+      },
+
+      include: {
+        subject: true,
+      },
+    });
+
+    return classSubjects.map((item) => ({
+      subjectId: item.subject.id,
+
+      subjectName: item.subject.name,
+    }));
+  }
+
+  async getStudentDashboard(studentId: string) {
+    const student = await this.prisma.user.findUnique({
+      where: {
+        id: studentId,
+      },
+
+      select: {
         firstName: true,
 
         lastName: true,
@@ -941,285 +626,140 @@ lowestScore:
         classId: true,
 
         class: {
-
           select: {
-
             level: true,
-
           },
-
         },
 
         school: {
-
           select: {
-
             name: true,
-
           },
-
         },
-
       },
-
     });
 
+    if (!student || !student.classId) {
+      throw new NotFoundException('Student not found');
+    }
 
-
-  if (!student || !student.classId) {
-
-    throw new NotFoundException(
-      'Student not found',
-    );
-
-  }
-
-
-
-  const subjects =
-    await this.prisma.classSubject.count({
-
+    const subjects = await this.prisma.classSubject.count({
       where: {
-
-        classId:
-          student.classId,
-
+        classId: student.classId,
       },
-
     });
 
-
-
-  const attempts =
-    await this.prisma.quizAttempt.findMany({
-
+    const attempts = await this.prisma.quizAttempt.findMany({
       where: {
-
         studentId,
 
         submittedAt: {
-
           not: null,
-
         },
-
       },
-
 
       include: {
-
         quiz: {
-
           include: {
-
             subject: true,
-
           },
-
         },
-
       },
-
 
       orderBy: {
-
-        submittedAt:
-          'desc',
-
+        submittedAt: 'desc',
       },
-
     });
 
+    let totalPercentage = 0;
 
+    for (const attempt of attempts) {
+      totalPercentage += ((attempt.score ?? 0) / attempt.totalMarks) * 100;
+    }
 
-  let totalPercentage = 0;
+    const averagePercentage =
+      attempts.length > 0
+        ? Number((totalPercentage / attempts.length).toFixed(2))
+        : 0;
 
-
-  for (const attempt of attempts) {
-
-    totalPercentage +=
-      (
-        ((attempt.score ?? 0)
-        /
-        attempt.totalMarks)
-        * 100
-      );
-
-  }
-
-
-
-  const averagePercentage =
-    attempts.length > 0
-
-      ?
-
-      Number(
-
-        (
-          totalPercentage /
-          attempts.length
-
-        ).toFixed(2)
-
-      )
-
-      :
-
-      0;
-
-
-
-  const quizzes =
-    await this.prisma.quiz.findMany({
-
+    const quizzes = await this.prisma.quiz.findMany({
       where: {
+        classId: student.classId,
 
-        classId:
-          student.classId,
-
-        isPublished:
-          true,
-
+        isPublished: true,
       },
 
-
       include: {
-
         subject: true,
 
         attempts: {
-
           where: {
-
             studentId,
-
           },
-
         },
-
       },
-
 
       orderBy: {
-
-        createdAt:
-          'desc',
-
+        createdAt: 'desc',
       },
-
     });
 
+    const availableQuizzes = quizzes
 
+      .filter((quiz) => quiz.attempts.length === 0)
 
-  const availableQuizzes =
-    quizzes
+      .slice(0, 5)
 
-      .filter(
-        (quiz) =>
-          quiz.attempts.length === 0,
-      )
+      .map((quiz) => ({
+        id: quiz.id,
 
-      .slice(0,5)
+        title: quiz.title,
 
-      .map(
-        (quiz) => ({
+        subject: quiz.subject.name,
 
-          id:
-            quiz.id,
+        durationMinutes: quiz.durationMinutes,
 
-          title:
-            quiz.title,
+        totalMarks: quiz.totalMarks,
+      }));
 
-          subject:
-            quiz.subject.name,
+    const recentResults = attempts
 
-          durationMinutes:
-            quiz.durationMinutes,
+      .slice(0, 5)
 
-          totalMarks:
-            quiz.totalMarks,
+      .map((attempt) => ({
+        quiz: attempt.quiz.title,
 
-        }),
-      );
+        subject: attempt.quiz.subject.name,
 
+        score: `${attempt.score ?? 0}/${attempt.totalMarks}`,
 
+        percentage: Number(
+          (((attempt.score ?? 0) / attempt.totalMarks) * 100).toFixed(2),
+        ),
+      }));
 
-  const recentResults =
-    attempts
+    return {
+      student: {
+        name: `${student.firstName} ${student.lastName}`,
 
-      .slice(0,5)
+        studentId: student.studentId,
 
-      .map(
-        (attempt) => ({
+        class: student.class?.level ?? null,
 
-          quiz:
-            attempt.quiz.title,
+        schoolName: student.school?.name ?? null,
+      },
 
-          subject:
-            attempt.quiz.subject.name,
+      summary: {
+        subjectsCount: subjects,
 
-          score:
-            `${attempt.score ?? 0}/${attempt.totalMarks}`,
+        quizzesTaken: attempts.length,
 
-          percentage:
-            Number(
+        averagePercentage,
+      },
 
-              (
-                ((attempt.score ?? 0)
-                /
-                attempt.totalMarks)
-                * 100
+      availableQuizzes,
 
-              ).toFixed(2),
-
-            ),
-
-        }),
-      );
-
-
-
-  return {
-
-    student: {
-
-      name:
-        `${student.firstName} ${student.lastName}`,
-
-      studentId:
-        student.studentId,
-
-      class:
-        student.class?.level ?? null,
-
-      schoolName:
-        student.school?.name ?? null,
-
-    },
-
-
-    summary: {
-
-      subjectsCount:
-        subjects,
-
-      quizzesTaken:
-        attempts.length,
-
-      averagePercentage,
-
-    },
-
-
-    availableQuizzes,
-
-    recentResults,
-
-  };
-
-
-    }
-
-
+      recentResults,
+    };
+  }
 }

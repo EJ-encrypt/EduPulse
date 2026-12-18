@@ -7,15 +7,15 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 @Controller('admin/performance-intelligence')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.SCHOOL_ADMIN)
 export class AdminPerformanceIntelligenceController {
-
   constructor(private readonly performanceService: PerformanceService) {}
 
   @Get()
-  getSchoolPerformanceIntelligence(@Req() req: any) {
+  getSchoolPerformanceIntelligence(@Req() req: AuthenticatedRequest) {
     return this.performanceService.getAdminSchoolPerformanceIntelligence(
       req.user.schoolId,
     );
@@ -23,7 +23,7 @@ export class AdminPerformanceIntelligenceController {
 
   @Get('classes/:classId')
   getClassPerformanceIntelligence(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('classId') classId: string,
   ) {
     return this.performanceService.getAdminClassPerformanceIntelligence(
@@ -34,7 +34,7 @@ export class AdminPerformanceIntelligenceController {
 
   @Get('students/:studentId')
   getStudentPerformanceIntelligence(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('studentId') studentId: string,
   ) {
     return this.performanceService.getAdminStudentPerformanceIntelligence(
@@ -42,5 +42,4 @@ export class AdminPerformanceIntelligenceController {
       studentId,
     );
   }
-
 }

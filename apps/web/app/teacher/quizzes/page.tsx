@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -36,10 +37,9 @@ export default function TeacherQuizzesPage() {
       try {
         const data = await getMyQuizzes();
         setQuizzes(data);
-      } catch (err: any) {
+      } catch (err) {
         setError(
-          err.response?.data?.message ||
-            "Failed to load your quizzes.",
+          errorMessage(err, "Failed to load your quizzes."),
         );
       } finally {
         setLoading(false);

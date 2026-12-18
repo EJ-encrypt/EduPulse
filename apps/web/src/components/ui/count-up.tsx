@@ -20,8 +20,10 @@ export function CountUp({
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || !Number.isFinite(value)) {
-      setShown(value);
-      return;
+      frame.current = requestAnimationFrame(() => setShown(value));
+      return () => {
+        if (frame.current) cancelAnimationFrame(frame.current);
+      };
     }
     const start = performance.now();
     const tick = (now: number) => {

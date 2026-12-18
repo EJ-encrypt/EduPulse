@@ -1,7 +1,6 @@
 import { IsNumber, IsOptional, Min } from 'class-validator';
 
 export class UpdateMockResultDto {
-
   @IsOptional()
   @IsNumber()
   @Min(0)
@@ -11,5 +10,4 @@ export class UpdateMockResultDto {
   @IsNumber()
   @Min(0)
   maxScore?: number;
-
 }

@@ -17,11 +17,8 @@ import { StudentMockService } from './student-mock.service';
 
 import { PrismaModule } from '../prisma/prisma.module';
 
-
 @Module({
-  imports: [
-    PrismaModule,
-  ],
+  imports: [PrismaModule],
   controllers: [
     BeceSubjectConfigController,
     MockController,
@@ -40,8 +37,6 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherMockResultsService,
     StudentMockService,
   ],
-  exports: [
-    StudentMockService,
-  ],
+  exports: [StudentMockService],
 })
 export class BecePulseModule {}

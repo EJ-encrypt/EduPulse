@@ -15,12 +15,25 @@
  *             / Teacher@2026
  *   students  SSA001 ... SSA012 (pick the school on the login page) / 24680
  */
-import { BeceSubjectCategory, PrismaClient, QuizType, Role } from '@prisma/client';
+import {
+  BeceSubjectCategory,
+  PrismaClient,
+  QuizType,
+  Role,
+} from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import { ensureStudentIdPrefix, formatStudentId } from '../src/students/student-id.util';
+import {
+  ensureStudentIdPrefix,
+  formatStudentId,
+} from '../src/students/student-id.util';
 import { FIXED_SUBJECT_CATALOG } from '../src/subjects/fixed-subject-catalog';
 import { rawScoreToGrade } from '../src/bece-pulse/grading/mock-grading.util';
-import { DOMAIN, SCHOOL_NAME, ensureDemoIdentity, ensureDemoMocks } from './seed-demo-mocks';
+import {
+  DOMAIN,
+  SCHOOL_NAME,
+  ensureDemoIdentity,
+  ensureDemoMocks,
+} from './seed-demo-mocks';
 
 const prisma = new PrismaClient();
 
@@ -61,39 +74,161 @@ const TOPICS: Record<string, string[]> = {
   'Social Studies': ['Governance', 'Environment', 'Culture', 'Economy'],
 };
 
-type Q = [question: string, a: string, b: string, c: string, d: string, correct: number, topic: string];
+type Q = [
+  question: string,
+  a: string,
+  b: string,
+  c: string,
+  d: string,
+  correct: number,
+  topic: string,
+];
 
 const MATHS_QUIZ: Q[] = [
   ['What is 3/4 + 1/8?', '7/8', '4/12', '1', '5/8', 1, 'Fractions'],
   ['Simplify 2x + 3x - x', '6x', '4x', '5x', '4', 2, 'Algebraic Expressions'],
-  ['How many degrees are in a triangle?', '90', '360', '270', '180', 4, 'Geometry'],
+  [
+    'How many degrees are in a triangle?',
+    '90',
+    '360',
+    '270',
+    '180',
+    4,
+    'Geometry',
+  ],
   ['The mean of 2, 4, 6, 8 is', '4', '5', '6', '20', 2, 'Statistics'],
-  ['Expand 3(a + 2)', '3a + 2', '3a + 6', 'a + 6', '6a', 2, 'Algebraic Expressions'],
-  ['What is 0.25 as a fraction?', '1/4', '2/5', '1/25', '25/10', 1, 'Fractions'],
-  ['A square has side 5 cm. Its area is', '20 cm²', '10 cm²', '25 cm²', '15 cm²', 3, 'Geometry'],
+  [
+    'Expand 3(a + 2)',
+    '3a + 2',
+    '3a + 6',
+    'a + 6',
+    '6a',
+    2,
+    'Algebraic Expressions',
+  ],
+  [
+    'What is 0.25 as a fraction?',
+    '1/4',
+    '2/5',
+    '1/25',
+    '25/10',
+    1,
+    'Fractions',
+  ],
+  [
+    'A square has side 5 cm. Its area is',
+    '20 cm²',
+    '10 cm²',
+    '25 cm²',
+    '15 cm²',
+    3,
+    'Geometry',
+  ],
   ['The mode of 3, 5, 5, 7, 9 is', '3', '7', '9', '5', 4, 'Statistics'],
 ];
 
 const SCIENCE_QUIZ: Q[] = [
-  ['Which is a state of matter?', 'Energy', 'Gas', 'Force', 'Heat', 2, 'Matter'],
-  ['The unit of energy is the', 'Newton', 'Watt', 'Joule', 'Metre', 3, 'Energy'],
-  ['Plants make food by', 'Respiration', 'Photosynthesis', 'Digestion', 'Excretion', 2, 'Living Systems'],
+  [
+    'Which is a state of matter?',
+    'Energy',
+    'Gas',
+    'Force',
+    'Heat',
+    2,
+    'Matter',
+  ],
+  [
+    'The unit of energy is the',
+    'Newton',
+    'Watt',
+    'Joule',
+    'Metre',
+    3,
+    'Energy',
+  ],
+  [
+    'Plants make food by',
+    'Respiration',
+    'Photosynthesis',
+    'Digestion',
+    'Excretion',
+    2,
+    'Living Systems',
+  ],
   ['Friction is a type of', 'Force', 'Energy', 'Matter', 'Cell', 1, 'Forces'],
-  ['Water boils at (sea level)', '50 °C', '0 °C', '100 °C', '212 °C', 3, 'Matter'],
-  ['Which organ pumps blood?', 'Lungs', 'Liver', 'Kidney', 'Heart', 4, 'Living Systems'],
+  [
+    'Water boils at (sea level)',
+    '50 °C',
+    '0 °C',
+    '100 °C',
+    '212 °C',
+    3,
+    'Matter',
+  ],
+  [
+    'Which organ pumps blood?',
+    'Lungs',
+    'Liver',
+    'Kidney',
+    'Heart',
+    4,
+    'Living Systems',
+  ],
 ];
 
 const ENGLISH_QUIZ: Q[] = [
-  ['Choose the noun: "The boy ran fast."', 'ran', 'boy', 'fast', 'the', 2, 'Grammar'],
-  ['The opposite of "ancient" is', 'old', 'modern', 'large', 'quiet', 2, 'Vocabulary'],
-  ['Plural of "child" is', 'childs', 'childes', 'children', 'childrens', 3, 'Grammar'],
-  ['A synonym of "happy" is', 'joyful', 'angry', 'tired', 'sad', 1, 'Vocabulary'],
-  ['"She ___ to school every day."', 'go', 'going', 'gone', 'goes', 4, 'Grammar'],
+  [
+    'Choose the noun: "The boy ran fast."',
+    'ran',
+    'boy',
+    'fast',
+    'the',
+    2,
+    'Grammar',
+  ],
+  [
+    'The opposite of "ancient" is',
+    'old',
+    'modern',
+    'large',
+    'quiet',
+    2,
+    'Vocabulary',
+  ],
+  [
+    'Plural of "child" is',
+    'childs',
+    'childes',
+    'children',
+    'childrens',
+    3,
+    'Grammar',
+  ],
+  [
+    'A synonym of "happy" is',
+    'joyful',
+    'angry',
+    'tired',
+    'sad',
+    1,
+    'Vocabulary',
+  ],
+  [
+    '"She ___ to school every day."',
+    'go',
+    'going',
+    'gone',
+    'goes',
+    4,
+    'Grammar',
+  ],
 ];
 
 async function main() {
   await ensureDemoIdentity(prisma);
-  const existing = await prisma.school.findFirst({ where: { name: SCHOOL_NAME } });
+  const existing = await prisma.school.findFirst({
+    where: { name: SCHOOL_NAME },
+  });
   if (existing) {
     console.log(`"${SCHOOL_NAME}" already exists; checking its mock data.`);
     await ensureDemoMocks(prisma);
@@ -109,7 +244,11 @@ async function main() {
   await prisma.$transaction(
     async (tx) => {
       const school = await tx.school.create({
-        data: { name: SCHOOL_NAME, email: `office@${DOMAIN}`, address: 'Accra, Ghana' },
+        data: {
+          name: SCHOOL_NAME,
+          email: `office@${DOMAIN}`,
+          address: 'Accra, Ghana',
+        },
       });
 
       await tx.user.create({
@@ -125,15 +264,25 @@ async function main() {
       });
 
       await tx.subject.createMany({
-        data: FIXED_SUBJECT_CATALOG.map((name) => ({ name, schoolId: school.id })),
+        data: FIXED_SUBJECT_CATALOG.map((name) => ({
+          name,
+          schoolId: school.id,
+        })),
       });
-      const subjects = await tx.subject.findMany({ where: { schoolId: school.id } });
+      const subjects = await tx.subject.findMany({
+        where: { schoolId: school.id },
+      });
       const subject = (name: string) => {
         const found = subjects.find((s) => s.name === name);
         if (!found) throw new Error(`Subject "${name}" missing from catalog`);
         return found;
       };
-      const core = ['Mathematics', 'English Language', 'Science', 'Social Studies'].map(subject);
+      const core = [
+        'Mathematics',
+        'English Language',
+        'Science',
+        'Social Studies',
+      ].map(subject);
 
       const topicIds: Record<string, string> = {};
       for (const [subjectName, names] of Object.entries(TOPICS)) {
@@ -145,8 +294,12 @@ async function main() {
         }
       }
 
-      const jhs3 = await tx.class.create({ data: { level: 'JHS 3', schoolId: school.id } });
-      const jhs2 = await tx.class.create({ data: { level: 'JHS 2', schoolId: school.id } });
+      const jhs3 = await tx.class.create({
+        data: { level: 'JHS 3', schoolId: school.id },
+      });
+      const jhs2 = await tx.class.create({
+        data: { level: 'JHS 2', schoolId: school.id },
+      });
 
       for (const cls of [jhs3, jhs2]) {
         await tx.classSubject.createMany({
@@ -259,7 +412,15 @@ async function main() {
           },
         });
         const questions: Array<{ id: string; correctAnswer: number }> = [];
-        for (const [question, optionA, optionB, optionC, optionD, correctAnswer, topic] of opts.questions) {
+        for (const [
+          question,
+          optionA,
+          optionB,
+          optionC,
+          optionD,
+          correctAnswer,
+          topic,
+        ] of opts.questions) {
           questions.push(
             await tx.question.create({
               data: {
@@ -278,13 +439,19 @@ async function main() {
         }
 
         for (const taker of opts.takers) {
-          const startedAt = new Date(Date.now() - opts.daysAgo * 86_400_000 - rand() * 3_600_000);
+          const startedAt = new Date(
+            Date.now() - opts.daysAgo * 86_400_000 - rand() * 3_600_000,
+          );
           const answers = questions.map((q) => {
             const correct = rand() < taker.ability;
             const wrong = ((q.correctAnswer + Math.floor(rand() * 3)) % 4) + 1;
             return {
               questionId: q.id,
-              selectedAnswer: correct ? q.correctAnswer : wrong === q.correctAnswer ? (wrong % 4) + 1 : wrong,
+              selectedAnswer: correct
+                ? q.correctAnswer
+                : wrong === q.correctAnswer
+                  ? (wrong % 4) + 1
+                  : wrong,
             };
           });
           const score = answers.filter(
@@ -297,8 +464,9 @@ async function main() {
               score,
               totalMarks,
               startedAt,
-              submittedAt: new Date(startedAt.getTime() + (8 + rand() * 10) * 60_000),
-              isLeaderboardEligible: opts.countsForLeaderboard,
+              submittedAt: new Date(
+                startedAt.getTime() + (8 + rand() * 10) * 60_000,
+              ),
               answers: { create: answers },
             },
           });
@@ -383,7 +551,10 @@ async function main() {
         for (const s of core) {
           const rawScore = Math.max(
             12,
-            Math.min(100, Math.round(student.ability * 100 + (rand() - 0.5) * 20)),
+            Math.min(
+              100,
+              Math.round(student.ability * 100 + (rand() - 0.5) * 20),
+            ),
           );
           await tx.mockResult.create({
             data: {
@@ -399,7 +570,9 @@ async function main() {
           });
         }
       }
-      await tx.mockClassCompletion.create({ data: { mockClassId: mockClass.id } });
+      await tx.mockClassCompletion.create({
+        data: { mockClassId: mockClass.id },
+      });
     },
     { timeout: 120_000 },
   );

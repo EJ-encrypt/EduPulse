@@ -8,6 +8,7 @@ import { ArrowLeft, ChevronDown } from "lucide-react";
 import { getAdminQuizSubjectDetail, type AdminQuizRow, type AdminQuizSubjectDetail } from "@/services/insights.service";
 import { PageLoader } from "@/components/ui/page-loader";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
 
 function scoreTone(percent: number) {
   return percent >= 70 ? "text-brand-strong" : percent >= 50 ? "text-amber-600 dark:text-amber-400" : "text-destructive";
@@ -104,7 +105,7 @@ export default function AdminQuizSubjectPage() {
     if (!subjectId) return;
     getAdminQuizSubjectDetail(subjectId)
       .then(setData)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load quizzes."));
+      .catch((err) => setError(errorMessage(err, "Failed to load quizzes.")));
   }, [subjectId]);
 
   const back = (

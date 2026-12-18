@@ -98,6 +98,10 @@ export interface MockClassResultSubjectGrade {
   subjectId: string;
   subjectName: string;
   grade: number;
+  /** Admin view only: the stored result and its raw score, for corrections. */
+  resultId?: string;
+  rawScore?: number;
+  maxScore?: number;
 }
 
 export interface MockClassResultEligibleGrade extends MockClassResultSubjectGrade {

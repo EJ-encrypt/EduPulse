@@ -19,33 +19,25 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 
-
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 @Controller('class-subjects')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ClassSubjectsController {
-
-  constructor(
-    private readonly classSubjectsService: ClassSubjectsService,
-  ) {}
-
+  constructor(private readonly classSubjectsService: ClassSubjectsService) {}
 
   @Post()
   @Roles(Role.SCHOOL_ADMIN)
   assignSubject(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Body() dto: AssignSubjectDto,
   ) {
-    return this.classSubjectsService.assignSubject(
-      req.user.schoolId,
-      dto,
-    );
+    return this.classSubjectsService.assignSubject(req.user.schoolId, dto);
   }
-
 
   @Get(':classId')
   @Roles(Role.SCHOOL_ADMIN)
   getClassSubjects(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('classId') classId: string,
   ) {
     return this.classSubjectsService.getClassSubjects(
@@ -57,7 +49,7 @@ export class ClassSubjectsController {
   @Delete(':classId/:subjectId')
   @Roles(Role.SCHOOL_ADMIN)
   removeSubject(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Param('classId', ParseUUIDPipe) classId: string,
     @Param('subjectId', ParseUUIDPipe) subjectId: string,
   ) {
@@ -67,5 +59,4 @@ export class ClassSubjectsController {
       subjectId,
     );
   }
-
 }

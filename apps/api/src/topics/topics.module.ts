@@ -5,16 +5,9 @@ import { TopicsService } from './topics.service';
 
 import { PrismaModule } from '../prisma/prisma.module';
 
-
 @Module({
-  imports: [
-    PrismaModule,
-  ],
-  controllers: [
-    TopicsController,
-  ],
-  providers: [
-    TopicsService,
-  ],
+  imports: [PrismaModule],
+  controllers: [TopicsController],
+  providers: [TopicsService],
 })
 export class TopicsModule {}

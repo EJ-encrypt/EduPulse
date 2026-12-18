@@ -1,4 +1,6 @@
 "use client";
+import { errorStatus } from "@/lib/errors";
+import { useIsClient } from "@/lib/use-is-client";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -63,11 +65,15 @@ const HIGHLIGHTS = [
 export default function LoginPage() {
   const router = useRouter();
 
-  const [mounted, setMounted] = useState(false);
+  // Nothing renders until the browser takes over: the remembered school
+  // comes from localStorage, which the server can't see.
+  const mounted = useIsClient();
   const [mode, setMode] = useState<LoginMode>("staff");
   const [email, setEmail] = useState("");
   const [studentId, setStudentId] = useState("");
-  const [schoolId, setSchoolId] = useState("");
+  const [schoolId, setSchoolId] = useState(() =>
+    typeof window === "undefined" ? "" : (window.localStorage.getItem(LAST_SCHOOL_KEY) ?? ""),
+  );
   const [schools, setSchools] = useState<School[]>([]);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -78,9 +84,6 @@ export default function LoginPage() {
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-    const remembered = window.localStorage.getItem(LAST_SCHOOL_KEY);
-    if (remembered) setSchoolId(remembered);
     return () => {
       if (slowTimer.current) clearTimeout(slowTimer.current);
     };
@@ -136,12 +139,12 @@ export default function LoginPage() {
       saveToken(response.accessToken);
       if (mode === "student") window.localStorage.setItem(LAST_SCHOOL_KEY, schoolId);
       router.push(ROLE_DASHBOARDS[response.user.role] ?? "/dashboard");
-    } catch (err: any) {
-      const status = err?.response?.status;
+    } catch (err) {
+      const status = errorStatus(err);
       showError(
         status === 429
           ? "Too many attempts. Please wait a few minutes and try again."
-          : !err?.response
+          : status === undefined
             ? "Can't reach EduPulse. Check the connection and try again."
             : mode === "student"
               ? "That Student ID and password don't match. Check them and try again."

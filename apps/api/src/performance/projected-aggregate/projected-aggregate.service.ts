@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { StudentMockService } from '../../bece-pulse/student-mock.service';
@@ -10,7 +14,10 @@ import {
   type ProjectedSubjectMockHistoryEntry,
   type ProjectedSubjectQuizEvidence,
 } from './projected-aggregate.util';
-import { REQUIRED_CORE_COUNT, MIN_ELIGIBLE_COUNT } from './projected-aggregate.constants';
+import {
+  REQUIRED_CORE_COUNT,
+  MIN_ELIGIBLE_COUNT,
+} from './projected-aggregate.constants';
 
 const MOCK_1_NUMBER = 1;
 
@@ -18,7 +25,6 @@ export type ProjectedAggregateStatus = 'NOT_AVAILABLE' | 'AVAILABLE';
 
 @Injectable()
 export class ProjectedAggregateService {
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly studentMockService: StudentMockService,
@@ -37,9 +43,11 @@ export class ProjectedAggregateService {
    * projection is calculated at all.
    */
   async getStudentProjection(studentId: string, schoolId: string) {
-
     const { student, ownResults, relevantMockClasses } =
-      await this.studentMockService.resolveRelevantMockClasses(studentId, schoolId);
+      await this.studentMockService.resolveRelevantMockClasses(
+        studentId,
+        schoolId,
+      );
 
     const completedMockClasses = relevantMockClasses.filter(
       (mc) => mc.completion !== null,
@@ -71,8 +79,12 @@ export class ProjectedAggregateService {
       (a, b) => b.mock.mockNumber - a.mock.mockNumber,
     )[0];
 
-    const coreCount = anchor.requiredSubjects.filter((s) => s.category === 'CORE').length;
-    const eligibleCount = anchor.requiredSubjects.filter((s) => s.category === 'ELIGIBLE').length;
+    const coreCount = anchor.requiredSubjects.filter(
+      (s) => s.category === 'CORE',
+    ).length;
+    const eligibleCount = anchor.requiredSubjects.filter(
+      (s) => s.category === 'ELIGIBLE',
+    ).length;
 
     if (coreCount !== REQUIRED_CORE_COUNT) {
       throw new BadRequestException(
@@ -91,7 +103,10 @@ export class ProjectedAggregateService {
     const gradeByKey = new Map<string, number>();
     for (const result of ownResults) {
       if (result.grade !== null) {
-        gradeByKey.set(`${result.mockId}::${result.classId}::${result.subjectId}`, result.grade);
+        gradeByKey.set(
+          `${result.mockId}::${result.classId}::${result.subjectId}`,
+          result.grade,
+        );
       }
     }
 
@@ -101,7 +116,10 @@ export class ProjectedAggregateService {
     // by mockNumber, using every completed Mock/Class pairing (current or
     // historical) whose OWN frozen requiredSubjects snapshot includes this
     // subjectId — never today's live BeceSubjectConfig.
-    const historyBySubjectId = new Map<string, ProjectedSubjectMockHistoryEntry[]>();
+    const historyBySubjectId = new Map<
+      string,
+      ProjectedSubjectMockHistoryEntry[]
+    >();
 
     const sortedCompleted = [...completedMockClasses].sort(
       (a, b) => a.mock.mockNumber - b.mock.mockNumber,
@@ -109,12 +127,13 @@ export class ProjectedAggregateService {
 
     for (const mc of sortedCompleted) {
       for (const required of mc.requiredSubjects) {
-
         if (!anchorSubjectIds.includes(required.subjectId)) {
           continue;
         }
 
-        const grade = gradeByKey.get(`${mc.mockId}::${mc.classId}::${required.subjectId}`);
+        const grade = gradeByKey.get(
+          `${mc.mockId}::${mc.classId}::${required.subjectId}`,
+        );
 
         if (grade === undefined) {
           throw new InternalServerErrorException(
@@ -125,7 +144,6 @@ export class ProjectedAggregateService {
         const existing = historyBySubjectId.get(required.subjectId) ?? [];
         existing.push({ mockNumber: mc.mock.mockNumber, grade });
         historyBySubjectId.set(required.subjectId, existing);
-
       }
     }
 
@@ -149,7 +167,10 @@ export class ProjectedAggregateService {
       },
     });
 
-    const evidenceRowsBySubjectId = new Map<string, { marks: number; isCorrect: boolean }[]>();
+    const evidenceRowsBySubjectId = new Map<
+      string,
+      { marks: number; isCorrect: boolean }[]
+    >();
 
     for (const attempt of attempts) {
       const subjectId = attempt.quiz.subjectId;
@@ -163,7 +184,10 @@ export class ProjectedAggregateService {
       evidenceRowsBySubjectId.set(subjectId, rows);
     }
 
-    const quizEvidenceBySubjectId = new Map<string, ProjectedSubjectQuizEvidence>();
+    const quizEvidenceBySubjectId = new Map<
+      string,
+      ProjectedSubjectQuizEvidence
+    >();
     for (const subjectId of anchorSubjectIds) {
       quizEvidenceBySubjectId.set(
         subjectId,
@@ -171,13 +195,15 @@ export class ProjectedAggregateService {
       );
     }
 
-    const subjectInputs: ProjectedSubjectInput[] = anchor.requiredSubjects.map((required) => ({
-      subjectId: required.subjectId,
-      subjectName: required.subject.name,
-      category: required.category,
-      mockHistory: historyBySubjectId.get(required.subjectId) ?? [],
-      quizEvidence: quizEvidenceBySubjectId.get(required.subjectId) ?? null,
-    }));
+    const subjectInputs: ProjectedSubjectInput[] = anchor.requiredSubjects.map(
+      (required) => ({
+        subjectId: required.subjectId,
+        subjectName: required.subject.name,
+        category: required.category,
+        mockHistory: historyBySubjectId.get(required.subjectId) ?? [],
+        quizEvidence: quizEvidenceBySubjectId.get(required.subjectId) ?? null,
+      }),
+    );
 
     const result = calculateProjectedAggregate({
       studentId,
@@ -203,7 +229,5 @@ export class ProjectedAggregateService {
       explanation: result.explanation,
       subjects: result.subjects,
     };
-
   }
-
 }

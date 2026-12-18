@@ -19,7 +19,12 @@ function requiredSubject(
   category: 'CORE' | 'ELIGIBLE',
   name: string = subjectId,
 ) {
-  return { mockClassId: MOCK_CLASS_ID, subjectId, category, subject: { id: subjectId, name } };
+  return {
+    mockClassId: MOCK_CLASS_ID,
+    subjectId,
+    category,
+    subject: { id: subjectId, name },
+  };
 }
 
 function fourCoreTwoEligible() {
@@ -33,32 +38,63 @@ function fourCoreTwoEligible() {
   ];
 }
 
-function resultRow(mockId: string, classId: string, subjectId: string, grade: number | null, overrides: Record<string, unknown> = {}) {
+function resultRow(
+  mockId: string,
+  classId: string,
+  subjectId: string,
+  grade: number | null,
+  overrides: Record<string, unknown> = {},
+) {
   return {
-    mockId, studentId: STUDENT_ID, subjectId, classId, teacherId: 'teacher-x',
-    rawScore: 0, maxScore: 100, grade, ...overrides,
+    mockId,
+    studentId: STUDENT_ID,
+    subjectId,
+    classId,
+    teacherId: 'teacher-x',
+    rawScore: 0,
+    maxScore: 100,
+    grade,
+    ...overrides,
   };
 }
 
-function resultsFor(mockId: string, classId: string, gradeBySubjectId: Record<string, number>) {
-  return Object.entries(gradeBySubjectId).map(([subjectId, grade]) => resultRow(mockId, classId, subjectId, grade));
+function resultsFor(
+  mockId: string,
+  classId: string,
+  gradeBySubjectId: Record<string, number>,
+) {
+  return Object.entries(gradeBySubjectId).map(([subjectId, grade]) =>
+    resultRow(mockId, classId, subjectId, grade),
+  );
 }
 
-function makeService(overrides: {
-  student?: unknown;
-  ownResults?: unknown[];
-  mockClasses?: unknown[];
-  mockInSchool?: unknown;
-  mockClass?: unknown;
-} = {}) {
-
-  const userFindFirst = jest.fn().mockResolvedValue(
-    overrides.student !== undefined ? overrides.student : { classId: CLASS_ID },
-  );
+function makeService(
+  overrides: {
+    student?: unknown;
+    ownResults?: unknown[];
+    mockClasses?: unknown[];
+    mockInSchool?: unknown;
+    mockClass?: unknown;
+  } = {},
+) {
+  const userFindFirst = jest
+    .fn()
+    .mockResolvedValue(
+      overrides.student !== undefined
+        ? overrides.student
+        : { classId: CLASS_ID },
+    );
 
   const mockResultFindMany = jest.fn().mockResolvedValue(
     overrides.ownResults ??
-      resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
   );
 
   const mockClassFindMany = jest.fn().mockResolvedValue(
@@ -67,7 +103,14 @@ function makeService(overrides: {
         id: MOCK_CLASS_ID,
         mockId: MOCK_ID,
         classId: CLASS_ID,
-        mock: { id: MOCK_ID, schoolId: SCHOOL_ID, mockNumber: 1, name: 'Mock 1', date: null, isActive: true },
+        mock: {
+          id: MOCK_ID,
+          schoolId: SCHOOL_ID,
+          mockNumber: 1,
+          name: 'Mock 1',
+          date: null,
+          isActive: true,
+        },
         completion: { id: 'completion-1' },
         class: { level: 'JHS 3A' },
         requiredSubjects: fourCoreTwoEligible(),
@@ -78,7 +121,14 @@ function makeService(overrides: {
   const mockFindFirst = jest.fn().mockResolvedValue(
     overrides.mockInSchool !== undefined
       ? overrides.mockInSchool
-      : { id: MOCK_ID, schoolId: SCHOOL_ID, mockNumber: 1, name: 'Mock 1', date: null, isActive: true },
+      : {
+          id: MOCK_ID,
+          schoolId: SCHOOL_ID,
+          mockNumber: 1,
+          name: 'Mock 1',
+          date: null,
+          isActive: true,
+        },
   );
 
   const mockClassFindUnique = jest.fn().mockResolvedValue(
@@ -104,17 +154,22 @@ function makeService(overrides: {
   const service = new StudentMockService(prisma as any);
 
   return {
-    service, prisma,
-    userFindFirst, mockResultFindMany, mockClassFindMany, mockFindFirst, mockClassFindUnique,
+    service,
+    prisma,
+    userFindFirst,
+    mockResultFindMany,
+    mockClassFindMany,
+    mockFindFirst,
+    mockClassFindUnique,
   };
-
 }
 
 describe('StudentMockService.getStudentMockList', () => {
-
   it('throws NotFoundException when the student does not exist in the requesting school', async () => {
     const { service } = makeService({ student: null });
-    await expect(service.getStudentMockList(STUDENT_ID, SCHOOL_ID)).rejects.toThrow(NotFoundException);
+    await expect(
+      service.getStudentMockList(STUDENT_ID, SCHOOL_ID),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('scopes the student lookup by id, schoolId and role', async () => {
@@ -127,7 +182,10 @@ describe('StudentMockService.getStudentMockList', () => {
   });
 
   it('returns an empty list without querying MockClass when the student has no current class and no own results', async () => {
-    const { service, mockClassFindMany } = makeService({ student: { classId: null }, ownResults: [] });
+    const { service, mockClassFindMany } = makeService({
+      student: { classId: null },
+      ownResults: [],
+    });
     const result = await service.getStudentMockList(STUDENT_ID, SCHOOL_ID);
     expect(result).toEqual({ mocks: [] });
     expect(mockClassFindMany).not.toHaveBeenCalled();
@@ -145,8 +203,17 @@ describe('StudentMockService.getStudentMockList', () => {
       ownResults: [],
       mockClasses: [
         {
-          id: MOCK_CLASS_ID, mockId: MOCK_ID, classId: CLASS_ID,
-          mock: { id: MOCK_ID, schoolId: SCHOOL_ID, mockNumber: 2, name: 'Mock 2', date: null, isActive: true },
+          id: MOCK_CLASS_ID,
+          mockId: MOCK_ID,
+          classId: CLASS_ID,
+          mock: {
+            id: MOCK_ID,
+            schoolId: SCHOOL_ID,
+            mockNumber: 2,
+            name: 'Mock 2',
+            date: null,
+            isActive: true,
+          },
           completion: null,
           class: { level: 'JHS 3A' },
           requiredSubjects: fourCoreTwoEligible(),
@@ -155,13 +222,24 @@ describe('StudentMockService.getStudentMockList', () => {
     });
     const result = await service.getStudentMockList(STUDENT_ID, SCHOOL_ID);
     expect(result.mocks).toEqual([
-      expect.objectContaining({ mockId: MOCK_ID, finalized: false, aggregate: null }),
+      expect.objectContaining({
+        mockId: MOCK_ID,
+        finalized: false,
+        aggregate: null,
+      }),
     ]);
   });
 
   it('computes the aggregate for a finalized Mock in the current class', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
     });
     const result = await service.getStudentMockList(STUDENT_ID, SCHOOL_ID);
     expect(result.mocks[0].finalized).toBe(true);
@@ -171,11 +249,27 @@ describe('StudentMockService.getStudentMockList', () => {
   it('includes a historical Mock from a class the student has since left', async () => {
     const historicalMockId = 'mock-old';
     const { service } = makeService({
-      ownResults: resultsFor(historicalMockId, OTHER_CLASS_ID, { english: 3, math: 3, science: 3, social: 3, french: 5, rme: 7 }),
+      ownResults: resultsFor(historicalMockId, OTHER_CLASS_ID, {
+        english: 3,
+        math: 3,
+        science: 3,
+        social: 3,
+        french: 5,
+        rme: 7,
+      }),
       mockClasses: [
         {
-          id: 'mockclass-old', mockId: historicalMockId, classId: OTHER_CLASS_ID,
-          mock: { id: historicalMockId, schoolId: SCHOOL_ID, mockNumber: 1, name: 'Mock 1', date: null, isActive: true },
+          id: 'mockclass-old',
+          mockId: historicalMockId,
+          classId: OTHER_CLASS_ID,
+          mock: {
+            id: historicalMockId,
+            schoolId: SCHOOL_ID,
+            mockNumber: 1,
+            name: 'Mock 1',
+            date: null,
+            isActive: true,
+          },
           completion: { id: 'completion-old' },
           class: { level: 'JHS 2B' },
           requiredSubjects: fourCoreTwoEligible(),
@@ -184,9 +278,14 @@ describe('StudentMockService.getStudentMockList', () => {
     });
     const result = await service.getStudentMockList(STUDENT_ID, SCHOOL_ID);
     expect(result.mocks).toHaveLength(1);
-    expect(result.mocks[0]).toEqual(expect.objectContaining({
-      mockId: historicalMockId, classId: OTHER_CLASS_ID, className: 'JHS 2B', finalized: true,
-    }));
+    expect(result.mocks[0]).toEqual(
+      expect.objectContaining({
+        mockId: historicalMockId,
+        classId: OTHER_CLASS_ID,
+        className: 'JHS 2B',
+        finalized: true,
+      }),
+    );
   });
 
   it('filters out a MockClass row that matches neither the current class nor an own-result key', async () => {
@@ -194,8 +293,17 @@ describe('StudentMockService.getStudentMockList', () => {
       ownResults: [],
       mockClasses: [
         {
-          id: 'mockclass-unrelated', mockId: 'mock-unrelated', classId: 'class-unrelated',
-          mock: { id: 'mock-unrelated', schoolId: SCHOOL_ID, mockNumber: 9, name: 'Unrelated', date: null, isActive: true },
+          id: 'mockclass-unrelated',
+          mockId: 'mock-unrelated',
+          classId: 'class-unrelated',
+          mock: {
+            id: 'mock-unrelated',
+            schoolId: SCHOOL_ID,
+            mockNumber: 9,
+            name: 'Unrelated',
+            date: null,
+            isActive: true,
+          },
           completion: null,
           class: { level: 'JHS 1A' },
           requiredSubjects: fourCoreTwoEligible(),
@@ -208,18 +316,43 @@ describe('StudentMockService.getStudentMockList', () => {
 
   it('keeps multiple Mocks independent (one finalized, one pending)', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
       mockClasses: [
         {
-          id: MOCK_CLASS_ID, mockId: MOCK_ID, classId: CLASS_ID,
-          mock: { id: MOCK_ID, schoolId: SCHOOL_ID, mockNumber: 1, name: 'Mock 1', date: null, isActive: true },
+          id: MOCK_CLASS_ID,
+          mockId: MOCK_ID,
+          classId: CLASS_ID,
+          mock: {
+            id: MOCK_ID,
+            schoolId: SCHOOL_ID,
+            mockNumber: 1,
+            name: 'Mock 1',
+            date: null,
+            isActive: true,
+          },
           completion: { id: 'completion-1' },
           class: { level: 'JHS 3A' },
           requiredSubjects: fourCoreTwoEligible(),
         },
         {
-          id: 'mockclass-2', mockId: 'mock-2', classId: CLASS_ID,
-          mock: { id: 'mock-2', schoolId: SCHOOL_ID, mockNumber: 2, name: 'Mock 2', date: null, isActive: true },
+          id: 'mockclass-2',
+          mockId: 'mock-2',
+          classId: CLASS_ID,
+          mock: {
+            id: 'mock-2',
+            schoolId: SCHOOL_ID,
+            mockNumber: 2,
+            name: 'Mock 2',
+            date: null,
+            isActive: true,
+          },
           completion: null,
           class: { level: 'JHS 3A' },
           requiredSubjects: fourCoreTwoEligible(),
@@ -228,13 +361,24 @@ describe('StudentMockService.getStudentMockList', () => {
     });
     const result = await service.getStudentMockList(STUDENT_ID, SCHOOL_ID);
     const byMockId = Object.fromEntries(result.mocks.map((m) => [m.mockId, m]));
-    expect(byMockId[MOCK_ID]).toEqual(expect.objectContaining({ finalized: true, aggregate: 18 }));
-    expect(byMockId['mock-2']).toEqual(expect.objectContaining({ finalized: false, aggregate: null }));
+    expect(byMockId[MOCK_ID]).toEqual(
+      expect.objectContaining({ finalized: true, aggregate: 18 }),
+    );
+    expect(byMockId['mock-2']).toEqual(
+      expect.objectContaining({ finalized: false, aggregate: null }),
+    );
   });
 
   it('never exposes rawScore/maxScore/teacherId', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
     });
     const result = await service.getStudentMockList(STUDENT_ID, SCHOOL_ID);
     const serialized = JSON.stringify(result);
@@ -248,19 +392,52 @@ describe('StudentMockService.getStudentMockList', () => {
       ownResults: [],
       mockClasses: [
         {
-          id: 'mc-1', mockId: 'mock-a', classId: CLASS_ID,
-          mock: { id: 'mock-a', schoolId: SCHOOL_ID, mockNumber: 1, name: 'Mock 1', date: null, isActive: true },
-          completion: null, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+          id: 'mc-1',
+          mockId: 'mock-a',
+          classId: CLASS_ID,
+          mock: {
+            id: 'mock-a',
+            schoolId: SCHOOL_ID,
+            mockNumber: 1,
+            name: 'Mock 1',
+            date: null,
+            isActive: true,
+          },
+          completion: null,
+          class: { level: 'JHS 3A' },
+          requiredSubjects: fourCoreTwoEligible(),
         },
         {
-          id: 'mc-3', mockId: 'mock-c', classId: CLASS_ID,
-          mock: { id: 'mock-c', schoolId: SCHOOL_ID, mockNumber: 3, name: 'Mock 3', date: null, isActive: true },
-          completion: null, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+          id: 'mc-3',
+          mockId: 'mock-c',
+          classId: CLASS_ID,
+          mock: {
+            id: 'mock-c',
+            schoolId: SCHOOL_ID,
+            mockNumber: 3,
+            name: 'Mock 3',
+            date: null,
+            isActive: true,
+          },
+          completion: null,
+          class: { level: 'JHS 3A' },
+          requiredSubjects: fourCoreTwoEligible(),
         },
         {
-          id: 'mc-2', mockId: 'mock-b', classId: CLASS_ID,
-          mock: { id: 'mock-b', schoolId: SCHOOL_ID, mockNumber: 2, name: 'Mock 2', date: null, isActive: true },
-          completion: null, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+          id: 'mc-2',
+          mockId: 'mock-b',
+          classId: CLASS_ID,
+          mock: {
+            id: 'mock-b',
+            schoolId: SCHOOL_ID,
+            mockNumber: 2,
+            name: 'Mock 2',
+            date: null,
+            isActive: true,
+          },
+          completion: null,
+          class: { level: 'JHS 3A' },
+          requiredSubjects: fourCoreTwoEligible(),
         },
       ],
     });
@@ -270,11 +447,26 @@ describe('StudentMockService.getStudentMockList', () => {
 
   it('throws BadRequestException when a finalized Mock has a misconfigured CORE count', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        french: 4,
+        rme: 6,
+      }),
       mockClasses: [
         {
-          id: MOCK_CLASS_ID, mockId: MOCK_ID, classId: CLASS_ID,
-          mock: { id: MOCK_ID, schoolId: SCHOOL_ID, mockNumber: 1, name: 'Mock 1', date: null, isActive: true },
+          id: MOCK_CLASS_ID,
+          mockId: MOCK_ID,
+          classId: CLASS_ID,
+          mock: {
+            id: MOCK_ID,
+            schoolId: SCHOOL_ID,
+            mockNumber: 1,
+            name: 'Mock 1',
+            date: null,
+            isActive: true,
+          },
           completion: { id: 'completion-1' },
           class: { level: 'JHS 3A' },
           requiredSubjects: [
@@ -287,27 +479,69 @@ describe('StudentMockService.getStudentMockList', () => {
         },
       ],
     });
-    await expect(service.getStudentMockList(STUDENT_ID, SCHOOL_ID)).rejects.toThrow(BadRequestException);
+    await expect(
+      service.getStudentMockList(STUDENT_ID, SCHOOL_ID),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('fetches MockClass and MockResult exactly once regardless of how many Mocks are returned (no N+1)', async () => {
     const { service, mockClassFindMany, mockResultFindMany } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
       mockClasses: [
         {
-          id: 'mc-1', mockId: 'mock-1', classId: CLASS_ID,
-          mock: { id: 'mock-1', schoolId: SCHOOL_ID, mockNumber: 1, name: 'Mock 1', date: null, isActive: true },
-          completion: { id: 'c1' }, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+          id: 'mc-1',
+          mockId: 'mock-1',
+          classId: CLASS_ID,
+          mock: {
+            id: 'mock-1',
+            schoolId: SCHOOL_ID,
+            mockNumber: 1,
+            name: 'Mock 1',
+            date: null,
+            isActive: true,
+          },
+          completion: { id: 'c1' },
+          class: { level: 'JHS 3A' },
+          requiredSubjects: fourCoreTwoEligible(),
         },
         {
-          id: 'mc-2', mockId: 'mock-2', classId: CLASS_ID,
-          mock: { id: 'mock-2', schoolId: SCHOOL_ID, mockNumber: 2, name: 'Mock 2', date: null, isActive: true },
-          completion: null, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+          id: 'mc-2',
+          mockId: 'mock-2',
+          classId: CLASS_ID,
+          mock: {
+            id: 'mock-2',
+            schoolId: SCHOOL_ID,
+            mockNumber: 2,
+            name: 'Mock 2',
+            date: null,
+            isActive: true,
+          },
+          completion: null,
+          class: { level: 'JHS 3A' },
+          requiredSubjects: fourCoreTwoEligible(),
         },
         {
-          id: 'mc-3', mockId: 'mock-3', classId: CLASS_ID,
-          mock: { id: 'mock-3', schoolId: SCHOOL_ID, mockNumber: 3, name: 'Mock 3', date: null, isActive: true },
-          completion: null, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+          id: 'mc-3',
+          mockId: 'mock-3',
+          classId: CLASS_ID,
+          mock: {
+            id: 'mock-3',
+            schoolId: SCHOOL_ID,
+            mockNumber: 3,
+            name: 'Mock 3',
+            date: null,
+            isActive: true,
+          },
+          completion: null,
+          class: { level: 'JHS 3A' },
+          requiredSubjects: fourCoreTwoEligible(),
         },
       ],
     });
@@ -315,55 +549,76 @@ describe('StudentMockService.getStudentMockList', () => {
     expect(mockClassFindMany).toHaveBeenCalledTimes(1);
     expect(mockResultFindMany).toHaveBeenCalledTimes(1);
   });
-
 });
 
 describe('StudentMockService.getStudentMockDetail', () => {
-
   it('throws NotFoundException when the student does not exist in the requesting school', async () => {
     const { service } = makeService({ student: null });
-    await expect(service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID)).rejects.toThrow(NotFoundException);
+    await expect(
+      service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('throws NotFoundException when the Mock does not belong to the requesting school', async () => {
     const { service } = makeService({ mockInSchool: null });
-    await expect(service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID)).rejects.toThrow(NotFoundException);
+    await expect(
+      service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('scopes the own-results lookup to this Mock and this student only', async () => {
     const { service, mockResultFindMany } = makeService();
     await service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID);
-    expect(mockResultFindMany).toHaveBeenCalledWith({ where: { mockId: MOCK_ID, studentId: STUDENT_ID } });
+    expect(mockResultFindMany).toHaveBeenCalledWith({
+      where: { mockId: MOCK_ID, studentId: STUDENT_ID },
+    });
   });
 
   it('throws NotFoundException with no MockClass query when there is no current class and no own results', async () => {
-    const { service, mockClassFindUnique } = makeService({ student: { classId: null }, ownResults: [] });
-    await expect(service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID)).rejects.toThrow(NotFoundException);
+    const { service, mockClassFindUnique } = makeService({
+      student: { classId: null },
+      ownResults: [],
+    });
+    await expect(
+      service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID),
+    ).rejects.toThrow(NotFoundException);
     expect(mockClassFindUnique).not.toHaveBeenCalled();
   });
 
   it('throws NotFoundException when the resolved class has no MockClass participation', async () => {
     const { service } = makeService({ ownResults: [], mockClass: null });
-    await expect(service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID)).rejects.toThrow(NotFoundException);
+    await expect(
+      service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID),
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('throws ConflictException (pending) when MockClassCompletion does not exist', async () => {
     const { service } = makeService({
       ownResults: [],
       mockClass: {
-        id: MOCK_CLASS_ID, mockId: MOCK_ID, classId: CLASS_ID,
-        completion: null, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+        id: MOCK_CLASS_ID,
+        mockId: MOCK_ID,
+        classId: CLASS_ID,
+        completion: null,
+        class: { level: 'JHS 3A' },
+        requiredSubjects: fourCoreTwoEligible(),
       },
     });
-    await expect(service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID)).rejects.toThrow(ConflictException);
+    await expect(
+      service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID),
+    ).rejects.toThrow(ConflictException);
   });
 
   it('does not leak partial data in the pending response (no subject/aggregate fields thrown alongside)', async () => {
     const { service } = makeService({
       ownResults: [],
       mockClass: {
-        id: MOCK_CLASS_ID, mockId: MOCK_ID, classId: CLASS_ID,
-        completion: null, class: { level: 'JHS 3A' }, requiredSubjects: fourCoreTwoEligible(),
+        id: MOCK_CLASS_ID,
+        mockId: MOCK_ID,
+        classId: CLASS_ID,
+        completion: null,
+        class: { level: 'JHS 3A' },
+        requiredSubjects: fourCoreTwoEligible(),
       },
     });
     try {
@@ -379,13 +634,28 @@ describe('StudentMockService.getStudentMockDetail', () => {
   it('resolves the historical class from own results, not the student current class', async () => {
     const { service, mockClassFindUnique } = makeService({
       student: { classId: CLASS_ID },
-      ownResults: resultsFor(MOCK_ID, OTHER_CLASS_ID, { english: 2, math: 2, science: 2, social: 2, french: 3, rme: 5 }),
+      ownResults: resultsFor(MOCK_ID, OTHER_CLASS_ID, {
+        english: 2,
+        math: 2,
+        science: 2,
+        social: 2,
+        french: 3,
+        rme: 5,
+      }),
       mockClass: {
-        id: 'mockclass-old', mockId: MOCK_ID, classId: OTHER_CLASS_ID,
-        completion: { id: 'completion-old' }, class: { level: 'JHS 2B' }, requiredSubjects: fourCoreTwoEligible(),
+        id: 'mockclass-old',
+        mockId: MOCK_ID,
+        classId: OTHER_CLASS_ID,
+        completion: { id: 'completion-old' },
+        class: { level: 'JHS 2B' },
+        requiredSubjects: fourCoreTwoEligible(),
       },
     });
-    const result = await service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID);
+    const result = await service.getStudentMockDetail(
+      STUDENT_ID,
+      SCHOOL_ID,
+      MOCK_ID,
+    );
     expect(mockClassFindUnique).toHaveBeenCalledWith({
       where: { mockId_classId: { mockId: MOCK_ID, classId: OTHER_CLASS_ID } },
       include: expect.any(Object),
@@ -401,22 +671,37 @@ describe('StudentMockService.getStudentMockDetail', () => {
         ...resultsFor(MOCK_ID, OTHER_CLASS_ID, { math: 3 }),
       ],
     });
-    await expect(service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID)).rejects.toThrow(InternalServerErrorException);
+    await expect(
+      service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID),
+    ).rejects.toThrow(InternalServerErrorException);
   });
 
   it('returns the full completed result with correct aggregate, core grades, and eligible selection', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
     });
-    const result = await service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID);
+    const result = await service.getStudentMockDetail(
+      STUDENT_ID,
+      SCHOOL_ID,
+      MOCK_ID,
+    );
     expect(result.finalized).toBe(true);
     expect(result.aggregate).toBe(18);
-    expect(result.core).toEqual(expect.arrayContaining([
-      expect.objectContaining({ subjectId: 'english', grade: 2 }),
-      expect.objectContaining({ subjectId: 'math', grade: 3 }),
-      expect.objectContaining({ subjectId: 'science', grade: 2 }),
-      expect.objectContaining({ subjectId: 'social', grade: 1 }),
-    ]));
+    expect(result.core).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ subjectId: 'english', grade: 2 }),
+        expect.objectContaining({ subjectId: 'math', grade: 3 }),
+        expect.objectContaining({ subjectId: 'science', grade: 2 }),
+        expect.objectContaining({ subjectId: 'social', grade: 1 }),
+      ]),
+    );
     const french = result.eligible.find((e) => e.subjectId === 'french');
     const rme = result.eligible.find((e) => e.subjectId === 'rme');
     expect(french?.selected).toBe(true);
@@ -425,29 +710,63 @@ describe('StudentMockService.getStudentMockDetail', () => {
 
   it('selects the best two of more than two eligible subjects', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 2, science: 2, social: 2, french: 5, rme: 2, ict: 8 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 2,
+        science: 2,
+        social: 2,
+        french: 5,
+        rme: 2,
+        ict: 8,
+      }),
       mockClass: {
-        id: MOCK_CLASS_ID, mockId: MOCK_ID, classId: CLASS_ID,
-        completion: { id: 'completion-1' }, class: { level: 'JHS 3A' },
+        id: MOCK_CLASS_ID,
+        mockId: MOCK_ID,
+        classId: CLASS_ID,
+        completion: { id: 'completion-1' },
+        class: { level: 'JHS 3A' },
         requiredSubjects: [
-          requiredSubject('english', 'CORE'), requiredSubject('math', 'CORE'),
-          requiredSubject('science', 'CORE'), requiredSubject('social', 'CORE'),
-          requiredSubject('french', 'ELIGIBLE'), requiredSubject('rme', 'ELIGIBLE'),
+          requiredSubject('english', 'CORE'),
+          requiredSubject('math', 'CORE'),
+          requiredSubject('science', 'CORE'),
+          requiredSubject('social', 'CORE'),
+          requiredSubject('french', 'ELIGIBLE'),
+          requiredSubject('rme', 'ELIGIBLE'),
           requiredSubject('ict', 'ELIGIBLE'),
         ],
       },
     });
-    const result = await service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID);
-    const selected = result.eligible.filter((e) => e.selected).map((e) => e.subjectId).sort();
+    const result = await service.getStudentMockDetail(
+      STUDENT_ID,
+      SCHOOL_ID,
+      MOCK_ID,
+    );
+    const selected = result.eligible
+      .filter((e) => e.selected)
+      .map((e) => e.subjectId)
+      .sort();
     expect(selected).toEqual(['french', 'rme']);
-    expect(result.eligible.find((e) => e.subjectId === 'ict')?.selected).toBe(false);
+    expect(result.eligible.find((e) => e.subjectId === 'ict')?.selected).toBe(
+      false,
+    );
   });
 
   it('never exposes rawScore/maxScore/teacherId', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
     });
-    const result = await service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID);
+    const result = await service.getStudentMockDetail(
+      STUDENT_ID,
+      SCHOOL_ID,
+      MOCK_ID,
+    );
     const serialized = JSON.stringify(result);
     expect(serialized).not.toMatch(/rawScore/);
     expect(serialized).not.toMatch(/maxScore/);
@@ -456,20 +775,49 @@ describe('StudentMockService.getStudentMockDetail', () => {
 
   it('returns exactly the documented top-level response shape', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4, rme: 6 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+        rme: 6,
+      }),
     });
-    const result = await service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID);
-    expect(Object.keys(result).sort()).toEqual([
-      'aggregate', 'classId', 'className', 'core', 'eligible', 'finalized',
-      'isActive', 'mockDate', 'mockId', 'mockName', 'mockNumber',
-    ].sort());
+    const result = await service.getStudentMockDetail(
+      STUDENT_ID,
+      SCHOOL_ID,
+      MOCK_ID,
+    );
+    expect(Object.keys(result).sort()).toEqual(
+      [
+        'aggregate',
+        'classId',
+        'className',
+        'core',
+        'eligible',
+        'finalized',
+        'isActive',
+        'mockDate',
+        'mockId',
+        'mockName',
+        'mockNumber',
+      ].sort(),
+    );
   });
 
   it('throws InternalServerErrorException when a required subject has no matching result despite finalization', async () => {
     const { service } = makeService({
-      ownResults: resultsFor(MOCK_ID, CLASS_ID, { english: 2, math: 3, science: 2, social: 1, french: 4 }),
+      ownResults: resultsFor(MOCK_ID, CLASS_ID, {
+        english: 2,
+        math: 3,
+        science: 2,
+        social: 1,
+        french: 4,
+      }),
     });
-    await expect(service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID)).rejects.toThrow(InternalServerErrorException);
+    await expect(
+      service.getStudentMockDetail(STUDENT_ID, SCHOOL_ID, MOCK_ID),
+    ).rejects.toThrow(InternalServerErrorException);
   });
-
 });

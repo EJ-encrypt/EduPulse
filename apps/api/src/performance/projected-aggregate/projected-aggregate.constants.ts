@@ -7,7 +7,6 @@
  * statistics. Every number here has a single, named purpose.
  */
 export const PROJECTED_AGGREGATE_CONFIG = {
-
   // A subject's ongoing quiz/topic evidence only becomes usable once BOTH
   // floors are met. This mirrors the evidence-floor concept in
   // topic-performance.constants.ts, but pooled across the WHOLE subject
@@ -30,7 +29,6 @@ export const PROJECTED_AGGREGATE_CONFIG = {
   // With RECENT_MOCKS_WINDOW Mocks whose aggregates differ by at most this
   // much, confidence is HIGH. One Mock is always LOW, two MODERATE.
   HIGH_CONFIDENCE_MAX_SPREAD: 6,
-
 } as const;
 
 export const MOCK_GRADE_MIN = 1;

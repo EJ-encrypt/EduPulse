@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -45,7 +46,7 @@ export default function ClassesPage() {
         setClasses(classData);
         setSubjects(subjectData);
       })
-      .catch((err) => setLoadError(err.response?.data?.message || "Failed to load classes."))
+      .catch((err) => setLoadError(errorMessage(err, "Failed to load classes.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -74,8 +75,8 @@ export default function ClassesPage() {
       );
       // Straight into the new class, ready to add students.
       router.push(`/dashboard/classes/${created.id}?add=1`);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to create class. Please try again.");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to create class. Please try again."));
       setCreating(false);
     }
   }

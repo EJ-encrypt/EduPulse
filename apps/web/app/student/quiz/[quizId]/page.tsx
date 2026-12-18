@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -105,10 +106,9 @@ export default function TakeQuizPage() {
         const data = await startQuiz(quizId);
         setAttempt(data);
         setPhase("active");
-      } catch (err: any) {
+      } catch (err) {
         setStartError(
-          err.response?.data?.message ||
-            "This quiz couldn't be started.",
+          errorMessage(err, "This quiz couldn't be started."),
         );
         setPhase("start-error");
       }
@@ -170,10 +170,9 @@ export default function TakeQuizPage() {
       });
 
       router.push(`/student/results/${attempt.attemptId}`);
-    } catch (err: any) {
+    } catch (err) {
       setSubmitError(
-        err.response?.data?.message ||
-          "Failed to submit your quiz.",
+        errorMessage(err, "Failed to submit your quiz."),
       );
       setPhase("submit-error");
     }

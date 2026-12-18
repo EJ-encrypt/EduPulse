@@ -1,8 +1,13 @@
-import { IsArray, IsNumber, IsUUID, Min, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsNumber,
+  IsUUID,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class MockResultEntryDto {
-
   @IsUUID()
   studentId: string;
 
@@ -13,14 +18,11 @@ export class MockResultEntryDto {
   @IsNumber()
   @Min(0)
   maxScore: number;
-
 }
 
 export class SubmitMockResultsDto {
-
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => MockResultEntryDto)
   results: MockResultEntryDto[];
-
 }

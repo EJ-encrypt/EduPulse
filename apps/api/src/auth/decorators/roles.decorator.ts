@@ -10,5 +10,4 @@ export const ROLES_KEY = 'roles';
  * @Roles(Role.SCHOOL_ADMIN)
  * @Roles(Role.TEACHER, Role.SCHOOL_ADMIN)
  */
-export const Roles = (...roles: Role[]) =>
-  SetMetadata(ROLES_KEY, roles);
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);

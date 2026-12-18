@@ -35,15 +35,20 @@ export function prefixCandidates(name: string): string[] {
   const letters = name.replace(/[^A-Za-z]/g, '').toUpperCase();
   const candidates = [base];
   for (const ch of letters.slice(1)) candidates.push(base + ch);
-  for (let i = 0; i < 26; i++) candidates.push(base + String.fromCharCode(65 + i));
+  for (let i = 0; i < 26; i++)
+    candidates.push(base + String.fromCharCode(65 + i));
   for (let i = 0; i < 26; i++) {
-    for (let j = 0; j < 26; j++) candidates.push(base + String.fromCharCode(65 + i, 65 + j));
+    for (let j = 0; j < 26; j++)
+      candidates.push(base + String.fromCharCode(65 + i, 65 + j));
   }
   return [...new Set(candidates)];
 }
 
 /** The school's prefix, choosing and saving one the first time it is needed. */
-export async function ensureStudentIdPrefix(db: Db, schoolId: string): Promise<string> {
+export async function ensureStudentIdPrefix(
+  db: Db,
+  schoolId: string,
+): Promise<string> {
   const school = await db.school.findUnique({
     where: { id: schoolId },
     select: { name: true, studentIdPrefix: true },
@@ -57,7 +62,10 @@ export async function ensureStudentIdPrefix(db: Db, schoolId: string): Promise<s
       select: { id: true },
     });
     if (!taken) {
-      await db.school.update({ where: { id: schoolId }, data: { studentIdPrefix: candidate } });
+      await db.school.update({
+        where: { id: schoolId },
+        data: { studentIdPrefix: candidate },
+      });
       return candidate;
     }
   }
@@ -65,7 +73,10 @@ export async function ensureStudentIdPrefix(db: Db, schoolId: string): Promise<s
 }
 
 /** The number part of an ID with this prefix, or null if it isn't one. */
-export function studentNumber(studentId: string | null, prefix: string): number | null {
+export function studentNumber(
+  studentId: string | null,
+  prefix: string,
+): number | null {
   if (!studentId || !studentId.startsWith(prefix)) return null;
   const rest = studentId.slice(prefix.length);
   return /^\d+$/.test(rest) ? Number(rest) : null;
@@ -79,7 +90,11 @@ export function formatStudentId(prefix: string, n: number): string {
  * The next `count` free IDs for the school, continuing from the highest
  * number used so far (IDs are never reused).
  */
-export async function nextStudentIds(db: Db, schoolId: string, count = 1): Promise<string[]> {
+export async function nextStudentIds(
+  db: Db,
+  schoolId: string,
+  count = 1,
+): Promise<string[]> {
   const prefix = await ensureStudentIdPrefix(db, schoolId);
   const existing = await db.user.findMany({
     where: { schoolId, role: Role.STUDENT, studentId: { startsWith: prefix } },
@@ -90,5 +105,7 @@ export async function nextStudentIds(db: Db, schoolId: string, count = 1): Promi
     const n = studentNumber(studentId, prefix);
     if (n !== null && n > highest) highest = n;
   }
-  return Array.from({ length: count }, (_, i) => formatStudentId(prefix, highest + i + 1));
+  return Array.from({ length: count }, (_, i) =>
+    formatStudentId(prefix, highest + i + 1),
+  );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -91,12 +92,11 @@ export default function QuizReviewPage() {
           setReview(data);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message ||
-              "Failed to load this quiz review.",
+            errorMessage(err, "Failed to load this quiz review."),
           );
         }
 

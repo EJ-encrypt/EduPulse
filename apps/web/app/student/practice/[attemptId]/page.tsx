@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -50,8 +51,8 @@ export default function PracticeSessionPage() {
         // Resume at the first unanswered question.
         const next = data.questions.findIndex((q) => q.selected === null);
         setIndex(next === -1 ? Math.max(0, data.questions.length - 1) : next);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load this practice session.");
+      } catch (err) {
+        setError(errorMessage(err, "Failed to load this practice session."));
       } finally {
         setLoading(false);
       }
@@ -83,9 +84,9 @@ export default function PracticeSessionPage() {
       setError("");
       try {
         await answerPractice(session.attemptId, question.id, option);
-      } catch (err: any) {
+      } catch (err) {
         setSelected(previous);
-        setError(err.response?.data?.message || "Could not save your answer.");
+        setError(errorMessage(err, "Could not save your answer."));
       } finally {
         setAnswering(false);
       }
@@ -100,8 +101,8 @@ export default function PracticeSessionPage() {
     try {
       setSession(await finishPractice(session.attemptId));
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Could not submit the session.");
+    } catch (err) {
+      setError(errorMessage(err, "Could not submit the session."));
     } finally {
       setFinishing(false);
     }
@@ -150,8 +151,8 @@ export default function PracticeSessionPage() {
         count: session.totalQuestions,
       });
       router.push(`/student/practice/${fresh.attemptId}`);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Could not start a new session.");
+    } catch (err) {
+      setError(errorMessage(err, "Could not start a new session."));
       setRestarting(false);
     }
   }

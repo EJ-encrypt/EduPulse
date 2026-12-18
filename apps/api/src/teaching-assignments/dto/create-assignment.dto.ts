@@ -1,7 +1,6 @@
 import { IsUUID } from 'class-validator';
 
 export class CreateAssignmentDto {
-
   @IsUUID()
   teacherId: string;
 
@@ -10,5 +9,4 @@ export class CreateAssignmentDto {
 
   @IsUUID()
   subjectId: string;
-
 }

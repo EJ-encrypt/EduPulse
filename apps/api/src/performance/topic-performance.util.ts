@@ -1,16 +1,9 @@
 import { TOPIC_PERFORMANCE_CONFIG } from './topic-performance.constants';
 
 export type TopicClassification =
-  | 'INSUFFICIENT_DATA'
-  | 'WEAK'
-  | 'DEVELOPING'
-  | 'PROFICIENT'
-  | 'STRONG';
+  'INSUFFICIENT_DATA' | 'WEAK' | 'DEVELOPING' | 'PROFICIENT' | 'STRONG';
 
-export type TopicConfidence =
-  | 'INSUFFICIENT'
-  | 'MODERATE'
-  | 'HIGH';
+export type TopicConfidence = 'INSUFFICIENT' | 'MODERATE' | 'HIGH';
 
 export interface TopicPerformance {
   topicId: string;
@@ -79,13 +72,10 @@ export interface TopicEvidenceRow {
 export function buildTopicEvidenceRows(
   attempts: RawAttemptForTopicPerformance[],
 ): TopicEvidenceRow[] {
-
   const rows: TopicEvidenceRow[] = [];
 
   for (const attempt of attempts) {
-
     for (const answer of attempt.answers) {
-
       const { question } = answer;
 
       if (!question.topicId || !question.topic) {
@@ -100,31 +90,23 @@ export function buildTopicEvidenceRows(
         marks: question.marks,
         isCorrect: answer.selectedAnswer === question.correctAnswer,
       });
-
     }
-
   }
 
   return rows;
-
 }
 
 export function meetsEvidenceFloor(
   questionsAnswered: number,
   marksAvailable: number,
 ): boolean {
-
   return (
     questionsAnswered >= TOPIC_PERFORMANCE_CONFIG.MIN_TOPIC_QUESTIONS &&
     marksAvailable >= TOPIC_PERFORMANCE_CONFIG.MIN_TOPIC_MARKS
   );
-
 }
 
-export function classifyPercentage(
-  percentage: number,
-): TopicClassification {
-
+export function classifyPercentage(percentage: number): TopicClassification {
   if (percentage >= TOPIC_PERFORMANCE_CONFIG.STRONG_MIN_PERCENTAGE) {
     return 'STRONG';
   }
@@ -138,7 +120,6 @@ export function classifyPercentage(
   }
 
   return 'WEAK';
-
 }
 
 /**
@@ -150,7 +131,6 @@ export function deriveConfidence(
   questionsAnswered: number,
   marksAvailable: number,
 ): TopicConfidence {
-
   if (!meetsEvidenceFloor(questionsAnswered, marksAvailable)) {
     return 'INSUFFICIENT';
   }
@@ -166,7 +146,6 @@ export function deriveConfidence(
       TOPIC_PERFORMANCE_CONFIG.HIGH_CONFIDENCE_MARKS_MULTIPLIER;
 
   return highQuestionEvidence && highMarkEvidence ? 'HIGH' : 'MODERATE';
-
 }
 
 export function round2(value: number): number {
@@ -190,7 +169,6 @@ export function round2(value: number): number {
 export function aggregateTopicPerformance(
   rows: TopicEvidenceRow[],
 ): TopicPerformance[] {
-
   interface TopicAccumulator {
     topicId: string;
     topicName: string;
@@ -204,7 +182,6 @@ export function aggregateTopicPerformance(
   const accumulators = new Map<string, TopicAccumulator>();
 
   for (const row of rows) {
-
     let acc = accumulators.get(row.topicId);
 
     if (!acc) {
@@ -227,14 +204,11 @@ export function aggregateTopicPerformance(
     if (row.isCorrect) {
       acc.marksEarned += row.marks;
     }
-
   }
 
   const topics: TopicPerformance[] = Array.from(accumulators.values()).map(
     (acc) => {
-
-      const rawPercentage =
-        (acc.marksEarned / acc.marksAvailable) * 100;
+      const rawPercentage = (acc.marksEarned / acc.marksAvailable) * 100;
 
       const floorMet = meetsEvidenceFloor(
         acc.questionsAnswered,
@@ -253,25 +227,18 @@ export function aggregateTopicPerformance(
         classification: floorMet
           ? classifyPercentage(rawPercentage)
           : 'INSUFFICIENT_DATA',
-        confidence: deriveConfidence(
-          acc.questionsAnswered,
-          acc.marksAvailable,
-        ),
+        confidence: deriveConfidence(acc.questionsAnswered, acc.marksAvailable),
       };
-
     },
   );
 
   topics.sort((a, b) => {
-
     if (a.topicIsActive !== b.topicIsActive) {
       return a.topicIsActive ? -1 : 1;
     }
 
     return a.topicName.localeCompare(b.topicName);
-
   });
 
   return topics;
-
 }

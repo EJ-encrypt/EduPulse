@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -32,12 +33,11 @@ export default function TeacherBecePulsePage() {
           setClasses(data.classes);
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         if (!cancelled) {
           setError(
-            err.response?.data?.message ||
-              "Failed to load your classes.",
+            errorMessage(err, "Failed to load your classes."),
           );
         }
 

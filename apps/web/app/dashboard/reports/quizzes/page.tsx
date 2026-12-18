@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getAdminQuizSubjects, type AdminQuizSubjects } from "@/services/insights.service";
 import { PageLoader } from "@/components/ui/page-loader";
 import { ScoreRing } from "@/components/ui/score-ring";
+import { errorMessage } from "@/lib/errors";
 
 export default function AdminQuizSubjectsPage() {
   const [data, setData] = useState<AdminQuizSubjects | null>(null);
@@ -15,7 +16,7 @@ export default function AdminQuizSubjectsPage() {
   useEffect(() => {
     getAdminQuizSubjects()
       .then(setData)
-      .catch((err) => setError(err.response?.data?.message || "Failed to load quizzes."));
+      .catch((err) => setError(errorMessage(err, "Failed to load quizzes.")));
   }, []);
 
   if (error) return <div className="p-4 text-destructive sm:p-6 lg:p-8">{error}</div>;

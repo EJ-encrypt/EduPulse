@@ -1,4 +1,5 @@
 "use client";
+import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -92,7 +93,7 @@ export default function StudentQuizzesPage() {
 
       try {
 
-        const [subjectsData, resultsData]: [Subject[], any[]] =
+        const [subjectsData, resultsData]: [Subject[], { id: string; quizId: string }[]] =
           await Promise.all([
             getStudentSubjects(),
             getStudentResults().catch(() => []),
@@ -170,11 +171,10 @@ export default function StudentQuizzesPage() {
           );
         }
 
-      } catch (err: any) {
+      } catch (err) {
 
         setError(
-          err.response?.data?.message ||
-            "Failed to load your quizzes.",
+          errorMessage(err, "Failed to load your quizzes."),
         );
 
       } finally {

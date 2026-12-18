@@ -19,16 +19,9 @@ const TOPIC_SELECT = {
 
 @Injectable()
 export class TopicsService {
+  constructor(private readonly prisma: PrismaService) {}
 
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
-
-  async getSubjectTopicsForAdmin(
-    schoolId: string,
-    subjectId: string,
-  ) {
-
+  async getSubjectTopicsForAdmin(schoolId: string, subjectId: string) {
     const subject = await this.prisma.subject.findFirst({
       where: {
         id: subjectId,
@@ -49,14 +42,9 @@ export class TopicsService {
       },
       select: TOPIC_SELECT,
     });
-
   }
 
-  async getSubjectTopicsForTeacher(
-    teacherId: string,
-    subjectId: string,
-  ) {
-
+  async getSubjectTopicsForTeacher(teacherId: string, subjectId: string) {
     const assignment = await this.prisma.teachingAssignment.findFirst({
       where: {
         teacherId,
@@ -80,15 +68,9 @@ export class TopicsService {
       },
       select: TOPIC_SELECT,
     });
-
   }
 
-  async createTopic(
-    schoolId: string,
-    subjectId: string,
-    dto: CreateTopicDto,
-  ) {
-
+  async createTopic(schoolId: string, subjectId: string, dto: CreateTopicDto) {
     const subject = await this.prisma.subject.findFirst({
       where: {
         id: subjectId,
@@ -103,9 +85,7 @@ export class TopicsService {
     const name = dto.name.trim();
 
     if (!name) {
-      throw new BadRequestException(
-        'Topic name cannot be empty',
-      );
+      throw new BadRequestException('Topic name cannot be empty');
     }
 
     const existing = await this.prisma.topic.findFirst({
@@ -131,15 +111,9 @@ export class TopicsService {
       },
       select: TOPIC_SELECT,
     });
-
   }
 
-  async updateTopic(
-    schoolId: string,
-    topicId: string,
-    dto: UpdateTopicDto,
-  ) {
-
+  async updateTopic(schoolId: string, topicId: string, dto: UpdateTopicDto) {
     const topic = await this.prisma.topic.findFirst({
       where: {
         id: topicId,
@@ -156,13 +130,10 @@ export class TopicsService {
     const data: { name?: string; isActive?: boolean } = {};
 
     if (dto.name !== undefined) {
-
       const name = dto.name.trim();
 
       if (!name) {
-        throw new BadRequestException(
-          'Topic name cannot be empty',
-        );
+        throw new BadRequestException('Topic name cannot be empty');
       }
 
       const existing = await this.prisma.topic.findFirst({
@@ -185,7 +156,6 @@ export class TopicsService {
       }
 
       data.name = name;
-
     }
 
     if (dto.isActive !== undefined) {
@@ -199,7 +169,5 @@ export class TopicsService {
       data,
       select: TOPIC_SELECT,
     });
-
   }
-
 }
