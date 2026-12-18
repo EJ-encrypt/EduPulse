@@ -106,9 +106,10 @@ export default function TeacherMockScoreEntryPage() {
 
       setMockMeta(thisMock);
 
+      // Only the teacher's own subjects can be opened here (the roster
+      // endpoint checks the assignment), so mySubjects always has it.
       const subject =
-        thisMock?.mySubjects.find((s) => s.subjectId === subjectId) ??
-        thisMock?.subjectCompletion.find((s) => s.subjectId === subjectId);
+        thisMock?.mySubjects.find((s) => s.subjectId === subjectId);
 
       setSubjectName(subject?.subjectName ?? "");
 

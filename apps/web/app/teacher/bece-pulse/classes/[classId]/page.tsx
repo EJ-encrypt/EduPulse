@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 
 import {
   getTeacherClassMocks,
@@ -125,7 +125,7 @@ export default function TeacherClassMocksPage() {
       </h1>
 
       <p className="mt-1 text-muted-foreground">
-        Tap a subject to enter its scores, or open the class results.
+        Pick a subject to enter its scores, or open the class results.
       </p>
 
       {mocks.length === 0 ? (
@@ -133,38 +133,38 @@ export default function TeacherClassMocksPage() {
           No Mocks have been set up for this class yet.
         </p>
       ) : (
-        <div className="mt-6 space-y-4">
-          {mocks.map((mock) => {
+        <div className="ep-stagger mt-6 grid gap-4 md:grid-cols-2">
+          {/* Newest mock first, so the one being entered is at the top. */}
+          {[...mocks].reverse().map((mock) => {
 
             const formattedDate = formatDate(mock.date);
 
             return (
-              <div
+              <article
                 key={mock.mockId}
-                className="ep-card p-6"
+                className="ep-card flex flex-col p-5"
               >
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-lg font-semibold">
-                    Mock {mock.mockNumber} · {mock.name}
-                  </h2>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+                      Mock {mock.mockNumber}
+                    </p>
+                    <h2 className="mt-0.5 text-lg font-semibold leading-snug">
+                      {mock.name}
+                    </h2>
+                    {formattedDate && (
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {formattedDate}
+                      </p>
+                    )}
+                  </div>
 
                   <StatusBadge
-                    label={mock.isActive ? "Active" : "Inactive"}
-                    tone={mock.isActive ? "green" : "gray"}
-                  />
-
-                  <StatusBadge
-                    label={mock.finalized ? "Complete" : "Pending"}
-                    tone={mock.finalized ? "green" : "gray"}
+                    label={mock.finalized ? "Complete" : mock.isActive ? "Active" : "Inactive"}
+                    tone={mock.finalized || mock.isActive ? "green" : "gray"}
                   />
                 </div>
-
-                {formattedDate && (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {formattedDate}
-                  </p>
-                )}
 
                 <div className="mt-4">
                   <h3 className="text-sm font-semibold">
@@ -173,70 +173,53 @@ export default function TeacherClassMocksPage() {
 
                   {mock.mySubjects.length === 0 ? (
                     <p className="mt-1 text-sm text-muted-foreground">
-                      You are not assigned to any BECE subject for this Mock.
+                      None of your subjects are in this Mock.
                     </p>
                   ) : (
                     <ul className="mt-2 flex flex-wrap gap-2">
-                      {mock.mySubjects.map((subject) => (
-                        <li key={subject.subjectId}>
-                          <Link
-                            href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/subjects/${subject.subjectId}`}
-                            className="ep-btn-outline inline-flex rounded-full px-4 py-1.5 text-sm font-medium"
-                          >
-                            {subject.subjectName}
-                          </Link>
-                        </li>
-                      ))}
+                      {mock.mySubjects.map((subject) => {
+                        const done = subject.totalStudents > 0 && subject.submittedCount >= subject.totalStudents;
+                        return (
+                          <li key={subject.subjectId}>
+                            <Link
+                              href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/subjects/${subject.subjectId}`}
+                              className="ep-btn-outline inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium"
+                              title={`${subject.submittedCount} of ${subject.totalStudents} students entered`}
+                            >
+                              {done && <Check className="h-3.5 w-3.5" />}
+                              {subject.subjectName}
+                              {!done && (
+                                <span className="text-xs opacity-70">
+                                  {subject.submittedCount}/{subject.totalStudents}
+                                </span>
+                              )}
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
 
-                <div className="mt-4 border-t pt-4">
-                  {mock.finalized ? (
-                    <Link
-                      href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/results`}
-                      className="group -mx-3 flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-brand-soft/60"
-                    >
-                      <span>
-                        <span className="block text-sm font-semibold">Class results</span>
-                        <span className="block text-sm text-muted-foreground">Aggregates and positions for every student</span>
-                      </span>
-                      <ArrowRight className="h-5 w-5 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-primary" />
-                    </Link>
-                  ) : (
-                    <>
-                      <h3 className="text-sm font-semibold">Class results</h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        Available once every subject&apos;s scores are in for this class.
-                      </p>
-                    </>
-                  )}
-                </div>
-
-                <div className="mt-4 border-t pt-4">
-                  <h3 className="text-sm font-semibold">
-                    Subject Progress
-                  </h3>
-
-                  <ul className="mt-2 divide-y">
-                    {mock.subjectCompletion.map((subject) => (
-                      <li
-                        key={subject.subjectId}
-                        className="flex items-center justify-between py-2 text-sm"
+                <div className="mt-auto pt-4">
+                  <div className="border-t pt-3">
+                    {mock.finalized ? (
+                      <Link
+                        href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/results`}
+                        className="group -mx-3 flex items-center justify-between rounded-lg px-3 py-2 transition-colors hover:bg-brand-soft/60"
                       >
-                        <span>
-                          {subject.subjectName}
-                        </span>
-
-                        <span className="text-muted-foreground">
-                          {subject.submittedCount} / {subject.totalStudents}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                        <span className="text-sm font-semibold">Class results</span>
+                        <ArrowRight className="h-5 w-5 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-primary" />
+                      </Link>
+                    ) : (
+                      <p className="py-2 text-sm text-muted-foreground">
+                        Class results open once every subject&apos;s scores are in.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-              </div>
+              </article>
             );
 
           })}

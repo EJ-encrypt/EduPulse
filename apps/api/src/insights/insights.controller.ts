@@ -1,4 +1,4 @@
-import { Controller, Get, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -53,5 +53,17 @@ export class InsightsController {
   @Roles(Role.SCHOOL_ADMIN)
   adminReports(@Req() req: any) {
     return this.insights.getAdminReports(req.user.schoolId);
+  }
+
+  @Get('admin/quizzes')
+  @Roles(Role.SCHOOL_ADMIN)
+  adminQuizSubjects(@Req() req: any) {
+    return this.insights.getAdminQuizSubjects(req.user.schoolId);
+  }
+
+  @Get('admin/quizzes/:subjectId')
+  @Roles(Role.SCHOOL_ADMIN)
+  adminQuizSubjectDetail(@Req() req: any, @Param('subjectId', ParseUUIDPipe) subjectId: string) {
+    return this.insights.getAdminQuizSubjectDetail(req.user.schoolId, subjectId);
   }
 }

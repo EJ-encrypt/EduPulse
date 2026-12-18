@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { getSchoolClasses } from "@/services/classes.service";
 import {
@@ -280,9 +280,88 @@ export default function BecePulseMockDetailPage() {
         </p>
       )}
 
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">Score entry</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          How far each teacher has got entering scores. A class&apos;s results open once every subject is in.
+        </p>
+
+        {mock.classes.length === 0 ? (
+          <p className="ep-card mt-3 p-5 text-sm text-muted-foreground">
+            No classes are taking this Mock yet. Choose them under Participating classes below.
+          </p>
+        ) : (
+          <div className={`mt-3 grid gap-4 ${mock.classes.length > 1 ? "lg:grid-cols-2" : "max-w-3xl"}`}>
+            {mock.classes.map((c) => {
+              const subjectsDone = c.requiredSubjects.filter(
+                (s) => s.totalStudents > 0 && s.submittedCount >= s.totalStudents,
+              ).length;
+              return (
+                <article key={c.classId} className="ep-card flex flex-col overflow-hidden">
+                  <div className="flex items-start justify-between gap-3 px-5 pt-5">
+                    <div>
+                      <h3 className="text-lg font-semibold">{c.className}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {subjectsDone} of {c.requiredSubjects.length} subjects entered · {c.totalStudents} students
+                      </p>
+                    </div>
+                    <StatusBadge
+                      label={c.finalized ? "Complete" : "In progress"}
+                      tone={c.finalized ? "green" : "gray"}
+                    />
+                  </div>
+
+                  <ul className="mt-3 divide-y px-5">
+                    {c.requiredSubjects.map((s) => {
+                      const percent = s.totalStudents ? Math.round((s.submittedCount / s.totalStudents) * 100) : 0;
+                      const done = percent >= 100;
+                      return (
+                        <li key={s.subjectId} className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-4 py-2.5 text-sm">
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">{s.subjectName}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {s.teachers.length ? s.teachers.join(", ") : "No teacher assigned"}
+                            </span>
+                          </span>
+                          <span>
+                            <span className={`block text-right text-xs tabular-nums ${done ? "font-semibold text-brand-strong" : "text-muted-foreground"}`}>
+                              {done ? "Done" : `${s.submittedCount} / ${s.totalStudents}`}
+                            </span>
+                            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
+                              <span
+                                className={`block h-full rounded-full ${done ? "bg-brand" : percent > 0 ? "bg-amber-500" : "bg-muted"}`}
+                                style={{ width: `${Math.max(percent, 0)}%` }}
+                              />
+                            </span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  <div className="mt-auto border-t px-5 py-3">
+                    {c.finalized ? (
+                      <Link
+                        href={`/dashboard/bece-pulse/mocks/${mock.id}/classes/${c.classId}`}
+                        className="group -mx-2 flex items-center justify-between rounded-lg px-2 py-1.5 transition-colors hover:bg-brand-soft/60"
+                      >
+                        <span className="text-sm font-semibold">Student results</span>
+                        <ArrowRight className="h-5 w-5 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-primary" />
+                      </Link>
+                    ) : (
+                      <p className="py-1.5 text-sm text-muted-foreground">Results appear here when every subject is entered.</p>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <div className="mt-6 ep-card p-6">
         <h2 className="text-lg font-semibold">
-          Participating Classes
+          Participating classes
         </h2>
 
         <p className="mt-1 text-sm text-muted-foreground">

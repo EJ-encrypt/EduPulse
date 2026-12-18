@@ -242,7 +242,7 @@ describe('TeacherMockService.getTeacherClassMocks — mySubjects', () => {
 
   });
 
-  it("another teacher's subject is excluded from mySubjects but still appears in subjectCompletion", async () => {
+  it("another teacher's subject is excluded from mySubjects, and other subjects' progress is not exposed", async () => {
 
     const { service } = makeService({
       assignments: [{ subjectId: 'subject-math' }],
@@ -259,9 +259,7 @@ describe('TeacherMockService.getTeacherClassMocks — mySubjects', () => {
     const result = await service.getTeacherClassMocks(TEACHER_ID, SCHOOL_ID, CLASS_ID);
 
     expect(result.mocks[0].mySubjects.map((s: any) => s.subjectId)).toEqual(['subject-math']);
-    expect(result.mocks[0].subjectCompletion.map((s: any) => s.subjectId).sort()).toEqual(
-      ['subject-english', 'subject-math'],
-    );
+    expect(result.mocks[0]).not.toHaveProperty('subjectCompletion');
 
   });
 
@@ -275,7 +273,7 @@ describe('TeacherMockService.getTeacherClassMocks — completion counts', () => 
 
     const result = await service.getTeacherClassMocks(TEACHER_ID, SCHOOL_ID, CLASS_ID);
 
-    const mathCompletion = result.mocks[0].subjectCompletion.find(
+    const mathCompletion = result.mocks[0].mySubjects.find(
       (s: any) => s.subjectId === 'subject-math',
     );
 
@@ -298,7 +296,7 @@ describe('TeacherMockService.getTeacherClassMocks — completion counts', () => 
 
     const result = await service.getTeacherClassMocks(TEACHER_ID, SCHOOL_ID, CLASS_ID);
 
-    const mathCompletion = result.mocks[0].subjectCompletion.find(
+    const mathCompletion = result.mocks[0].mySubjects.find(
       (s: any) => s.subjectId === 'subject-math',
     );
 
@@ -318,7 +316,7 @@ describe('TeacherMockService.getTeacherClassMocks — completion counts', () => 
 
     const result = await service.getTeacherClassMocks(TEACHER_ID, SCHOOL_ID, CLASS_ID);
 
-    const mathCompletion = result.mocks[0].subjectCompletion.find(
+    const mathCompletion = result.mocks[0].mySubjects.find(
       (s: any) => s.subjectId === 'subject-math',
     );
 
@@ -331,6 +329,7 @@ describe('TeacherMockService.getTeacherClassMocks — completion counts', () => 
   it('multiple subjects have independent counts that never leak into each other', async () => {
 
     const { service } = makeService({
+      assignments: [{ subjectId: 'subject-math' }, { subjectId: 'subject-english' }],
       studentCount: 25,
       mockClasses: [
         mockClass({
@@ -349,8 +348,8 @@ describe('TeacherMockService.getTeacherClassMocks — completion counts', () => 
 
     const result = await service.getTeacherClassMocks(TEACHER_ID, SCHOOL_ID, CLASS_ID);
 
-    const math = result.mocks[0].subjectCompletion.find((s: any) => s.subjectId === 'subject-math');
-    const english = result.mocks[0].subjectCompletion.find((s: any) => s.subjectId === 'subject-english');
+    const math = result.mocks[0].mySubjects.find((s: any) => s.subjectId === 'subject-math');
+    const english = result.mocks[0].mySubjects.find((s: any) => s.subjectId === 'subject-english');
 
     expect(math!.submittedCount).toBe(2);
     expect(english!.submittedCount).toBe(1);
@@ -370,7 +369,7 @@ describe('TeacherMockService.getTeacherClassMocks — completion counts', () => 
 
     const result = await service.getTeacherClassMocks(TEACHER_ID, SCHOOL_ID, CLASS_ID);
 
-    const math = result.mocks[0].subjectCompletion.find((s: any) => s.subjectId === 'subject-math');
+    const math = result.mocks[0].mySubjects.find((s: any) => s.subjectId === 'subject-math');
 
     expect(math!.submittedCount).toBe(0);
 
@@ -416,20 +415,20 @@ describe('TeacherMockService.getTeacherClassMocks — response shape', () => {
     expect(Object.keys(result.mocks[0]).sort()).toEqual(
       [
         'mockId', 'mockNumber', 'name', 'date', 'isActive',
-        'finalized', 'mySubjects', 'subjectCompletion',
+        'finalized', 'mySubjects',
       ].sort(),
     );
 
   });
 
-  it('each subjectCompletion entry contains exactly the specified fields', async () => {
+  it('each mySubjects entry contains exactly the specified fields', async () => {
 
     const { service } = makeService();
 
     const result = await service.getTeacherClassMocks(TEACHER_ID, SCHOOL_ID, CLASS_ID);
 
-    expect(Object.keys(result.mocks[0].subjectCompletion[0]).sort()).toEqual(
-      ['subjectId', 'subjectName', 'category', 'submittedCount', 'totalStudents'].sort(),
+    expect(Object.keys(result.mocks[0].mySubjects[0]).sort()).toEqual(
+      ['subjectId', 'subjectName', 'submittedCount', 'totalStudents'].sort(),
     );
 
   });

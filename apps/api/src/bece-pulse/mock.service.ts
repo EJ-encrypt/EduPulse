@@ -99,6 +99,51 @@ export class MockService {
       },
     });
 
+    // Score-entry progress for the head teacher: how many students have a
+    // result in each required subject, and who teaches it. Counts only.
+    const classIds = mockClasses.map((mockClass) => mockClass.classId);
+    const studentCountByClass = new Map<string, number>();
+    const enteredByKey = new Map<string, number>();
+    const teachersByKey = new Map<string, string[]>();
+
+    if (classIds.length > 0) {
+
+      const [studentCounts, resultCounts, assignments] = await Promise.all([
+        this.prisma.user.groupBy({
+          by: ['classId'],
+          where: { classId: { in: classIds }, role: 'STUDENT' },
+          _count: { _all: true },
+        }),
+        this.prisma.mockResult.groupBy({
+          by: ['classId', 'subjectId'],
+          where: { mockId, classId: { in: classIds } },
+          _count: { _all: true },
+        }),
+        this.prisma.teachingAssignment.findMany({
+          where: { classId: { in: classIds } },
+          select: {
+            classId: true,
+            subjectId: true,
+            teacher: { select: { firstName: true, lastName: true } },
+          },
+        }),
+      ]);
+
+      for (const row of studentCounts) {
+        if (row.classId) studentCountByClass.set(row.classId, row._count._all);
+      }
+      for (const row of resultCounts) {
+        enteredByKey.set(`${row.classId}::${row.subjectId}`, row._count._all);
+      }
+      for (const row of assignments) {
+        const key = `${row.classId}::${row.subjectId}`;
+        const list = teachersByKey.get(key) ?? [];
+        list.push(`${row.teacher.firstName} ${row.teacher.lastName}`);
+        teachersByKey.set(key, list);
+      }
+
+    }
+
     return {
 
       id: mock.id,
@@ -107,19 +152,40 @@ export class MockService {
       date: mock.date,
       isActive: mock.isActive,
 
-      classes: mockClasses.map((mockClass) => ({
+      classes: mockClasses
+        .map((mockClass) => {
 
-        classId: mockClass.classId,
-        className: mockClass.class.level,
-        finalized: mockClass.completion !== null,
+          const totalStudents = studentCountByClass.get(mockClass.classId) ?? 0;
 
-        requiredSubjects: mockClass.requiredSubjects.map((entry) => ({
-          subjectId: entry.subjectId,
-          subjectName: entry.subject.name,
-          category: entry.category,
-        })),
+          return {
 
-      })),
+            classId: mockClass.classId,
+            className: mockClass.class.level,
+            finalized: mockClass.completion !== null,
+            totalStudents,
+
+            requiredSubjects: mockClass.requiredSubjects
+              .map((entry) => {
+                const key = `${mockClass.classId}::${entry.subjectId}`;
+                return {
+                  subjectId: entry.subjectId,
+                  subjectName: entry.subject.name,
+                  category: entry.category,
+                  submittedCount: enteredByKey.get(key) ?? 0,
+                  totalStudents,
+                  teachers: teachersByKey.get(key) ?? [],
+                };
+              })
+              .sort((a, b) =>
+                a.category === b.category
+                  ? a.subjectName.localeCompare(b.subjectName)
+                  : a.category === 'CORE' ? -1 : 1,
+              ),
+
+          };
+
+        })
+        .sort((a, b) => a.className.localeCompare(b.className)),
 
     };
 

@@ -81,7 +81,16 @@ function makeService(overrides: {
       ),
     },
 
+    user: {
+      groupBy: jest.fn().mockResolvedValue([]),
+    },
+
+    teachingAssignment: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+
     mockResult: {
+      groupBy: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockImplementation(({ where }: any) =>
         overrides.resultCountByClass?.[where.classId] ?? 0,
       ),

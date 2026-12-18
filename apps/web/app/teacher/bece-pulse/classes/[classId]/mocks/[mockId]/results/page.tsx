@@ -12,6 +12,7 @@ import {
   type MockClassResultStudent,
 } from "@/services/bece-pulse-teacher.service";
 import { PageLoader } from "@/components/ui/page-loader";
+import { positionsFor } from "@/lib/positions";
 
 function StatusBadge({
   label,
@@ -199,6 +200,7 @@ export default function TeacherMockClassResultsPage() {
   }
 
   const formattedDate = formatDate(results.mockDate);
+  const positions = positionsFor(results.students.map((s) => s.aggregate));
 
   return (
     <div>
@@ -280,7 +282,7 @@ export default function TeacherMockClassResultsPage() {
                       className={`ep-row ep-row-link border-b last:border-b-0 ${isExpanded ? "bg-brand-soft/50" : ""}`}
                     >
                       <td className="px-4 py-3 text-sm">
-                        {index + 1}
+                        {positions[index]}
                       </td>
 
                       <td className="px-4 py-3 text-sm">

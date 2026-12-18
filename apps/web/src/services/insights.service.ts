@@ -105,6 +105,7 @@ export interface ClassReport {
   weakestSubject: { subject: string; average: number; attempts: number } | null;
   subjects: { subject: string; average: number; attempts: number }[];
   latestMock: {
+    mockId: string;
     name: string;
     mockNumber: number;
     averageAggregate: number;
@@ -164,4 +165,57 @@ export interface AdminHighlights {
 export async function getAdminHighlights(): Promise<AdminHighlights> {
   const response = await api.get("/insights/admin/highlights");
   return response.data;
+}
+
+export interface AdminQuizSubject {
+  subjectId: string;
+  subjectName: string;
+  quizzesPublished: number;
+  submissions: number;
+  averageScore: number | null;
+}
+
+export interface AdminQuizSubjects {
+  totalPublished: number;
+  subjects: AdminQuizSubject[];
+}
+
+export async function getAdminQuizSubjects(): Promise<AdminQuizSubjects> {
+  return (await api.get("/insights/admin/quizzes")).data;
+}
+
+export interface AdminQuizStudentScore {
+  studentId: string | null;
+  name: string;
+  isActive: boolean;
+  /** null when the student did not take the quiz. */
+  score: number | null;
+  totalMarks: number;
+  percent: number | null;
+  pendingMarking: boolean;
+}
+
+export interface AdminQuizRow {
+  quizId: string;
+  number: number;
+  title: string;
+  type: string;
+  className: string;
+  teacherName: string;
+  totalMarks: number;
+  createdAt: string;
+  participated: number;
+  notParticipated: number;
+  averageScore: number | null;
+  students: AdminQuizStudentScore[];
+}
+
+export interface AdminQuizSubjectDetail {
+  subjectId: string;
+  subjectName: string;
+  quizzes: AdminQuizRow[];
+}
+
+export async function getAdminQuizSubjectDetail(subjectId: string): Promise<AdminQuizSubjectDetail> {
+  return (await api.get(`/insights/admin/quizzes/${subjectId}`)).data;
 }

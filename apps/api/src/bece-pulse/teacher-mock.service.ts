@@ -15,10 +15,10 @@ export class TeacherMockService {
    * just read-only, per the established rule), which of the teacher's OWN
    * subjects are actually part of that Mock's frozen required-subject set
    * (never "every subject the teacher teaches" — TeachingAssignment alone
-   * is not sufficient, it must intersect MockClassRequiredSubject), and
-   * count-only completion progress for every required subject so a
-   * teacher can see the rest of the class's Mock progressing without ever
-   * seeing another teacher's raw scores or grades.
+   * is not sufficient, it must intersect MockClassRequiredSubject), and a
+   * count of how many students have a score entered in each of those
+   * subjects. Progress across every subject is an admin-only view (see
+   * MockService.getMockDetail).
    */
   async getTeacherClassMocks(
     teacherId: string,
@@ -119,16 +119,10 @@ export class TeacherMockService {
         .map((entry) => ({
           subjectId: entry.subjectId,
           subjectName: entry.subject.name,
+          submittedCount:
+            submittedCountByKey.get(`${mockClass.mockId}::${entry.subjectId}`) ?? 0,
+          totalStudents,
         }));
-
-      const subjectCompletion = mockClass.requiredSubjects.map((entry) => ({
-        subjectId: entry.subjectId,
-        subjectName: entry.subject.name,
-        category: entry.category,
-        submittedCount:
-          submittedCountByKey.get(`${mockClass.mockId}::${entry.subjectId}`) ?? 0,
-        totalStudents,
-      }));
 
       return {
         mockId: mockClass.mockId,
@@ -138,7 +132,6 @@ export class TeacherMockService {
         isActive: mockClass.mock.isActive,
         finalized: mockClass.completion !== null,
         mySubjects,
-        subjectCompletion,
       };
 
     });

@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -15,6 +16,7 @@ import {
 import { Role } from '@prisma/client';
 
 import { MockService } from './mock.service';
+import { TeacherMockResultsService } from './teacher-mock-results.service';
 import { CreateMockDto } from './dto/create-mock.dto';
 import { SetMockClassesDto } from './dto/set-mock-classes.dto';
 import { UpdateMockStatusDto } from './dto/update-mock-status.dto';
@@ -30,7 +32,19 @@ export class MockController {
 
   constructor(
     private readonly mockService: MockService,
+    private readonly classResults: TeacherMockResultsService,
   ) {}
+
+  /** One class's finalised results for a Mock: aggregates and grades for every student. */
+  @Get('mocks/:mockId/classes/:classId/results')
+  @Roles(Role.SCHOOL_ADMIN)
+  getClassResults(
+    @Req() req: any,
+    @Param('mockId', ParseUUIDPipe) mockId: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
+  ) {
+    return this.classResults.getClassResults(null, req.user.schoolId, classId, mockId);
+  }
 
 
   @Post('mocks')

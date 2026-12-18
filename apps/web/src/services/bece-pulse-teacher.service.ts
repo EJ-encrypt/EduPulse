@@ -3,12 +3,7 @@ import api from "@/lib/axios";
 export interface TeacherMockSubjectRef {
   subjectId: string;
   subjectName: string;
-}
-
-export interface TeacherSubjectCompletion {
-  subjectId: string;
-  subjectName: string;
-  category: "CORE" | "ELIGIBLE";
+  /** Students with a score entered in this subject. */
   submittedCount: number;
   totalStudents: number;
 }
@@ -21,7 +16,6 @@ export interface TeacherClassMock {
   isActive: boolean;
   finalized: boolean;
   mySubjects: TeacherMockSubjectRef[];
-  subjectCompletion: TeacherSubjectCompletion[];
 }
 
 export interface TeacherClassMocksResponse {

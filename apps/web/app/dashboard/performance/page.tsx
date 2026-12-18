@@ -1,26 +1,18 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 import {
   getSchoolPerformanceIntelligence,
-  getClassPerformanceIntelligence,
   getStudentPerformanceIntelligence,
   type AdminSchoolPerformanceIntelligence,
-  type AdminClassPerformanceIntelligence,
   type AdminStudentPerformanceIntelligence,
-  type AdminPerformanceTopic,
-  type AdminFocusArea,
+  type AdminPerformanceSubject,
 } from "@/services/admin-performance-intelligence.service";
-
-import type {
-  PerformanceClassification,
-  EvidenceStrength,
-  PerformanceTrend,
-} from "@/services/students.service";
+import type { PerformanceClassification, PerformanceTrend } from "@/services/students.service";
 import { PageLoader } from "@/components/ui/page-loader";
-import { rowLink } from "@/lib/row-link";
-import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
   STRONG: "Strong",
@@ -38,605 +30,300 @@ const CLASSIFICATION_TONE: Record<PerformanceClassification, string> = {
   INSUFFICIENT_DATA: "bg-muted text-muted-foreground",
 };
 
-function ClassificationBadge({ classification }: { classification: PerformanceClassification }) {
+// Bar colours follow the same four levels, best first.
+const LEVELS: { key: "strongCount" | "proficientCount" | "developingCount" | "weakCount"; label: string; bar: string }[] = [
+  { key: "strongCount", label: "Strong", bar: "bg-brand" },
+  { key: "proficientCount", label: "Proficient", bar: "bg-sky-500" },
+  { key: "developingCount", label: "Developing", bar: "bg-amber-500" },
+  { key: "weakCount", label: "Weak", bar: "bg-destructive" },
+];
+
+function Badge({ classification }: { classification: PerformanceClassification }) {
   return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${CLASSIFICATION_TONE[classification]}`}>
+    <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", CLASSIFICATION_TONE[classification])}>
       {CLASSIFICATION_LABEL[classification]}
     </span>
   );
 }
 
-function evidenceLabel(evidenceStrength: EvidenceStrength) {
-  switch (evidenceStrength) {
-    case "HIGH":
-      return "High evidence";
-    case "MODERATE":
-      return "Moderate evidence";
-    default:
-      return "Limited evidence";
-  }
+function trendText(trend: PerformanceTrend) {
+  if (trend === "IMPROVING") return "↗ Improving";
+  if (trend === "DECLINING") return "↘ Declining";
+  if (trend === "STABLE") return "→ Stable";
+  return null;
 }
 
-function trendLabel(trend: PerformanceTrend) {
-  switch (trend) {
-    case "IMPROVING":
-      return "↗ Improving";
-    case "DECLINING":
-      return "↘ Declining";
-    case "STABLE":
-      return "→ Stable";
-    default:
-      return "Not enough trend data yet";
-  }
+function barColour(percent: number) {
+  return percent >= 70 ? "bg-brand" : percent >= 50 ? "bg-amber-500" : "bg-destructive";
 }
 
-function performanceLabel(performance: number | null) {
-  return performance === null ? "Not enough evidence" : `${performance}%`;
-}
-
-function TopicRow({ topic }: { topic: AdminPerformanceTopic }) {
+/** A score with a thin bar under it, fixed width so rows line up. */
+function ScoreBar({ value }: { value: number | null }) {
+  if (value === null) return <span className="text-xs text-muted-foreground">No data</span>;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-      <span>{topic.topicName}</span>
-      <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
-        <span className="font-medium text-foreground">{performanceLabel(topic.performance)}</span>
-        <ClassificationBadge classification={topic.classification} />
-        {topic.classification !== "INSUFFICIENT_DATA" && (
-          <span className="text-xs">{trendLabel(topic.trend)}</span>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {topic.studentsWithEvidence} student{topic.studentsWithEvidence === 1 ? "" : "s"}
-        </span>
-      </span>
-    </li>
-  );
-}
-
-function FocusAreaRow({ area, index }: { area: AdminFocusArea; index: number }) {
-  return (
-    <li className="ep-card p-4">
-      <div className="flex items-start gap-3">
-        <span className="text-sm font-semibold text-muted-foreground">{index + 1}.</span>
-        <div className="flex-1">
-          <p className="font-medium">{area.topicName}</p>
-          <p className="text-xs text-muted-foreground">{area.subjectName}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-            <ClassificationBadge classification={area.classification} />
-            <span className="font-medium">{area.performance}%</span>
-            <span className="text-xs text-muted-foreground">{evidenceLabel(area.evidenceStrength)}</span>
-            <span className="text-xs text-muted-foreground">
-              {area.studentsWithEvidence} student{area.studentsWithEvidence === 1 ? "" : "s"}
-            </span>
-          </div>
-        </div>
+    <div className="w-full">
+      <span className="text-sm font-semibold tabular-nums">{Math.round(value)}%</span>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className={cn("h-full rounded-full", barColour(value))} style={{ width: `${Math.max(3, value)}%` }} />
       </div>
-    </li>
-  );
-}
-
-function StudentDetailPanel({ studentId }: { studentId: string }) {
-  const [detail, setDetail] = useState<AdminStudentPerformanceIntelligence | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-
-    let cancelled = false;
-
-    async function load() {
-
-      setLoading(true);
-      setError("");
-
-      try {
-
-        const data = await getStudentPerformanceIntelligence(studentId);
-
-        if (!cancelled) {
-          setDetail(data);
-        }
-
-      } catch (err: any) {
-
-        if (!cancelled) {
-          setError(err.response?.data?.message || "Failed to load this student's performance.");
-        }
-
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-
-    }
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-
-  }, [studentId]);
-
-  if (loading) {
-    return <p className="px-4 py-3 text-sm text-muted-foreground">Loading student performance...</p>;
-  }
-
-  if (error || !detail) {
-    return <p className="px-4 py-3 text-sm text-destructive">{error || "Student performance could not be found."}</p>;
-  }
-
-  return (
-    <div className="space-y-4 bg-muted/50 px-4 py-4">
-
-      <p className="text-xs text-muted-foreground">Class: {detail.className}</p>
-
-      <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Subject Performance</h4>
-        <ul className="mt-2 divide-y rounded-md border bg-card">
-          {detail.subjects.map((subject) => (
-            <li key={subject.subjectId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-              <span>{subject.subjectName}</span>
-              <span className="flex items-center gap-3">
-                <span className="font-medium">{performanceLabel(subject.performance)}</span>
-                <ClassificationBadge classification={subject.classification} />
-                {subject.classification !== "INSUFFICIENT_DATA" && (
-                  <span className="text-xs">{trendLabel(subject.trend)}</span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Strong Areas</h4>
-        {detail.strongAreas.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">No topics have reached Strong yet.</p>
-        ) : (
-          <ul className="mt-2 divide-y rounded-md border bg-card">
-            {detail.strongAreas.map((area) => (
-              <li key={area.topicId} className="flex items-center justify-between px-3 py-2 text-sm">
-                <span>{area.topicName} <span className="text-xs text-muted-foreground">({area.subjectName})</span></span>
-                <span className="font-medium">{area.performance}%</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Focus Areas</h4>
-        {detail.focusAreas.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">No specific focus areas right now.</p>
-        ) : (
-          <ul className="mt-2 divide-y rounded-md border bg-card">
-            {detail.focusAreas.map((area) => (
-              <li key={area.topicId} className="flex items-center justify-between px-3 py-2 text-sm">
-                <span>{area.topicName} <span className="text-xs text-muted-foreground">({area.subjectName})</span></span>
-                <span className="flex items-center gap-2">
-                  <ClassificationBadge classification={area.classification} />
-                  <span className="font-medium">{area.performance}%</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
     </div>
   );
 }
 
-function ClassDetailPanel({ classId }: { classId: string }) {
-  const [detail, setDetail] = useState<AdminClassPerformanceIntelligence | null>(null);
-  const [loading, setLoading] = useState(true);
+function SubjectCard({ subject }: { subject: AdminPerformanceSubject }) {
+  const [open, setOpen] = useState(false);
+  const trend = subject.classification !== "INSUFFICIENT_DATA" ? trendText(subject.trend) : null;
+
+  return (
+    <li className="ep-card overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="grid w-full grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-brand-soft/40"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-semibold">{subject.subjectName}</span>
+          <span className="block text-xs text-muted-foreground">
+            {subject.topics.length} topic{subject.topics.length === 1 ? "" : "s"} · {subject.studentsWithEvidence} students
+            {trend && <> · {trend}</>}
+          </span>
+        </span>
+        <ScoreBar value={subject.performance} />
+        <span className="flex items-center gap-2">
+          <span className="hidden sm:inline">
+            <Badge classification={subject.classification} />
+          </span>
+          <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", open && "rotate-180 text-primary")} />
+        </span>
+      </button>
+
+      {open && subject.topics.length > 0 && (
+        <ul className="divide-y border-t bg-muted/30">
+          {subject.topics.map((topic) => (
+            <li key={topic.topicId} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-4 px-5 py-2.5 text-sm">
+              <span className="min-w-0 truncate">{topic.topicName}</span>
+              <ScoreBar value={topic.performance} />
+              <Badge classification={topic.classification} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function StudentDetail({ studentId }: { studentId: string }) {
+  const [detail, setDetail] = useState<AdminStudentPerformanceIntelligence | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-
     let cancelled = false;
-
-    async function load() {
-
-      setLoading(true);
-      setError("");
-
-      try {
-
-        const data = await getClassPerformanceIntelligence(classId);
-
-        if (!cancelled) {
-          setDetail(data);
-        }
-
-      } catch (err: any) {
-
-        if (!cancelled) {
-          setError(err.response?.data?.message || "Failed to load this class's Performance Intelligence.");
-        }
-
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-
-    }
-
-    load();
-
+    getStudentPerformanceIntelligence(studentId)
+      .then((d) => !cancelled && setDetail(d))
+      .catch((err) => !cancelled && setError(err.response?.data?.message || "Failed to load this student."));
     return () => {
       cancelled = true;
     };
+  }, [studentId]);
 
-  }, [classId]);
-
-  if (loading) {
-    return <p className="px-4 py-3 text-sm text-muted-foreground">Loading class Performance Intelligence...</p>;
-  }
-
-  if (error || !detail) {
-    return <p className="px-4 py-3 text-sm text-destructive">{error || "This class's Performance Intelligence could not be found."}</p>;
-  }
+  if (error) return <p className="px-5 py-3 text-sm text-destructive">{error}</p>;
+  if (!detail) return <p className="px-5 py-3 text-sm text-muted-foreground">Loading…</p>;
 
   return (
-    <div className="space-y-4 bg-muted/50 px-4 py-4">
-
+    <div className="grid gap-5 border-t bg-muted/30 px-5 py-4 md:grid-cols-2">
       <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Subject Performance</h4>
-
-        {detail.subjects.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">No Performance Intelligence data yet for this class.</p>
-        ) : (
-          <div className="mt-2 space-y-3">
-            {detail.subjects.map((subject) => (
-              <div key={subject.subjectId} className="rounded-md border bg-card p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-sm">{subject.subjectName}</span>
-                  <span className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">{performanceLabel(subject.performance)}</span>
-                    <ClassificationBadge classification={subject.classification} />
-                    <span className="text-xs text-muted-foreground">{subject.studentsWithEvidence} students</span>
-                  </span>
-                </div>
-                {subject.topics.length > 0 && (
-                  <ul className="mt-2 divide-y rounded-md border">
-                    {subject.topics.map((topic) => (
-                      <TopicRow key={topic.topicId} topic={topic} />
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Subjects</h4>
+        <ul className="mt-2 space-y-2">
+          {detail.subjects.map((s) => (
+            <li key={s.subjectId} className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 text-sm">
+              <span className="truncate">{s.subjectName}</span>
+              <ScoreBar value={s.performance} />
+            </li>
+          ))}
+        </ul>
       </div>
-
       <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Focus Areas</h4>
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Topics to work on</h4>
         {detail.focusAreas.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">No major focus areas right now.</p>
+          <p className="mt-2 text-sm text-muted-foreground">No specific topics right now.</p>
         ) : (
-          <ol className="mt-2 space-y-2">
-            {detail.focusAreas.slice(0, 5).map((area, index) => (
-              <FocusAreaRow key={area.topicId} area={area} index={index} />
-            ))}
-          </ol>
-        )}
-      </div>
-
-      <div>
-        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Students Needing Attention</h4>
-        {detail.studentsNeedingAttention.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">No students currently meet the attention criteria.</p>
-        ) : (
-          <ul className="mt-2 divide-y rounded-md border bg-card">
-            {detail.studentsNeedingAttention.map((student) => (
-              <li key={student.studentId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                <span>{student.studentName} <span className="text-xs text-muted-foreground">{student.studentCode ?? "—"}</span></span>
-                <span className="text-xs text-muted-foreground">
-                  {student.weakTopicCount} weak · {student.developingTopicCount} developing
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {detail.focusAreas.slice(0, 6).map((a) => (
+              <li key={a.topicId} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate">
+                  {a.topicName} <span className="text-xs text-muted-foreground">· {a.subjectName}</span>
                 </span>
+                <span className="shrink-0 font-medium tabular-nums">{Math.round(a.performance)}%</span>
               </li>
             ))}
           </ul>
         )}
       </div>
-
     </div>
   );
 }
 
 export default function AdminPerformancePage() {
   const [data, setData] = useState<AdminSchoolPerformanceIntelligence | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [expandedClassId, setExpandedClassId] = useState<string | null>(null);
-  const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
+  const [openStudent, setOpenStudent] = useState<string | null>(null);
 
   useEffect(() => {
-
-    let cancelled = false;
-
-    async function load() {
-
-      setLoading(true);
-      setError("");
-
-      try {
-
-        const result = await getSchoolPerformanceIntelligence();
-
-        if (!cancelled) {
-          setData(result);
-        }
-
-      } catch (err: any) {
-
-        if (!cancelled) {
-          setError(err.response?.data?.message || "Failed to load school Performance Intelligence.");
-        }
-
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-
-    }
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-
+    getSchoolPerformanceIntelligence()
+      .then(setData)
+      .catch((err) => setError(err.response?.data?.message || "Failed to load performance."));
   }, []);
 
-  if (loading) {
-    return <PageLoader label="Loading Performance Intelligence…" />;
-  }
+  if (error) return <div className="p-4 text-destructive sm:p-6 lg:p-8">{error}</div>;
+  if (!data) return <PageLoader label="Loading performance…" />;
 
-  if (error) {
-    return <p className="text-destructive">{error}</p>;
-  }
-
-  if (!data) {
-    return null;
-  }
-
-  const noEvidence = data.subjects.length === 0;
+  const o = data.overview;
+  const assessed = LEVELS.reduce((n, l) => n + o[l.key], 0);
 
   return (
-    <div>
+    <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+      <h1 className="text-3xl font-bold tracking-tight">Performance</h1>
+      <p className="mt-1 text-muted-foreground">How students are doing topic by topic, from quiz results across {data.school.schoolName}.</p>
 
-      <h1 className="text-3xl font-bold">Performance Intelligence</h1>
-      <p className="mt-1 text-muted-foreground">{data.school.schoolName} — school-wide academic evidence.</p>
-
-      {noEvidence ? (
-        <p className="mt-6 ep-card p-6 text-sm text-muted-foreground">
-          No Performance Intelligence data yet. Student quiz activity will appear here once submitted attempts are available.
+      {data.subjects.length === 0 ? (
+        <p className="ep-card mt-6 p-6 text-sm text-muted-foreground">
+          Nothing to show yet. This page fills in once students start submitting quizzes.
         </p>
       ) : (
         <>
-
-          {/* School Overview */}
-          <div className="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-7">
-            <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Students</p>
-              <p className="mt-1 text-xl font-bold">{data.overview.totalStudents}</p>
+          {/* Overview: how many topics sit at each level. */}
+          <section className="ep-card mt-6 p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Topics assessed</h2>
+              <p className="text-sm text-muted-foreground">
+                {o.assessedTopicCount} topics · {o.totalStudents} students
+              </p>
             </div>
-            <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Classes</p>
-              <p className="mt-1 text-xl font-bold">{data.overview.totalClasses}</p>
-            </div>
-            <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Assessed Topics</p>
-              <p className="mt-1 text-xl font-bold">{data.overview.assessedTopicCount}</p>
-            </div>
-            <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Strong</p>
-              <p className="mt-1 text-xl font-bold">{data.overview.strongCount}</p>
-            </div>
-            <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Proficient</p>
-              <p className="mt-1 text-xl font-bold">{data.overview.proficientCount}</p>
-            </div>
-            <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Developing</p>
-              <p className="mt-1 text-xl font-bold">{data.overview.developingCount}</p>
-            </div>
-            <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Weak</p>
-              <p className="mt-1 text-xl font-bold">{data.overview.weakCount}</p>
-            </div>
-          </div>
-
-          {/* Class Comparison */}
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Class Comparison</h2>
-
-            {data.classes.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">No classes have been set up yet.</p>
-            ) : (
-              <div className="mt-3 overflow-x-auto ep-card">
-                <table className="w-full">
-                  <thead className="border-b bg-muted/50">
-                    <tr>
-                      <th className="px-4 py-2 text-left text-sm font-medium">Class</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium">Students</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium">Assessed</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium">Weak</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium">Developing</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium">Proficient</th>
-                      <th className="px-4 py-2 text-left text-sm font-medium">Strong</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.classes.map((schoolClass) => {
-
-                      const isExpanded = expandedClassId === schoolClass.classId;
-
-                      return (
-                        <Fragment key={schoolClass.classId}>
-                          <tr
-                            {...rowLink(() => setExpandedClassId(isExpanded ? null : schoolClass.classId))}
-                            aria-expanded={isExpanded}
-                            className={`ep-row ep-row-link border-b last:border-b-0 ${isExpanded ? "bg-brand-soft/50" : ""}`}
-                          >
-                            <td className="px-4 py-3 text-sm font-medium">
-                              {schoolClass.className}
-                            </td>
-                            <td className="px-4 py-3 text-sm">{schoolClass.totalStudents}</td>
-                            <td className="px-4 py-3 text-sm">{schoolClass.assessedTopicCount}</td>
-                            <td className="px-4 py-3 text-sm">{schoolClass.weakCount}</td>
-                            <td className="px-4 py-3 text-sm">{schoolClass.developingCount}</td>
-                            <td className="px-4 py-3 text-sm">{schoolClass.proficientCount}</td>
-                            <td className="px-4 py-3 text-sm">{schoolClass.strongCount}</td>
-                          </tr>
-                          {isExpanded && (
-                            <tr className="ep-row border-b last:border-b-0">
-                              <td colSpan={7} className="p-0">
-                                <ClassDetailPanel classId={schoolClass.classId} />
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-
-                    })}
-                  </tbody>
-                </table>
+            {assessed > 0 && (
+              <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-muted">
+                {LEVELS.map((l) =>
+                  o[l.key] ? (
+                    <div key={l.key} className={cn("h-full", l.bar)} style={{ width: `${(o[l.key] / assessed) * 100}%` }} title={`${l.label}: ${o[l.key]}`} />
+                  ) : null,
+                )}
               </div>
             )}
-          </div>
-
-          {/* School Focus Areas */}
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">School Focus Areas</h2>
-
-            {data.focusAreas.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">No major school-wide focus areas right now.</p>
-            ) : (
-              <ol className="mt-3 space-y-3">
-                {data.focusAreas.slice(0, 5).map((area, index) => (
-                  <FocusAreaRow key={`${area.subjectId}-${area.topicId}`} area={area} index={index} />
-                ))}
-              </ol>
-            )}
-          </div>
-
-          {/* Subject Performance */}
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Subject Performance</h2>
-
-            <div className="mt-3 space-y-4">
-              {data.subjects.map((subject) => (
-                <div key={subject.subjectId} className="ep-card p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-semibold">{subject.subjectName}</h3>
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                      <span className="font-medium text-foreground">{performanceLabel(subject.performance)}</span>
-                      <ClassificationBadge classification={subject.classification} />
-                      {subject.classification !== "INSUFFICIENT_DATA" && (
-                        <span className="text-xs">{trendLabel(subject.trend)}</span>
-                      )}
-                      <span className="text-xs text-muted-foreground">{subject.studentsWithEvidence} students</span>
-                    </div>
-                  </div>
-                  {subject.topics.length > 0 && (
-                    <ul className="mt-3 divide-y rounded-md border">
-                      {subject.topics.map((topic) => (
-                        <TopicRow key={topic.topicId} topic={topic} />
-                      ))}
-                    </ul>
-                  )}
+            <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {LEVELS.map((l) => (
+                <div key={l.key} className="rounded-lg bg-muted/50 px-3 py-2">
+                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className={cn("h-2 w-2 rounded-full", l.bar)} /> {l.label}
+                  </dt>
+                  <dd className="mt-0.5 text-xl font-bold tabular-nums">{o[l.key]}</dd>
                 </div>
               ))}
-            </div>
-          </div>
+            </dl>
+          </section>
 
-          {/* Strong Areas */}
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">School Strong Areas</h2>
-
-            {data.strongAreas.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">No topics have reached Strong yet.</p>
-            ) : (
-              <ul className="mt-3 divide-y ep-card">
-                {data.strongAreas.map((area) => (
-                  <li key={`${area.subjectId}-${area.topicId}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                    <span>
-                      <span className="font-medium">{area.topicName}</span>
-                      <span className="ml-2 text-xs text-muted-foreground">{area.subjectName}</span>
-                    </span>
-                    <span className="flex items-center gap-3">
-                      <span className="font-medium">{area.performance}%</span>
-                      <span className="text-xs text-muted-foreground">{evidenceLabel(area.evidenceStrength)}</span>
-                      <span className="text-xs text-muted-foreground">{area.studentsWithEvidence} students</span>
-                    </span>
-                  </li>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            {/* Subjects, open one to see its topics. */}
+            <section>
+              <h2 className="text-lg font-semibold">Subjects</h2>
+              <p className="text-sm text-muted-foreground">Open a subject to see each topic.</p>
+              <ul className="mt-3 space-y-3">
+                {data.subjects.map((s) => (
+                  <SubjectCard key={s.subjectId} subject={s} />
                 ))}
               </ul>
-            )}
-          </div>
+            </section>
 
-          {/* Students Needing Attention */}
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Students Needing Attention</h2>
-
-            {data.studentsNeedingAttention.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">No students currently meet the attention criteria.</p>
-            ) : (
-              <div className="mt-3 overflow-hidden ep-card">
-                <ul className="divide-y">
-                  {data.studentsNeedingAttention.map((student) => {
-
-                    const isExpanded = expandedStudentId === student.studentId;
-
-                    return (
-                      <li key={student.studentId}>
-                        <button
-                          type="button"
-                          onClick={() => setExpandedStudentId(isExpanded ? null : student.studentId)}
-                          aria-expanded={isExpanded}
-                          className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-brand-soft/60"
-                        >
-                          <span>
-                            <span className="font-medium">{student.studentName}</span>
-                            <span className="ml-2 text-xs text-muted-foreground">{student.studentCode ?? "—"}</span>
-                            <span className="ml-2 text-xs text-muted-foreground">{student.className ?? "—"}</span>
-                          </span>
-                          <span className="flex items-center gap-3">
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                                student.attentionTier === "HIGH"
-                                  ? "bg-destructive/10 text-destructive"
-                                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                              }`}
-                            >
-                              {student.attentionTier === "HIGH" ? "High priority" : "Medium priority"}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {student.weakTopicCount} weak · {student.developingTopicCount} developing
-                            </span>
-                            <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isExpanded ? "rotate-180 text-primary" : ""}`} />
-                          </span>
-                        </button>
-                        {isExpanded && <StudentDetailPanel studentId={student.studentId} />}
+            <aside className="space-y-6">
+              <section className="ep-card p-5">
+                <h2 className="font-semibold">Topics to focus on</h2>
+                {data.focusAreas.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted-foreground">No school-wide weak topics right now.</p>
+                ) : (
+                  <ol className="mt-3 space-y-3">
+                    {data.focusAreas.slice(0, 5).map((a, i) => (
+                      <li key={`${a.subjectId}-${a.topicId}`} className="flex gap-3 text-sm">
+                        <span className="mt-0.5 text-xs font-semibold text-muted-foreground">{i + 1}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{a.topicName}</span>
+                          <span className="block text-xs text-muted-foreground">{a.subjectName}</span>
+                        </span>
+                        <span className={cn("shrink-0 font-semibold tabular-nums", a.classification === "WEAK" ? "text-destructive" : "text-amber-600 dark:text-amber-400")}>
+                          {Math.round(a.performance)}%
+                        </span>
                       </li>
-                    );
+                    ))}
+                  </ol>
+                )}
+              </section>
 
-                  })}
-                </ul>
-              </div>
-            )}
+              <section className="ep-card p-5">
+                <h2 className="font-semibold">Strongest topics</h2>
+                {data.strongAreas.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted-foreground">No topics have reached Strong yet.</p>
+                ) : (
+                  <ul className="mt-3 space-y-3">
+                    {data.strongAreas.slice(0, 5).map((a) => (
+                      <li key={`${a.subjectId}-${a.topicId}`} className="flex gap-3 text-sm">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{a.topicName}</span>
+                          <span className="block text-xs text-muted-foreground">{a.subjectName}</span>
+                        </span>
+                        <span className="shrink-0 font-semibold tabular-nums text-brand-strong">{Math.round(a.performance)}%</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </aside>
           </div>
 
+          <section className="mt-8">
+            <h2 className="text-lg font-semibold">Students needing attention</h2>
+            <p className="text-sm text-muted-foreground">Students with several weak or developing topics. Open one to see where they struggle.</p>
+            {data.studentsNeedingAttention.length === 0 ? (
+              <p className="ep-card mt-3 p-5 text-sm text-muted-foreground">No students need extra attention right now.</p>
+            ) : (
+              <ul className="ep-card mt-3 divide-y overflow-hidden">
+                {data.studentsNeedingAttention.map((st) => {
+                  const open = openStudent === st.studentId;
+                  return (
+                    <li key={st.studentId}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenStudent(open ? null : st.studentId)}
+                        aria-expanded={open}
+                        className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 px-5 py-3 text-left text-sm transition-colors hover:bg-brand-soft/40"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{st.studentName}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {[st.className, st.studentCode].filter(Boolean).join(" · ")}
+                          </span>
+                        </span>
+                        <span className="hidden text-xs text-muted-foreground sm:block">
+                          {st.weakTopicCount} weak · {st.developingTopicCount} developing
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              "whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
+                              st.attentionTier === "HIGH" ? "bg-destructive/10 text-destructive" : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+                            )}
+                          >
+                            {st.attentionTier === "HIGH" ? "High" : "Medium"}
+                          </span>
+                          <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", open && "rotate-180 text-primary")} />
+                        </span>
+                      </button>
+                      {open && <StudentDetail studentId={st.studentId} />}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </>
       )}
-
     </div>
   );
 }

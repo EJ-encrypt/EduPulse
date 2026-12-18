@@ -100,30 +100,6 @@ export async function getSchoolPerformanceIntelligence(): Promise<AdminSchoolPer
   return response.data;
 }
 
-export interface AdminClassPerformanceIntelligence {
-  class: { classId: string; className: string };
-  overview: PerformanceOverview & { totalStudents: number };
-  subjects: AdminPerformanceSubject[];
-  strongAreas: AdminStrongArea[];
-  focusAreas: AdminFocusArea[];
-  studentsNeedingAttention: Array<{
-    studentId: string;
-    studentName: string;
-    studentCode: string | null;
-    weakTopicCount: number;
-    developingTopicCount: number;
-    highEvidenceWeakTopicCount: number;
-    attentionTier: "HIGH" | "MEDIUM";
-  }>;
-}
-
-export async function getClassPerformanceIntelligence(
-  classId: string,
-): Promise<AdminClassPerformanceIntelligence> {
-  const response = await api.get(`/admin/performance-intelligence/classes/${classId}`);
-  return response.data;
-}
-
 export interface AdminStudentPerformanceIntelligence {
   student: { studentId: string; name: string; studentCode: string | null };
   classId: string;

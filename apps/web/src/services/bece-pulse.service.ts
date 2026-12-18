@@ -1,4 +1,5 @@
 import api from "@/lib/axios";
+import type { MockClassResults } from "./bece-pulse-teacher.service";
 
 export type BeceSubjectCategory = "CORE" | "ELIGIBLE";
 
@@ -63,11 +64,19 @@ export interface MockRequiredSubject {
   category: BeceSubjectCategory;
 }
 
+/** A required subject with how far score entry has got. */
+export interface MockDetailSubject extends MockRequiredSubject {
+  submittedCount: number;
+  totalStudents: number;
+  teachers: string[];
+}
+
 export interface MockDetailClass {
   classId: string;
   className: string;
   finalized: boolean;
-  requiredSubjects: MockRequiredSubject[];
+  totalStudents: number;
+  requiredSubjects: MockDetailSubject[];
 }
 
 export interface MockDetail {
@@ -131,6 +140,18 @@ export async function updateMockStatus(
   const response = await api.patch(
     `/bece-pulse/mocks/${mockId}/status`,
     { isActive },
+  );
+
+  return response.data;
+}
+
+/** Admin: one class's finalised results for a Mock. */
+export async function getMockClassResults(
+  mockId: string,
+  classId: string,
+): Promise<MockClassResults> {
+  const response = await api.get(
+    `/bece-pulse/mocks/${mockId}/classes/${classId}/results`,
   );
 
   return response.data;

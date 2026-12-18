@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, GraduationCap, School, Target, TrendingDown, TrendingUp, Users } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BookOpen, GraduationCap, Target, TrendingDown, TrendingUp } from "lucide-react";
 
 import { getAdminReports, type AdminReports, type ClassReport } from "@/services/insights.service";
 import { PageLoader } from "@/components/ui/page-loader";
@@ -11,14 +12,23 @@ import { cn } from "@/lib/utils";
 // Best band first. Colours come from theme tokens.
 const BAND_COLOURS = ["bg-brand", "bg-brand/55", "bg-amber-500", "bg-destructive"];
 
-function Stat({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: string | number }) {
-  return (
-    <div className="ep-card p-5">
+function Stat({ icon: Icon, label, value, href, hint }: { icon: typeof Target; label: string; value: string | number; href?: string; hint?: string }) {
+  const body = (
+    <>
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Icon className="h-4 w-4 text-brand" /> {label}
+        {href && <ArrowRight className="ml-auto h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:text-primary" />}
       </div>
       <p className="mt-2 text-3xl font-bold tracking-tight">{value}</p>
-    </div>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+    </>
+  );
+  return href ? (
+    <Link href={href} className="ep-card group block p-5">
+      {body}
+    </Link>
+  ) : (
+    <div className="ep-card p-5">{body}</div>
   );
 }
 
@@ -123,6 +133,12 @@ function ClassCard({ c }: { c: ClassReport }) {
                 History: {c.mockHistory.map((m) => `${m.name} ${m.averageAggregate}`).join(" → ")}
               </p>
             )}
+            <Link
+              href={`/dashboard/bece-pulse/mocks/${mock.mockId}/classes/${c.classId}`}
+              className="ep-btn-outline mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium"
+            >
+              Student results <ArrowRight className="h-4 w-4" />
+            </Link>
           </>
         )}
       </div>
@@ -183,12 +199,15 @@ export default function ReportsPage() {
       <h1 className="text-3xl font-bold tracking-tight">Reports</h1>
       <p className="mt-1 text-muted-foreground">How every class in your school is doing, from quizzes, practice and BECE mocks.</p>
 
-      <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat icon={School} label="Classes" value={t.classes} />
-        <Stat icon={Users} label="Students" value={t.students} />
-        <Stat icon={BookOpen} label="Quizzes published" value={t.quizzesPublished} />
-        <Stat icon={Target} label="Practice sessions (30 days)" value={t.practiceSessions30d} />
-        <Stat icon={GraduationCap} label="Average quiz score" value={t.averageQuizScore === null ? "—" : `${t.averageQuizScore}%`} />
+      <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-2">
+        <Stat
+          icon={BookOpen}
+          label="Quizzes published"
+          value={t.quizzesPublished}
+          href="/dashboard/reports/quizzes"
+          hint="All subjects. Open to see each subject, quiz and student score."
+        />
+        <Stat icon={Target} label="Practice sessions (30 days)" value={t.practiceSessions30d} hint="Past-question practice by students" />
       </div>
 
       {data.classes.length === 0 ? (

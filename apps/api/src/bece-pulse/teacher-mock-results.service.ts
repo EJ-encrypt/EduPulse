@@ -36,7 +36,8 @@ export class TeacherMockResultsService {
    * lives in exactly one place.
    */
   async getClassResults(
-    teacherId: string,
+    // null when a school admin asks: admins see every class in their school.
+    teacherId: string | null,
     schoolId: string,
     classId: string,
     mockId: string,
@@ -81,17 +82,19 @@ export class TeacherMockResultsService {
 
     // Authorization comes before the completion/business-state check, so
     // an unassigned teacher never learns whether a Mock is complete.
-    const teachingAssignment = await this.prisma.teachingAssignment.findFirst({
-      where: {
-        teacherId,
-        classId,
-      },
-    });
+    if (teacherId !== null) {
+      const teachingAssignment = await this.prisma.teachingAssignment.findFirst({
+        where: {
+          teacherId,
+          classId,
+        },
+      });
 
-    if (!teachingAssignment) {
-      throw new ForbiddenException(
-        'You are not assigned to teach this class',
-      );
+      if (!teachingAssignment) {
+        throw new ForbiddenException(
+          'You are not assigned to teach this class',
+        );
+      }
     }
 
     const completion = await this.prisma.mockClassCompletion.findUnique({

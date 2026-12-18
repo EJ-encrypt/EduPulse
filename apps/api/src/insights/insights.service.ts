@@ -488,6 +488,142 @@ export class InsightsService {
     };
   }
 
+  /** Published quizzes per subject across the school, for the admin Reports page. */
+  async getAdminQuizSubjects(schoolId: string) {
+    const quizzes = await this.prisma.quiz.findMany({
+      where: { isPublished: true, class: { schoolId } },
+      select: { id: true, subject: { select: { id: true, name: true } } },
+    });
+    const attempts = await this.prisma.quizAttempt.findMany({
+      where: { quizId: { in: quizzes.map((q) => q.id) }, submittedAt: { not: null }, student: { role: 'STUDENT' } },
+      select: { quizId: true, score: true, totalMarks: true, pendingMarking: true },
+    });
+
+    const subjectOfQuiz = new Map(quizzes.map((q) => [q.id, q.subject.id]));
+    const bySubject = new Map<string, { subjectId: string; subjectName: string; quizzes: number; scores: number[]; submissions: number }>();
+    for (const q of quizzes) {
+      const entry = bySubject.get(q.subject.id) ?? { subjectId: q.subject.id, subjectName: q.subject.name, quizzes: 0, scores: [], submissions: 0 };
+      entry.quizzes += 1;
+      bySubject.set(q.subject.id, entry);
+    }
+    for (const a of attempts) {
+      const entry = bySubject.get(subjectOfQuiz.get(a.quizId)!)!;
+      entry.submissions += 1;
+      // Theory answers still waiting for the teacher would drag the average down.
+      if (!a.pendingMarking) entry.scores.push(attemptPercent(a));
+    }
+
+    return {
+      totalPublished: quizzes.length,
+      subjects: [...bySubject.values()]
+        .map((s) => ({
+          subjectId: s.subjectId,
+          subjectName: s.subjectName,
+          quizzesPublished: s.quizzes,
+          submissions: s.submissions,
+          averageScore: avg(s.scores),
+        }))
+        .sort((a, b) => a.subjectName.localeCompare(b.subjectName)),
+    };
+  }
+
+  /**
+   * Every published quiz in one subject, with who took it and their scores.
+   * Students who did not take a quiz are listed last with no score.
+   */
+  async getAdminQuizSubjectDetail(schoolId: string, subjectId: string) {
+    const subject = await this.prisma.subject.findFirst({
+      where: { id: subjectId, schoolId },
+      select: { id: true, name: true },
+    });
+    if (!subject) throw new NotFoundException('Subject not found');
+
+    const quizzes = await this.prisma.quiz.findMany({
+      where: { subjectId, isPublished: true, class: { schoolId } },
+      select: {
+        id: true,
+        title: true,
+        type: true,
+        totalMarks: true,
+        createdAt: true,
+        classId: true,
+        class: { select: { level: true } },
+        teacher: { select: { firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const classIds = [...new Set(quizzes.map((q) => q.classId))];
+    const [students, attempts] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { classId: { in: classIds }, role: 'STUDENT' },
+        select: { id: true, studentId: true, firstName: true, lastName: true, classId: true, isActive: true },
+      }),
+      this.prisma.quizAttempt.findMany({
+        where: { quizId: { in: quizzes.map((q) => q.id) }, submittedAt: { not: null }, student: { role: 'STUDENT' } },
+        select: { quizId: true, studentId: true, score: true, totalMarks: true, pendingMarking: true, submittedAt: true },
+        orderBy: { submittedAt: 'asc' },
+      }),
+    ]);
+
+    // Latest submitted attempt per student per quiz.
+    const attemptByKey = new Map<string, (typeof attempts)[number]>();
+    for (const a of attempts) attemptByKey.set(`${a.quizId}::${a.studentId}`, a);
+
+    const numberInClass = new Map<string, number>();
+    const rows = quizzes.map((q) => {
+      const number = (numberInClass.get(q.classId) ?? 0) + 1;
+      numberInClass.set(q.classId, number);
+
+      const list = students
+        .filter((st) => st.classId === q.classId)
+        .map((st) => {
+          const a = attemptByKey.get(`${q.id}::${st.id}`);
+          return {
+            studentId: st.studentId,
+            name: `${st.lastName} ${st.firstName}`,
+            isActive: st.isActive,
+            score: a ? (a.score ?? 0) : null,
+            totalMarks: a ? a.totalMarks : q.totalMarks,
+            percent: a ? attemptPercent(a) : null,
+            pendingMarking: a ? a.pendingMarking : false,
+          };
+        })
+        // Students who left the class only count if they took the quiz.
+        .filter((st) => st.isActive || st.score !== null)
+        .sort((a, b) => {
+          if (a.percent === null || b.percent === null) {
+            if (a.percent !== b.percent) return a.percent === null ? 1 : -1;
+            return a.name.localeCompare(b.name);
+          }
+          return b.percent - a.percent || a.name.localeCompare(b.name);
+        });
+
+      const taken = list.filter((st) => st.percent !== null);
+      return {
+        quizId: q.id,
+        number,
+        title: q.title,
+        type: q.type,
+        className: q.class.level,
+        teacherName: `${q.teacher.firstName} ${q.teacher.lastName}`,
+        totalMarks: q.totalMarks,
+        createdAt: q.createdAt,
+        participated: taken.length,
+        notParticipated: list.length - taken.length,
+        averageScore: avg(taken.filter((st) => !st.pendingMarking).map((st) => st.percent!)),
+        students: list,
+      };
+    });
+
+    return {
+      subjectId: subject.id,
+      subjectName: subject.name,
+      // Newest first: the head teacher usually wants the latest quiz.
+      quizzes: rows.reverse(),
+    };
+  }
+
   /** How each class is doing, for the admin Reports page. */
   async getAdminReports(schoolId: string) {
     const classes = await this.prisma.class.findMany({
@@ -558,6 +694,7 @@ export class InsightsService {
         subjects,
         latestMock: latest && {
           name: latest.name,
+          mockId: latest.mockId,
           mockNumber: latest.mockNumber,
           averageAggregate: latest.classAverage,
           bestAggregate: latest.best,
