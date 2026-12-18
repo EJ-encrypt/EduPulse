@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { getSchoolClasses } from "@/services/classes.service";
 import {
@@ -236,7 +238,10 @@ export default function BecePulseMockDetailPage() {
   if (loadError || !mock) {
     return (
       <main className="p-4 sm:p-6 lg:p-8">
-        <p className="text-sm text-destructive">
+        <Link href="/dashboard/bece-pulse/mocks" className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> All mocks
+        </Link>
+        <p className="mt-4 text-sm text-destructive">
           {loadError || "This Mock could not be found."}
         </p>
       </main>
@@ -254,7 +259,11 @@ export default function BecePulseMockDetailPage() {
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <div className="flex items-center gap-3">
+      <Link href="/dashboard/bece-pulse/mocks" className="ep-back">
+        <ArrowLeft className="h-4 w-4" /> All mocks
+      </Link>
+
+      <div className="mt-4 flex items-center gap-3">
         <h1 className="text-3xl font-bold">
           Mock {mock.mockNumber} · {mock.name}
         </h1>
@@ -346,7 +355,7 @@ export default function BecePulseMockDetailPage() {
           <button
             onClick={handleSaveParticipation}
             disabled={savingParticipation}
-            className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+            className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
           >
             {savingParticipation ? "Saving..." : "Save Participation"}
           </button>
@@ -370,7 +379,7 @@ export default function BecePulseMockDetailPage() {
           <button
             onClick={handleToggleStatus}
             disabled={updatingStatus}
-            className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+            className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm disabled:opacity-50"
           >
             {updatingStatus
               ? "Please wait..."

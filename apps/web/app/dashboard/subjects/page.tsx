@@ -610,9 +610,9 @@ export default function SubjectsPage() {
                     setShowAddTopicForm(true);
                     setCreateTopicError("");
                   }}
-                  className="rounded-md border px-3 py-1 text-sm"
+                  className="ep-btn-outline rounded-lg px-3 py-1 font-medium text-sm"
                 >
-                  + Add Topic
+                  Add Topic
                 </button>
               </div>
 
@@ -640,7 +640,7 @@ export default function SubjectsPage() {
                   <button
                     type="submit"
                     disabled={creatingTopic}
-                    className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+                    className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
                   >
                     {creatingTopic ? "Adding..." : "Add"}
                   </button>
@@ -652,7 +652,7 @@ export default function SubjectsPage() {
                       setNewTopicName("");
                       setCreateTopicError("");
                     }}
-                    className="rounded-md border px-4 py-2 text-sm"
+                    className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm"
                   >
                     Cancel
                   </button>
@@ -712,7 +712,7 @@ export default function SubjectsPage() {
                               disabled={
                                 savingTopicId === topic.id
                               }
-                              className="rounded-md ep-btn px-3 py-1 text-sm disabled:opacity-50"
+                              className="ep-btn rounded-lg px-3 py-1 text-sm disabled:opacity-50"
                             >
                               {savingTopicId === topic.id
                                 ? "Saving..."
@@ -723,7 +723,7 @@ export default function SubjectsPage() {
                               onClick={() =>
                                 setEditingTopicId(null)
                               }
-                              className="rounded-md border px-3 py-1 text-sm"
+                              className="ep-btn-outline rounded-lg px-3 py-1 font-medium text-sm"
                             >
                               Cancel
                             </button>
@@ -755,7 +755,7 @@ export default function SubjectsPage() {
                                   setEditingTopicName(topic.name);
                                   setTopicActionError("");
                                 }}
-                                className="rounded-md border px-3 py-1 text-sm"
+                                className="ep-btn-outline rounded-lg px-3 py-1 font-medium text-sm"
                               >
                                 Edit
                               </button>
@@ -767,7 +767,7 @@ export default function SubjectsPage() {
                                 disabled={
                                   savingTopicId === topic.id
                                 }
-                                className="rounded-md border px-3 py-1 text-sm disabled:opacity-50"
+                                className="ep-btn-outline rounded-lg px-3 py-1 font-medium text-sm disabled:opacity-50"
                               >
                                 {savingTopicId === topic.id
                                   ? "Please wait..."
@@ -880,7 +880,7 @@ export default function SubjectsPage() {
                       <button
                         onClick={handleSaveBeceConfig}
                         disabled={savingBeceConfig}
-                        className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+                        className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
                       >
                         {savingBeceConfig
                           ? "Saving..."

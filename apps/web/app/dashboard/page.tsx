@@ -3,14 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   ClipboardCheck,
   GraduationCap,
   School,
-  UserPlus,
+  Trophy,
+
   Users,
 } from "lucide-react";
+import { getAdminHighlights, type AdminHighlights } from "@/services/insights.service";
 import api from "@/lib/axios";
 import { AnimatedValue } from "@/components/ui/animated-value";
 import { PageLoader } from "@/components/ui/page-loader";
@@ -25,6 +28,9 @@ export default function DashboardPage() {
 
     const [error, setError] =
         useState("");
+
+    const [highlights, setHighlights] =
+        useState<AdminHighlights | null>(null);
 
 
     useEffect(() => {
@@ -45,6 +51,7 @@ export default function DashboardPage() {
   }
 
   loadDashboard();
+  getAdminHighlights().then(setHighlights).catch(() => setHighlights(null));
 }, []);    
 
 if (loading) {
@@ -110,6 +117,84 @@ if (!dashboard) {
         ))}
       </div>
 
+      {/* Highlights from the latest mocks */}
+      <div className="ep-stagger mt-8 grid gap-4 lg:grid-cols-2">
+        <section className="ep-card p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <Trophy className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold">Top students</h2>
+              <p className="text-sm text-muted-foreground">Best aggregate in each class, latest mock</p>
+            </div>
+          </div>
+          {!highlights ? (
+            <p className="mt-5 text-sm text-muted-foreground">Loading…</p>
+          ) : highlights.topStudents.length === 0 ? (
+            <p className="mt-5 text-sm text-muted-foreground">Top students appear once mock results are entered.</p>
+          ) : (
+            <ul className="mt-4 divide-y">
+              {highlights.topStudents.map((s) => (
+                <li key={`${s.className}-${s.name}`} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {s.mockName}
+                      {s.joint && " · joint top"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">{s.className}</span>
+                    <span className="w-14 text-right text-sm font-semibold text-primary">Agg {s.aggregate}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="ep-card p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold">Needs attention</h2>
+              <p className="text-sm text-muted-foreground">
+                {highlights?.needsAttention.basis === "weakest"
+                  ? "Weakest aggregates in the latest mock"
+                  : "Biggest drops since the previous mock"}
+              </p>
+            </div>
+          </div>
+          {!highlights ? (
+            <p className="mt-5 text-sm text-muted-foreground">Loading…</p>
+          ) : highlights.needsAttention.students.length === 0 ? (
+            <p className="mt-5 text-sm text-muted-foreground">Nobody to flag yet. This fills in once mock results are entered.</p>
+          ) : (
+            <ul className="mt-4 divide-y">
+              {highlights.needsAttention.students.map((s) => (
+                <li key={`${s.className}-${s.name}`} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {"change" in s ? `Aggregate ${s.previousAggregate} → ${s.aggregate}` : `Aggregate ${s.aggregate}`}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">{s.className}</span>
+                    {"change" in s && (
+                      <span className="w-14 text-right text-sm font-semibold text-destructive">+{s.change}</span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
       {/* Quick Actions */}
       <div className="mt-8">
         <h2 className="text-xl font-semibold">Quick Actions</h2>
@@ -117,9 +202,9 @@ if (!dashboard) {
 
         <div className="ep-stagger mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
-            { href: "/dashboard/students", title: "Add Student", text: "Register a new student.", icon: UserPlus },
+            { href: "/dashboard/classes", title: "Add Students", text: "Open a class and register its students.", icon: GraduationCap },
             { href: "/dashboard/teachers", title: "Add Teacher", text: "Create a teacher account.", icon: Users },
-            { href: "/dashboard/classes", title: "Add Class", text: "Create a new class.", icon: School },
+            { href: "/dashboard/classes", title: "Classes", text: "Create classes and see registers.", icon: School },
             { href: "/dashboard/bece-pulse", title: "BECE Pulse", text: "Mocks, results and readiness.", icon: ClipboardCheck },
           ].map((action) => (
             <Link key={action.title} href={action.href} className="ep-card ep-card-link group p-5">

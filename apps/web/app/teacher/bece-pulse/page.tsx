@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 import { getMyClasses } from "@/services/teacher-dashboard.service";
 import { PageLoader } from "@/components/ui/page-loader";
@@ -86,33 +87,25 @@ export default function TeacherBecePulsePage() {
           You have no assigned classes yet. Contact your school administrator.
         </p>
       ) : (
-        <div className="mt-6 overflow-hidden ep-card">
-          <ul className="divide-y">
-            {classes.map((schoolClass) => (
-              <li
-                key={schoolClass.id}
-                className="flex items-center justify-between gap-4 px-6 py-4"
-              >
-                <div>
-                  <p className="text-sm font-medium">
-                    {schoolClass.level}
-                  </p>
-
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {schoolClass.subjects.length} subject
-                    {schoolClass.subjects.length === 1 ? "" : "s"} assigned
-                  </p>
-                </div>
-
-                <Link
-                  href={`/teacher/bece-pulse/classes/${schoolClass.id}`}
-                  className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
-                >
-                  Select
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {classes.map((schoolClass) => (
+            <Link
+              key={schoolClass.id}
+              href={`/teacher/bece-pulse/classes/${schoolClass.id}`}
+              className="ep-card group flex items-center justify-between gap-4 p-6"
+            >
+              <div>
+                <p className="text-lg font-semibold">{schoolClass.level}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {schoolClass.subjects.map((s) => s.name).join(", ")}
+                </p>
+                <p className="mt-3 text-sm font-medium text-brand-strong">
+                  Enter scores or view mock results
+                </p>
+              </div>
+              <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-primary" />
+            </Link>
+          ))}
         </div>
       )}
 

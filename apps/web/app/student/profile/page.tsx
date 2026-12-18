@@ -184,7 +184,7 @@ export default function StudentProfilePage() {
                     {projection.explanation ?? "An estimate based on your mock results so far."} It is an EduPulse estimate,
                     not an official WAEC result.
                   </p>
-                  <Link href="/student/bece-pulse" className="mt-2 inline-flex items-center gap-1 font-medium text-brand hover:underline">
+                  <Link href="/student/bece-pulse" className="ep-btn-outline mt-3 inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium">
                     See subject by subject <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

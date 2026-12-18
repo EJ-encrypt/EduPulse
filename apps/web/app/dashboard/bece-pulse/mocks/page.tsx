@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+
 
 import {
   getMocks,
@@ -10,6 +10,7 @@ import {
   type MockListItem,
 } from "@/services/bece-pulse.service";
 import { useApp } from "@/components/providers/app-providers";
+import { rowLink } from "@/lib/row-link";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -125,9 +126,9 @@ export default function BecePulseMocksPage() {
             setShowCreateForm(true);
             setCreateError("");
           }}
-          className="rounded-md ep-btn px-4 py-2"
+          className="ep-btn rounded-lg px-5 py-2 font-medium"
         >
-          + Create Mock
+          Create Mock
         </button>
       </div>
 
@@ -197,7 +198,7 @@ export default function BecePulseMocksPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
+                className="ep-btn rounded-lg px-5 py-2 font-medium disabled:opacity-50"
               >
                 {creating ? "Creating..." : "Create Mock"}
               </button>
@@ -211,7 +212,7 @@ export default function BecePulseMocksPage() {
                   setDate("");
                   setCreateError("");
                 }}
-                className="rounded-md border px-4 py-2"
+                className="ep-btn-outline rounded-lg px-4 py-2 font-medium"
               >
                 Cancel
               </button>
@@ -244,7 +245,7 @@ export default function BecePulseMocksPage() {
                 setShowCreateForm(true);
                 setCreateError("");
               }}
-              className="mt-4 rounded-md ep-btn px-4 py-2"
+              className="mt-4 ep-btn rounded-lg px-4 py-2"
             >
               Create Mock
             </button>
@@ -274,9 +275,6 @@ export default function BecePulseMocksPage() {
                     Status
                   </th>
 
-                  <th className="px-6 py-3 text-left text-sm font-medium">
-                    Actions
-                  </th>
                 </tr>
               </thead>
 
@@ -284,7 +282,8 @@ export default function BecePulseMocksPage() {
                 {mocks.map((mock) => (
                   <tr
                     key={mock.id}
-                    className="ep-row border-b last:border-b-0"
+                    {...rowLink(() => router.push(`/dashboard/bece-pulse/mocks/${mock.id}`))}
+                    className="ep-row ep-row-link border-b last:border-b-0"
                   >
                     <td className="px-6 py-4 text-sm">
                       {mock.mockNumber}
@@ -314,14 +313,6 @@ export default function BecePulseMocksPage() {
                       </span>
                     </td>
 
-                    <td className="px-6 py-4 text-sm">
-                      <Link
-                        href={`/dashboard/bece-pulse/mocks/${mock.id}`}
-                        className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
-                      >
-                        View
-                      </Link>
-                    </td>
                   </tr>
                 ))}
               </tbody>

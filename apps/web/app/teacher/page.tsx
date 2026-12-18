@@ -6,7 +6,7 @@ import {
   BookOpen,
   ClipboardCheck,
   ClipboardList,
-  Plus,
+  FilePenLine,
   School,
   TrendingUp,
 } from "lucide-react";
@@ -227,7 +227,7 @@ export default function TeacherDashboardPage() {
 
       <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-3">
         {[
-          { href: "/teacher/quizzes/new", title: "Create a quiz", text: "Set questions for a class.", icon: Plus },
+          { href: "/teacher/quizzes/new", title: "Create a quiz", text: "Set questions for a class.", icon: FilePenLine },
           { href: "/teacher/performance", title: "Class performance", text: "See strengths and weak topics.", icon: TrendingUp },
           { href: "/teacher/bece-pulse", title: "BECE Pulse", text: "Enter and review mock results.", icon: ClipboardCheck },
         ].map((action) => (

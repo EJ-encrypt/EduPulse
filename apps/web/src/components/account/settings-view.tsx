@@ -118,10 +118,12 @@ export function SettingsView() {
           </p>
         </Section>
 
-        {/* Password */}
-        <Section icon={KeyRound} title="Password">
-          <PasswordForm isStudent={isStudent} />
-        </Section>
+        {/* Password: staff only. Student passwords are managed by the school admin. */}
+        {!isStudent && (
+          <Section icon={KeyRound} title="Password">
+            <PasswordForm isStudent={false} />
+          </Section>
+        )}
 
         {/* Account */}
         <Section icon={UserRound} title="Your account">
@@ -138,7 +140,7 @@ export function SettingsView() {
           </dl>
           {!isAdmin && (
             <p className="mt-4 text-xs text-muted-foreground">
-              To change your name{isStudent ? ", class or Student ID" : " or email"}, ask your school administrator.
+              To change your name{isStudent ? ", class, Student ID or password" : " or email"}, ask your school administrator.
             </p>
           )}
         </Section>

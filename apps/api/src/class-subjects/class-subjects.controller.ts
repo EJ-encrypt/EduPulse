@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -49,6 +51,20 @@ export class ClassSubjectsController {
     return this.classSubjectsService.getClassSubjects(
       req.user.schoolId,
       classId,
+    );
+  }
+
+  @Delete(':classId/:subjectId')
+  @Roles(Role.SCHOOL_ADMIN)
+  removeSubject(
+    @Req() req: any,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Param('subjectId', ParseUUIDPipe) subjectId: string,
+  ) {
+    return this.classSubjectsService.removeSubject(
+      req.user.schoolId,
+      classId,
+      subjectId,
     );
   }
 

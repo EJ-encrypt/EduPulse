@@ -13,10 +13,11 @@
  *   admin     admin@signovic.edupulse.app    / Showcase@2026
  *   teachers  bismark.mensah@signovic.edupulse.app, divine@signovic.edupulse.app
  *             / Teacher@2026
- *   students  STU-001 ... STU-012 (pick the school on the login page) / 24680
+ *   students  SSA001 ... SSA012 (pick the school on the login page) / 24680
  */
 import { BeceSubjectCategory, PrismaClient, QuizType, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { ensureStudentIdPrefix, formatStudentId } from '../src/students/student-id.util';
 import { FIXED_SUBJECT_CATALOG } from '../src/subjects/fixed-subject-catalog';
 import { rawScoreToGrade } from '../src/bece-pulse/grading/mock-grading.util';
 import { DOMAIN, SCHOOL_NAME, ensureDemoIdentity, ensureDemoMocks } from './seed-demo-mocks';
@@ -203,6 +204,7 @@ async function main() {
       }
 
       let studentNumber = 0;
+      const prefix = await ensureStudentIdPrefix(tx, school.id);
       const createStudents = async (
         list: Array<[string, string, number]>,
         classId: string,
@@ -214,7 +216,7 @@ async function main() {
             data: {
               schoolId: school.id,
               classId,
-              studentId: `STU-${String(studentNumber).padStart(3, '0')}`,
+              studentId: formatStudentId(prefix, studentNumber),
               passwordHash: studentHash,
               firstName,
               lastName,
@@ -408,7 +410,7 @@ async function main() {
   Teachers  bismark.mensah@${DOMAIN}  (Maths, Science)
             divine@${DOMAIN}          (English, Social Studies)
             password: ${TEACHER_PASSWORD}
-  Students  STU-001 to STU-008 (JHS 3), STU-009 to STU-012 (JHS 2)
+  Students  SSA001 to SSA008 (JHS 3), SSA009 to SSA012 (JHS 2)
             choose "${SCHOOL_NAME}" on the student login, password: ${STUDENT_PASSWORD}`);
 
   // Electives for Mock 1 and a second Mock, so aggregates can be calculated.

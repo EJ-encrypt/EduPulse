@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  BarChart3,
   Eye,
   EyeOff,
   GraduationCap,
@@ -13,8 +12,6 @@ import {
   Lock,
   Mail,
   School,
-  Sparkles,
-  Target,
   UserRound,
 } from "lucide-react";
 
@@ -47,19 +44,19 @@ const SLOW_LOGIN_MS = 4000;
 
 const HIGHLIGHTS = [
   {
-    icon: BarChart3,
+    icon: TrendIcon,
     title: "See progress as it happens",
     text: "Quiz scores, topic strengths and weak areas update the moment work is submitted.",
   },
   {
-    icon: Target,
-    title: "BECE readiness for every student",
-    text: "Mock results and predicted grades show who is on track and who needs support.",
+    icon: OpenBookIcon,
+    title: "Practice that sticks",
+    text: "Past BECE questions, marked when the student submits, with explanations to review topic by topic.",
   },
   {
-    icon: Sparkles,
-    title: "Practice that sticks",
-    text: "Past BECE questions with instant feedback and explanations, topic by topic.",
+    icon: BullseyeIcon,
+    title: "BECE readiness for every student",
+    text: "Mock results and projected aggregates show who is on track and who needs support.",
   },
 ];
 
@@ -160,81 +157,56 @@ export default function LoginPage() {
   if (!mounted) return null;
 
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_1fr]">
-      {/* ── Brand panel ─────────────────────────────────────────────── */}
-      <section className="relative hidden overflow-hidden bg-ink text-ink-foreground lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full opacity-40 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--brand) 0%, transparent 65%)" }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-40 right-0 h-[26rem] w-[26rem] rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--brand) 0%, transparent 65%)" }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(var(--ink-foreground) 1px, transparent 1px), linear-gradient(90deg, var(--ink-foreground) 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
+    <main className="relative isolate flex min-h-screen flex-col overflow-hidden bg-background">
+      <FlowingBackdrop />
 
-        <div className="relative ep-fade-up">
-          <Logo tone="dark" animated />
-        </div>
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-10">
+        {/* ── About EduPulse ─────────────────────────────────────────── */}
+        <section className="hidden lg:block">
+          <div className="ep-fade-up">
+            <Logo animated />
+          </div>
 
-        <div className="relative">
-          <h1 className="ep-fade-up max-w-md text-4xl font-semibold leading-tight tracking-tight [animation-delay:80ms]">
-            Every student&apos;s progress, <span className="text-brand-sky">at a glance.</span>
+          <h1 className="ep-fade-up mt-14 max-w-lg text-4xl font-semibold leading-tight tracking-tight [animation-delay:80ms] xl:text-[2.75rem]">
+            Every student&apos;s progress, <span className="text-primary">at a glance.</span>
           </h1>
-          <p className="ep-fade-up mt-4 max-w-md text-base text-ink-foreground/70 [animation-delay:140ms]">
-            EduPulse brings quizzes, practice and BECE mock results together, so teachers
-            know exactly where each student stands.
+          <p className="ep-fade-up mt-5 max-w-lg text-base leading-relaxed text-muted-foreground [animation-delay:140ms]">
+            EduPulse brings quizzes, practice and BECE mock results together, so teachers know
+            exactly where each student stands. Students are informed of their strengths and
+            weaknesses heading into their final exam, and parents are kept in the loop of how
+            their wards are doing academically.
           </p>
 
-          <PulseLine />
-
-          <ul className="mt-2 space-y-5">
+          <ul className="mt-10 space-y-6">
             {HIGHLIGHTS.map((item, i) => (
               <li
                 key={item.title}
-                className="ep-fade-up flex gap-4"
-                style={{ animationDelay: `${260 + i * 90}ms` }}
+                className="ep-fade-up flex items-start gap-4"
+                style={{ animationDelay: `${220 + i * 90}ms` }}
               >
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-sky/15 text-brand-sky ring-1 ring-brand-sky/30">
-                  <item.icon className="h-5 w-5" />
-                </span>
+                <item.icon className="mt-0.5 h-10 w-10 shrink-0" />
                 <div>
-                  <p className="font-medium">{item.title}</p>
-                  <p className="mt-0.5 text-sm text-ink-foreground/60">{item.text}</p>
+                  <p className="font-semibold">{item.title}</p>
+                  <p className="mt-0.5 max-w-md text-sm text-muted-foreground">{item.text}</p>
                 </div>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
 
-        <p className="relative text-xs text-ink-foreground/45">
-          Built for Ghanaian junior high schools.
-        </p>
-      </section>
+        {/* ── Sign-in form ────────────────────────────────────────────── */}
+        <section className="flex justify-center">
+          <div className="w-full max-w-md rounded-3xl border border-white/60 bg-card/75 p-7 shadow-[0_24px_60px_-28px_rgb(35_49_64/0.35)] backdrop-blur-xl sm:p-9 dark:border-white/10">
+            <div className="mb-8 lg:hidden">
+              <Logo animated />
+            </div>
 
-      {/* ── Sign-in form ────────────────────────────────────────────── */}
-      <section className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md">
-          <div className="mb-8 lg:hidden">
-            <Logo animated />
-          </div>
-
-          <div className="ep-fade-up">
-            <h2 className="text-3xl font-semibold tracking-tight">Welcome back</h2>
-            <p className="mt-2 text-muted-foreground">
-              Sign in to continue to your {mode === "student" ? "student" : "school"} dashboard.
-            </p>
-          </div>
+            <div className="ep-fade-up">
+              <h2 className="text-3xl font-semibold tracking-tight">Welcome back</h2>
+              <p className="mt-2 text-muted-foreground">
+                Sign in to continue to your {mode === "student" ? "student" : "school"} dashboard.
+              </p>
+            </div>
 
           <form onSubmit={handleLogin} noValidate className="ep-fade-up mt-8 space-y-5 [animation-delay:80ms]">
             {/* Segmented control with a sliding highlight */}
@@ -302,7 +274,7 @@ export default function LoginPage() {
                   <input
                     autoComplete="username"
                     className="w-full rounded-lg border bg-card py-2.5 pl-10 pr-3"
-                    placeholder="e.g. STU-001"
+                    placeholder="e.g. SSA001"
                     value={studentId}
                     onChange={(e) => setStudentId(e.target.value.toUpperCase())}
                   />
@@ -366,13 +338,18 @@ export default function LoginPage() {
             )}
           </form>
 
-          <p className="mt-10 text-center text-xs text-muted-foreground">
-            {mode === "student"
-              ? "Forgot your password? Ask your class teacher or school admin."
-              : "Trouble signing in? Contact your school administrator."}
-          </p>
-        </div>
-      </section>
+            <p className="mt-8 text-center text-xs text-muted-foreground">
+              {mode === "student"
+                ? "Forgot your password? Ask your school admin to reset it."
+                : "Trouble signing in? Contact your school administrator."}
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <footer className="relative py-5 text-center text-xs text-muted-foreground">
+        &copy; 2026 EduPulse
+      </footer>
     </main>
   );
 }
@@ -397,25 +374,91 @@ function Field({
   );
 }
 
-/** A heartbeat line that draws itself, then a soft glow travels along it. */
-function PulseLine() {
-  const d = "M0 40 H120 L140 40 L155 12 L175 68 L195 22 L210 48 L222 40 H420";
+/**
+ * Soft blue circles that drift slowly and blend into each other behind the
+ * whole page. Kept low-contrast so the text and form stay the focus.
+ */
+function FlowingBackdrop() {
+  const blobs = [
+    { color: "var(--brand-mist)", size: "46rem", top: "-14rem", left: "-12rem", opacity: 0.75, anim: "ep-drift-a 26s" },
+    { color: "var(--brand-sky)", size: "36rem", top: "38%", left: "28%", opacity: 0.4, anim: "ep-drift-b 32s" },
+    { color: "var(--brand)", size: "34rem", top: "-10rem", left: "62%", opacity: 0.3, anim: "ep-drift-c 28s" },
+    { color: "var(--brand-mist)", size: "40rem", top: "55%", left: "-8rem", opacity: 0.55, anim: "ep-drift-b 36s reverse" },
+    { color: "var(--brand-sky)", size: "30rem", top: "60%", left: "70%", opacity: 0.35, anim: "ep-drift-a 30s reverse" },
+  ];
   return (
-    <svg viewBox="0 0 420 80" className="my-8 h-16 w-full max-w-md" aria-hidden>
-      <path d={d} fill="none" stroke="var(--brand)" strokeOpacity="0.18" strokeWidth="2" />
-      <path
-        d={d}
-        fill="none"
-        stroke="var(--brand)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeDasharray="520"
-        style={{ ["--ep-dash" as string]: 520, animation: "ep-pulse-line 2s 0.3s cubic-bezier(0.6,0,0.2,1) both" }}
-      />
-      <circle r="4" fill="var(--brand)">
-        <animateMotion dur="3.2s" begin="2.3s" repeatCount="indefinite" path={d} />
-      </circle>
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      {blobs.map((b, i) => (
+        <span
+          key={i}
+          className="absolute rounded-full blur-3xl"
+          style={{
+            width: b.size,
+            height: b.size,
+            top: b.top,
+            left: b.left,
+            opacity: b.opacity,
+            background: `radial-gradient(circle at 50% 50%, ${b.color} 0%, transparent 68%)`,
+            animation: `${b.anim} ease-in-out infinite alternate`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** A line chart that rises in green and falls in red. */
+function TrendIcon({ className }: { className?: string }) {
+  const up = "#16a34a";
+  const down = "#dc2626";
+  const segments: Array<[number, number, number, number, string]> = [
+    [4, 30, 12, 20, up],
+    [12, 20, 18, 26, down],
+    [18, 26, 27, 12, up],
+    [27, 12, 32, 18, down],
+    [32, 18, 37, 7, up],
+  ];
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <path d="M3 4v33h35" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.6" strokeLinecap="round" />
+      {segments.map(([x1, y1, x2, y2, color], i) => (
+        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+      ))}
+      <path d="M33.5 6.5 37 7l-.6 3.6" fill="none" stroke={up} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** An open book. */
+function OpenBookIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <path d="M3 10.5c5.5-1.8 11-1.2 17 2.2v21c-6-3.2-11.5-3.8-17-2.2z" fill="#a0522d" />
+      <path d="M37 10.5c-5.5-1.8-11-1.2-17 2.2v21c6-3.2 11.5-3.8 17-2.2z" fill="#8b4513" />
+      <path d="M5 9c5-1.6 10-.9 15 2.3v20.4c-5-3-10-3.6-15-2.1z" fill="#fff8e7" stroke="#d6b98a" strokeWidth="0.8" />
+      <path d="M35 9c-5-1.6-10-.9-15 2.3v20.4c5-3 10-3.6 15-2.1z" fill="#fffdf6" stroke="#d6b98a" strokeWidth="0.8" />
+      <g stroke="#b8a27c" strokeWidth="0.9" strokeLinecap="round">
+        <path d="M8 13.5c3-.6 6-.2 9 1.2M8 17.5c3-.6 6-.2 9 1.2M8 21.5c3-.6 6-.2 9 1.2M8 25.5c3-.6 6-.2 9 1.2" />
+        <path d="M32 13.5c-3-.6-6-.2-9 1.2M32 17.5c-3-.6-6-.2-9 1.2M32 21.5c-3-.6-6-.2-9 1.2M32 25.5c-3-.6-6-.2-9 1.2" />
+      </g>
+      <path d="M20 11.3v20.4" stroke="#c9a86a" strokeWidth="1" />
+      <path d="M26 9.6v8l1.8-1.4 1.8 1.4V9.2" fill="#dc2626" />
+    </svg>
+  );
+}
+
+/** A dart in the bullseye of a target. */
+function BullseyeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <circle cx="18" cy="22" r="15" fill="#dc2626" />
+      <circle cx="18" cy="22" r="11.2" fill="#ffffff" />
+      <circle cx="18" cy="22" r="7.6" fill="#dc2626" />
+      <circle cx="18" cy="22" r="4" fill="#ffffff" />
+      <circle cx="18" cy="22" r="1.9" fill="#dc2626" />
+      <path d="M18 22 33 7" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
+      <path d="M18 22l3.2-1.2-2-2z" fill="#334155" />
+      <path d="M31 9l1.2-5.6 2.1 3.5zM31 9l5.6-1.2-3.5-2.1z" fill="#f59e0b" />
     </svg>
   );
 }

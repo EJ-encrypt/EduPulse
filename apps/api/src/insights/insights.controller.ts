@@ -43,6 +43,12 @@ export class InsightsController {
     return this.insights.getTeacherPractice(req.user.id, classId, subjectId);
   }
 
+  @Get('admin/highlights')
+  @Roles(Role.SCHOOL_ADMIN)
+  adminHighlights(@Req() req: any) {
+    return this.insights.getAdminHighlights(req.user.schoolId);
+  }
+
   @Get('admin/reports')
   @Roles(Role.SCHOOL_ADMIN)
   adminReports(@Req() req: any) {

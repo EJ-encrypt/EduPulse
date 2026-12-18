@@ -91,7 +91,7 @@ function QuizCard({
 
         <button
           onClick={onStart}
-          className="shrink-0 rounded-md ep-btn px-4 py-2 text-sm"
+          className="shrink-0 ep-btn rounded-lg px-4 py-2 text-sm"
         >
           Start Quiz
         </button>

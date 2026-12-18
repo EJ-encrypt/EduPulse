@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -14,6 +15,7 @@ import { Role } from '@prisma/client';
 import { StudentsService } from './students.service';
 
 import { CreateStudentDto } from './dto/create-student.dto';
+import { CreateStudentsDto } from './dto/create-students.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -41,6 +43,34 @@ createStudent(
   return this.studentsService.createStudent(
     req.user.schoolId,
     dto,
+  );
+}
+
+
+@Post('bulk')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.SCHOOL_ADMIN)
+createStudents(
+  @Req() req: any,
+  @Body() dto: CreateStudentsDto,
+) {
+  return this.studentsService.createStudentsInClass(
+    req.user.schoolId,
+    dto,
+  );
+}
+
+
+@Patch(':studentId/reset-password')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.SCHOOL_ADMIN)
+resetStudentPassword(
+  @Req() req: any,
+  @Param('studentId', ParseUUIDPipe) studentId: string,
+) {
+  return this.studentsService.resetStudentPassword(
+    req.user.schoolId,
+    studentId,
   );
 }
 

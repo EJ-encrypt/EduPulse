@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft, ChevronDown } from "lucide-react";
+import { rowLink } from "@/lib/row-link";
 
 import {
   getTeacherMockClassResults,
@@ -176,11 +178,8 @@ export default function TeacherMockClassResultsPage() {
   if (pending) {
     return (
       <div>
-        <Link
-          href={`/teacher/bece-pulse/classes/${classId}`}
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← Back to Mock
+        <Link href={`/teacher/bece-pulse/classes/${classId}`} className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to mocks
         </Link>
 
         <p className="mt-4 rounded-md border bg-card p-4 text-sm text-foreground">
@@ -204,14 +203,11 @@ export default function TeacherMockClassResultsPage() {
   return (
     <div>
 
-      <Link
-        href={`/teacher/bece-pulse/classes/${classId}`}
-        className="text-sm text-muted-foreground hover:underline"
-      >
-        ← Back to Mock
+      <Link href={`/teacher/bece-pulse/classes/${classId}`} className="ep-back">
+        <ArrowLeft className="h-4 w-4" /> Back to mocks
       </Link>
 
-      <div className="mt-2">
+      <div className="mt-4">
         <h1 className="text-3xl font-bold">
           BECE Pulse
         </h1>
@@ -265,9 +261,7 @@ export default function TeacherMockClassResultsPage() {
                   Mock Aggregate
                 </th>
 
-                <th className="px-4 py-2 text-left text-sm font-medium">
-                  Action
-                </th>
+                <th className="w-10 px-4 py-2" aria-label="Details" />
               </tr>
             </thead>
 
@@ -279,7 +273,12 @@ export default function TeacherMockClassResultsPage() {
                 return (
                   <Fragment key={student.studentId}>
 
-                    <tr className="ep-row border-b last:border-b-0">
+                    <tr
+                      {...rowLink(() => toggleStudent(student.studentId))}
+                      aria-expanded={isExpanded}
+                      title={isExpanded ? "Hide subject grades" : "Show subject grades"}
+                      className={`ep-row ep-row-link border-b last:border-b-0 ${isExpanded ? "bg-brand-soft/50" : ""}`}
+                    >
                       <td className="px-4 py-3 text-sm">
                         {index + 1}
                       </td>
@@ -297,15 +296,9 @@ export default function TeacherMockClassResultsPage() {
                       </td>
 
                       <td className="px-4 py-3 text-sm">
-                        <button
-                          type="button"
-                          onClick={() => toggleStudent(student.studentId)}
-                          aria-expanded={isExpanded}
-                          aria-label={`${isExpanded ? "Hide" : "View"} result detail for ${student.name}`}
-                          className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
-                        >
-                          {isExpanded ? "Hide detail" : "View detail"}
-                        </button>
+                        <ChevronDown
+                          className={`h-4 w-4 text-muted-foreground transition-transform ${isExpanded ? "rotate-180 text-primary" : ""}`}
+                        />
                       </td>
                     </tr>
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { getMyClasses } from "@/services/teacher-dashboard.service";
 import {
@@ -493,12 +494,9 @@ export default function NewQuizPage() {
             Review Quiz
           </h1>
 
-          <Link
-            href="/teacher/quizzes"
-            className="text-sm text-muted-foreground hover:underline"
-          >
-            Back to Quizzes
-          </Link>
+          <Link href="/teacher/quizzes" className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to quizzes
+        </Link>
         </div>
 
         {savedQuiz && (
@@ -639,15 +637,14 @@ export default function NewQuizPage() {
               <div className="mt-6 flex gap-3">
                 <button
                   onClick={() => setView("build")}
-                  className="rounded-md border px-4 py-2 text-sm"
-                >
-                  Back to Edit
+                  className="ep-back">
+                  <ArrowLeft className="h-4 w-4" /> Back to edit
                 </button>
 
                 <button
                   onClick={handlePublish}
                   disabled={publishing}
-                  className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+                  className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
                 >
                   {publishing ? "Publishing..." : "Publish Quiz"}
                 </button>
@@ -672,11 +669,8 @@ export default function NewQuizPage() {
           </p>
         </div>
 
-        <Link
-          href="/teacher/quizzes"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          Back to Quizzes
+        <Link href="/teacher/quizzes" className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to quizzes
         </Link>
       </div>
 
@@ -867,7 +861,7 @@ export default function NewQuizPage() {
                           onClick={() =>
                             handleRemoveQuestion(q.localId)
                           }
-                          className="text-sm text-destructive hover:underline"
+                          className="ep-btn-danger rounded-full px-3 py-1 text-xs font-medium"
                         >
                           Remove
                         </button>
@@ -1034,15 +1028,15 @@ export default function NewQuizPage() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               onClick={() => handleAddQuestion("OBJECTIVE")}
-              className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
+              className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm"
             >
-              + Write an objective question
+              Write an objective question
             </button>
             <button
               onClick={() => handleAddQuestion("THEORY")}
-              className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
+              className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm"
             >
-              + Write a theory question
+              Write a theory question
             </button>
             <button
               onClick={() => setShowPicker(true)}
@@ -1050,7 +1044,7 @@ export default function NewQuizPage() {
               title={subjectId ? undefined : "Choose a class and subject first"}
               className="rounded-md border border-brand/40 bg-brand-soft px-4 py-2 text-sm font-medium text-brand-strong hover:bg-brand-soft/70 disabled:opacity-50"
             >
-              + Add from past questions
+              Add from past questions
             </button>
           </div>
         )}
@@ -1087,7 +1081,7 @@ export default function NewQuizPage() {
           <button
             onClick={handleSaveDraft}
             disabled={saving}
-            className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+            className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Draft"}
           </button>
@@ -1095,7 +1089,7 @@ export default function NewQuizPage() {
           <button
             onClick={handleReviewQuiz}
             disabled={saving}
-            className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+            className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
           >
             Review Quiz
           </button>

@@ -110,7 +110,7 @@ export default function StudentPracticePage() {
             <div>
               <p className="text-lg font-semibold">Past BECE questions</p>
               <p className="mt-1 text-sm text-ink-foreground/70">
-                Answer real exam-style questions and see the correct answer and explanation straight away.
+                Answer real exam-style questions, submit, then review the correct answers and explanations.
               </p>
               <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brand">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
@@ -270,7 +270,7 @@ export default function StudentPracticePage() {
             <h2 className="flex items-center gap-2 font-semibold">
               <History className="h-4 w-4 text-brand" /> Recent practice
             </h2>
-            <Link href="/student/results?view=practice" className="text-xs font-medium text-brand hover:underline">
+            <Link href="/student/results?view=practice" className="ep-btn-outline rounded-full px-3 py-1 text-xs font-medium">
               All results
             </Link>
           </div>

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { rowLink } from "@/lib/row-link";
 
 import { getMyQuizzes } from "@/services/quiz.service";
 
@@ -19,6 +21,7 @@ interface QuizListItem {
 }
 
 export default function TeacherQuizzesPage() {
+  const router = useRouter();
   const [quizzes, setQuizzes] =
     useState<QuizListItem[]>([]);
 
@@ -61,9 +64,9 @@ export default function TeacherQuizzesPage() {
 
         <Link
           href="/teacher/quizzes/new"
-          className="rounded-md ep-btn px-4 py-2"
+          className="ep-btn rounded-lg px-5 py-2 font-medium"
         >
-          + Create Quiz
+          Create Quiz
         </Link>
       </div>
 
@@ -111,9 +114,7 @@ export default function TeacherQuizzesPage() {
                 <th className="px-4 py-3 text-left text-sm font-medium">
                   Created
                 </th>
-                <th className="px-4 py-3 text-left text-sm font-medium">
-                  Results
-                </th>
+
               </tr>
             </thead>
 
@@ -121,7 +122,9 @@ export default function TeacherQuizzesPage() {
               {quizzes.map((quiz) => (
                 <tr
                   key={quiz.id}
-                  className="ep-row border-b last:border-b-0"
+                  {...rowLink(() => router.push(`/teacher/quizzes/${quiz.id}`))}
+                  title="Open results"
+                  className="ep-row ep-row-link border-b last:border-b-0"
                 >
                   <td className="px-4 py-3 text-sm font-medium">
                     {quiz.title}
@@ -159,14 +162,6 @@ export default function TeacherQuizzesPage() {
                   </td>
                   <td className="px-4 py-3 text-sm text-muted-foreground">
                     {new Date(quiz.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3 text-sm">
-                    <Link
-                      href={`/teacher/quizzes/${quiz.id}`}
-                      className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
-                    >
-                      View Results
-                    </Link>
                   </td>
                 </tr>
               ))}

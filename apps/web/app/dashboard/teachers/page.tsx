@@ -9,7 +9,7 @@ import {
 } from "@/services/teachers.service";
 import { getSchoolClasses } from "@/services/classes.service";
 import { getSubjects } from "@/services/subjects.service";
-import { createTeachingAssignment } from "@/services/teaching-assignments.service";
+import { setTeacherAssignments } from "@/services/teaching-assignments.service";
 import { useApp } from "@/components/providers/app-providers";
 
 interface TeacherAssignment {
@@ -250,11 +250,32 @@ export default function TeachersPage() {
     });
   }
 
+  function existingKeys(teacherId: string) {
+    const teacher = teachers.find((t) => t.id === teacherId);
+    return new Set(
+      (teacher?.teachingAssignments ?? []).map((a) => pairKey(a.classId, a.subjectId)),
+    );
+  }
+
+  /** Picking a teacher ticks everything they already teach; untick to remove. */
   function handleSelectTeacher(teacherId: string) {
     setAssignTeacherId(teacherId);
-    setSelectedPairs(new Set());
+    setSelectedPairs(existingKeys(teacherId));
     setAssignError("");
     setAssignSuccess("");
+  }
+
+  function openAssignments(teacherId = "") {
+    setShowAssignForm(true);
+    setShowCreateForm(false);
+    if (teacherId) handleSelectTeacher(teacherId);
+    else {
+      setAssignTeacherId("");
+      setSelectedPairs(new Set());
+    }
+    setAssignError("");
+    setAssignSuccess("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleAssignTeacher(
@@ -267,80 +288,34 @@ export default function TeachersPage() {
       return;
     }
 
-    if (selectedPairs.size === 0) {
-      setAssignError(
-        "Please select at least one class-subject combination.",
-      );
-      return;
-    }
-
     setAssigning(true);
     setAssignError("");
     setAssignSuccess("");
 
-    const combinations = [...selectedPairs].map((key) => {
-      const [classId, subjectId] = key.split("::");
-      return { classId, subjectId };
-    });
-
-    const results = await Promise.allSettled(
-      combinations.map((combo) =>
-        createTeachingAssignment({
-          teacherId: assignTeacherId,
-          classId: combo.classId,
-          subjectId: combo.subjectId,
+    try {
+      const result = await setTeacherAssignments(
+        assignTeacherId,
+        [...selectedPairs].map((key) => {
+          const [classId, subjectId] = key.split("::");
+          return { classId, subjectId };
         }),
-      ),
-    );
-
-    let created = 0;
-    let alreadyExisted = 0;
-    let failed = 0;
-
-    results.forEach((result) => {
-      if (result.status === "fulfilled") {
-        created++;
-        return;
-      }
-
-      const status = result.reason?.response?.status;
-
-      if (status === 409) {
-        alreadyExisted++;
-      } else {
-        failed++;
-      }
-    });
-
-    if (created === 0 && alreadyExisted === 0 && failed > 0) {
-      setAssignError(
-        `Failed to create ${failed} assignment${
-          failed === 1 ? "" : "s"
-        }. Please try again.`,
       );
-    } else {
-      const parts = [
-        `${created} assignment${created === 1 ? "" : "s"} created`,
-      ];
-
-      if (alreadyExisted > 0) {
-        parts.push(
-          `${alreadyExisted} already existed`,
-        );
-      }
-
-      if (failed > 0) {
-        parts.push(`${failed} failed`);
-      }
-
-      setAssignSuccess(parts.join(", "));
+      const parts: string[] = [];
+      if (result.added) parts.push(`${result.added} added`);
+      if (result.removed) parts.push(`${result.removed} removed`);
+      const name = teachers.find((t) => t.id === assignTeacherId)?.name ?? "Teacher";
+      const message = parts.length ? `${name}: ${parts.join(", ")}.` : `No changes for ${name}.`;
+      setAssignSuccess(message);
+      notify(message);
+      await loadAll();
+    } catch (err: any) {
+      setAssignError(
+        err.response?.data?.message ||
+          "Could not save the assignments. Please try again.",
+      );
+    } finally {
+      setAssigning(false);
     }
-
-    setAssignTeacherId("");
-    setSelectedPairs(new Set());
-
-    await loadAll();
-    setAssigning(false);
   }
 
   async function handleConfirmStatusChange() {
@@ -390,6 +365,8 @@ export default function TeachersPage() {
         pairKey(assignment.classId, assignment.subjectId),
     ),
   );
+  const addedCount = [...selectedPairs].filter((k) => !existingPairKeys.has(k)).length;
+  const removedCount = [...existingPairKeys].filter((k) => !selectedPairs.has(k)).length;
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
@@ -406,25 +383,22 @@ export default function TeachersPage() {
 
         <div className="flex gap-3">
           <button
-            onClick={() => {
-              setShowAssignForm(true);
-              setAssignError("");
-              setAssignSuccess("");
-            }}
-            className="rounded-md border px-4 py-2"
+            onClick={() => openAssignments()}
+            className="ep-btn-outline rounded-lg px-5 py-2 font-medium"
           >
-            Assign Teacher
+            Assign teacher
           </button>
 
           <button
             onClick={() => {
               setShowCreateForm(true);
+              setShowAssignForm(false);
               setCreateError("");
               setCreatedCredentials(null);
             }}
-            className="rounded-md ep-btn px-4 py-2"
+            className="ep-btn rounded-lg px-5 py-2 font-medium"
           >
-            Add Teacher
+            Add teacher
           </button>
         </div>
       </div>
@@ -509,7 +483,7 @@ export default function TeachersPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
+                className="ep-btn rounded-lg px-5 py-2 font-medium disabled:opacity-50"
               >
                 {creating
                   ? "Creating..."
@@ -525,7 +499,7 @@ export default function TeachersPage() {
                   setEmail("");
                   setCreateError("");
                 }}
-                className="rounded-md border px-4 py-2"
+                className="ep-btn-outline rounded-lg font-medium px-4 py-2"
               >
                 Cancel
               </button>
@@ -565,7 +539,7 @@ export default function TeachersPage() {
 
           <button
             onClick={() => setCreatedCredentials(null)}
-            className="mt-4 rounded-md border px-4 py-2 text-sm"
+            className="mt-4 ep-btn-outline rounded-lg font-medium px-4 py-2 text-sm"
           >
             I&apos;ve saved this — Dismiss
           </button>
@@ -576,13 +550,13 @@ export default function TeachersPage() {
       {showAssignForm && (
         <div className="mt-6 ep-card p-6">
           <h2 className="text-xl font-semibold">
-            Assign Teacher
+            Assign or edit a teacher&apos;s classes
           </h2>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            Select a teacher, then check exactly which
-            subjects apply to each class. Only checked
-            combinations are assigned.
+            Pick a teacher. What they already teach is
+            ticked: tick to add a class and subject, untick
+            to remove one. Their existing quizzes are kept.
           </p>
 
           <form
@@ -656,7 +630,6 @@ export default function TeachersPage() {
                             );
 
                           const checked =
-                            alreadyAssigned ||
                             selectedPairs.has(
                               pairKey(
                                 schoolClass.id,
@@ -668,15 +641,15 @@ export default function TeachersPage() {
                             <label
                               key={subject.id}
                               className={`flex items-center gap-2 text-sm ${
-                                alreadyAssigned
-                                  ? "text-muted-foreground"
+                                alreadyAssigned && !checked
+                                  ? "text-destructive line-through"
                                   : ""
                               }`}
                             >
                               <input
                                 type="checkbox"
                                 checked={checked}
-                                disabled={alreadyAssigned}
+                                disabled={!assignTeacherId}
                                 onChange={() =>
                                   togglePair(
                                     schoolClass.id,
@@ -685,9 +658,6 @@ export default function TeachersPage() {
                                 }
                               />
                               {subject.name}
-                              {alreadyAssigned
-                                ? " (assigned)"
-                                : ""}
                             </label>
                           );
                         })}
@@ -697,11 +667,14 @@ export default function TeachersPage() {
                 </div>
               )}
 
-              {selectedPairs.size > 0 && (
+              {assignTeacherId && (addedCount > 0 || removedCount > 0) && (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {selectedPairs.size} new assignment
-                  {selectedPairs.size === 1 ? "" : "s"}{" "}
-                  selected.
+                  {[
+                    addedCount ? `${addedCount} to add` : "",
+                    removedCount ? `${removedCount} to remove` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               )}
             </div>
@@ -724,13 +697,13 @@ export default function TeachersPage() {
                 disabled={
                   assigning ||
                   !assignTeacherId ||
-                  selectedPairs.size === 0
+                  (addedCount === 0 && removedCount === 0)
                 }
-                className="rounded-md ep-btn px-4 py-2 disabled:opacity-50"
+                className="ep-btn rounded-lg px-5 py-2 font-medium disabled:opacity-50"
               >
                 {assigning
-                  ? "Assigning..."
-                  : "Assign Selected"}
+                  ? "Saving..."
+                  : "Save assignments"}
               </button>
 
               <button
@@ -742,7 +715,7 @@ export default function TeachersPage() {
                   setAssignError("");
                   setAssignSuccess("");
                 }}
-                className="rounded-md border px-4 py-2"
+                className="ep-btn-outline rounded-lg font-medium px-4 py-2"
               >
                 Close
               </button>
@@ -820,7 +793,11 @@ export default function TeachersPage() {
                             setStatusTarget(teacher);
                             setStatusError("");
                           }}
-                          className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
+                          className={`rounded-full px-3 py-1 text-sm ${
+                            teacher.isActive
+                              ? "ep-btn-danger"
+                              : "ep-btn-outline"
+                          }`}
                         >
                           {teacher.isActive
                             ? "Deactivate"
@@ -830,6 +807,12 @@ export default function TeachersPage() {
                     </td>
 
                     <td className="px-6 py-4 align-top">
+                      <button
+                        onClick={() => openAssignments(teacher.id)}
+                        className="ep-btn-outline float-right ml-3 rounded-full px-3 py-1 text-xs font-medium"
+                      >
+                        Edit
+                      </button>
                       {assignmentGroups.length === 0 ? (
                         "Not assigned"
                       ) : (
@@ -920,7 +903,9 @@ export default function TeachersPage() {
               <button
                 onClick={handleConfirmStatusChange}
                 disabled={updatingStatus}
-                className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+                className={`rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 ${
+                  statusTarget.isActive ? "ep-btn-danger" : "ep-btn"
+                }`}
               >
                 {updatingStatus
                   ? "Please wait..."
@@ -933,7 +918,7 @@ export default function TeachersPage() {
                 type="button"
                 onClick={() => setStatusTarget(null)}
                 disabled={updatingStatus}
-                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+                className="ep-btn-outline rounded-lg font-medium px-4 py-2 text-sm disabled:opacity-50"
               >
                 Cancel
               </button>

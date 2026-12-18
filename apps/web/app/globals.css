@@ -160,6 +160,14 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* No visible scrollbars anywhere; areas still scroll with the wheel,
+     trackpad, touch and keyboard. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
   body {
     @apply bg-background text-foreground;
   }
@@ -203,13 +211,37 @@
   .ep-card-link:hover {
     @apply -translate-y-0.5;
   }
-  /* Primary action buttons. */
+  /*
+   * Action buttons. On hover the fill and text colours swap places (a blue
+   * button turns white with blue text, an outlined one fills with blue), and
+   * the shadow deepens slightly.
+   */
   .ep-btn {
-    @apply bg-primary text-primary-foreground shadow-sm transition-[background-color,transform,box-shadow] duration-150 hover:bg-primary/90 hover:shadow-md active:scale-[0.98] disabled:pointer-events-none;
+    @apply border border-primary bg-primary text-primary-foreground shadow-[0_6px_16px_-8px_var(--primary)] transition-[background-color,color,transform,box-shadow] duration-200 hover:bg-card hover:text-primary hover:shadow-[0_10px_22px_-10px_var(--primary)] active:scale-[0.98] disabled:pointer-events-none;
   }
-  /* Table rows. */
+  .ep-btn-outline {
+    @apply border border-primary/45 bg-card text-primary shadow-[0_3px_10px_-6px_rgb(35_49_64/0.25)] transition-[background-color,color,border-color,transform,box-shadow] duration-200 hover:border-primary hover:bg-primary hover:text-primary-foreground hover:shadow-[0_10px_22px_-10px_var(--primary)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  /* "Back to …" links: a rounded pill with the same colour swap. */
+  .ep-back {
+    @apply inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/45 bg-card px-4 py-1.5 text-sm font-medium text-primary shadow-[0_3px_10px_-6px_rgb(35_49_64/0.25)] transition-[background-color,color,border-color,box-shadow] duration-200 hover:border-primary hover:bg-primary hover:text-primary-foreground hover:shadow-[0_10px_22px_-10px_var(--primary)];
+  }
+  .ep-back svg {
+    @apply transition-transform duration-200;
+  }
+  .ep-back:hover svg {
+    @apply -translate-x-0.5;
+  }
+  /* Deactivate and other cautious actions: a soft red glow on hover. */
+  .ep-btn-danger {
+    @apply border bg-card text-foreground transition-[color,border-color,box-shadow,background-color] duration-200 hover:border-destructive/60 hover:bg-destructive/5 hover:text-destructive hover:shadow-[0_0_0_3px_color-mix(in_oklab,var(--destructive)_14%,transparent),0_0_18px_-2px_color-mix(in_oklab,var(--destructive)_45%,transparent)] disabled:opacity-50;
+  }
+  /* Table rows. Rows that open something get .ep-row-link as well. */
   .ep-row {
     @apply transition-colors duration-150 hover:bg-brand-soft/60;
+  }
+  .ep-row-link {
+    @apply cursor-pointer outline-none focus-visible:bg-brand-soft/60;
   }
   .ep-fade-up {
     animation: ep-fade-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -240,6 +272,20 @@
   20%, 80% { transform: translateX(2px); }
   30%, 50%, 70% { transform: translateX(-4px); }
   40%, 60% { transform: translateX(4px); }
+}
+
+/* Login backdrop: slow drifting circles. */
+@keyframes ep-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(8vw, 6vh, 0) scale(1.12); }
+}
+@keyframes ep-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(-7vw, -8vh, 0) scale(0.92); }
+}
+@keyframes ep-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(0.95); }
+  to { transform: translate3d(-5vw, 9vh, 0) scale(1.1); }
 }
 
 @keyframes ep-float {

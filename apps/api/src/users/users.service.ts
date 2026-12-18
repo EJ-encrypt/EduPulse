@@ -12,6 +12,8 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { Role } from '@prisma/client';
 
 
+import { nextStudentIds } from '../students/student-id.util';
+
 @Injectable()
 export class UsersService {
 
@@ -215,62 +217,8 @@ export class UsersService {
   private async generateStudentId(
     schoolId: string,
   ): Promise<string> {
-
-    const students =
-      await this.prisma.user.findMany({
-
-        where: {
-          schoolId,
-          role: Role.STUDENT,
-        },
-
-        select: {
-          studentId: true,
-        },
-
-      });
-
-
-    let highestNumber = 0;
-
-
-    for (const student of students) {
-
-      if (!student.studentId) {
-        continue;
-      }
-
-
-      const match =
-        student.studentId.match(
-          /^STU-(\d+)$/,
-        );
-
-
-      if (!match) {
-        continue;
-      }
-
-
-      const number =
-        Number(match[1]);
-
-
-      if (number > highestNumber) {
-        highestNumber = number;
-      }
-
-    }
-
-
-    const nextNumber =
-      highestNumber + 1;
-
-
-    return `STU-${String(
-      nextNumber,
-    ).padStart(3, '0')}`;
-
+    const [id] = await nextStudentIds(this.prisma, schoolId);
+    return id;
   }
 
 

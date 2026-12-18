@@ -129,7 +129,10 @@ export class PracticeService {
     };
   }
 
-  /** Records one answer and returns immediate feedback. First answer counts. */
+  /**
+   * Saves (or changes) the student's answer to one question. Nothing is
+   * marked until the session is submitted, so no feedback is returned here.
+   */
   async answer(studentId: string, attemptId: string, dto: AnswerPracticeDto) {
     const attempt = await this.getOwnAttempt(studentId, attemptId);
     if (attempt.submittedAt) {
@@ -144,32 +147,24 @@ export class PracticeService {
       throw new NotFoundException('Question not found.');
     }
 
-    const answers = attempt.answers as unknown as PracticeAnswer[];
-    const existing = answers.find((a) => a.questionId === dto.questionId);
-    const recorded: PracticeAnswer = existing ?? {
+    const recorded: PracticeAnswer = {
       questionId: dto.questionId,
       selected: dto.selectedAnswer,
       correct: dto.selectedAnswer === question.correctAnswer,
     };
+    const answers = (attempt.answers as unknown as PracticeAnswer[]).filter(
+      (a) => a.questionId !== dto.questionId,
+    );
+    const next = [...answers, recorded];
+    await this.prisma.practiceAttempt.update({
+      where: { id: attempt.id },
+      data: {
+        answers: next as unknown as Prisma.InputJsonValue,
+        score: next.filter((a) => a.correct).length,
+      },
+    });
 
-    if (!existing) {
-      const next = [...answers, recorded];
-      await this.prisma.practiceAttempt.update({
-        where: { id: attempt.id },
-        data: {
-          answers: next as unknown as Prisma.InputJsonValue,
-          score: next.filter((a) => a.correct).length,
-        },
-      });
-    }
-
-    return {
-      questionId: question.id,
-      selected: recorded.selected,
-      correct: recorded.correct,
-      correctAnswer: question.correctAnswer,
-      explanation: question.explanation,
-    };
+    return { questionId: question.id, selected: recorded.selected };
   }
 
   async finish(studentId: string, attemptId: string) {
@@ -201,7 +196,7 @@ export class PracticeService {
       attemptId: attempt.id,
       subject,
       topic: attempt.topic,
-      score: attempt.score,
+      score: finished ? attempt.score : 0,
       totalQuestions: attempt.totalQuestions,
       startedAt: attempt.startedAt,
       submittedAt: attempt.submittedAt,
@@ -210,14 +205,13 @@ export class PracticeService {
         .filter((q): q is PastQuestion => Boolean(q))
         .map((q) => {
           const answer = answers.find((a) => a.questionId === q.id);
-          // Hide the answer to unanswered questions until the session ends.
-          const reveal = finished || Boolean(answer);
+          // Marking, answers and explanations appear only after submission.
           return {
             ...toQuestionView(q),
             selected: answer?.selected ?? null,
-            correct: answer?.correct ?? null,
-            correctAnswer: reveal ? q.correctAnswer : null,
-            explanation: reveal ? q.explanation : null,
+            correct: finished ? (answer?.correct ?? null) : null,
+            correctAnswer: finished ? q.correctAnswer : null,
+            explanation: finished ? q.explanation : null,
           };
         }),
     };

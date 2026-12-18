@@ -114,7 +114,7 @@ export default function WeakAreasPage() {
                   {t.status !== "strong" && canPractise(t.subjectId, t.topic) && (
                     <Link
                       href={`/student/practice?subjectId=${t.subjectId}&topic=${encodeURIComponent(t.topic)}`}
-                      className="group mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
+                      className="ep-btn-outline group mt-3 inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium"
                     >
                       Practise {t.topic}
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

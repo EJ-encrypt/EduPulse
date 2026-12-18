@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import {
   getQuizAnalytics,
@@ -120,11 +121,8 @@ export default function TeacherQuizResultsPage() {
           {error || "This quiz's results could not be found."}
         </p>
 
-        <Link
-          href="/teacher/quizzes"
-          className="mt-4 inline-block text-sm text-muted-foreground hover:underline"
-        >
-          ← Back to Quizzes
+        <Link href="/teacher/quizzes" className="mt-4 ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to quizzes
         </Link>
       </div>
     );
@@ -132,12 +130,9 @@ export default function TeacherQuizResultsPage() {
 
   return (
     <div>
-      <Link
-        href="/teacher/quizzes"
-        className="text-sm text-muted-foreground hover:underline"
-      >
-        ← Back to Quizzes
-      </Link>
+      <Link href="/teacher/quizzes" className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to quizzes
+        </Link>
 
       {/* Header */}
       <div className="mt-4">
@@ -284,8 +279,8 @@ export default function TeacherQuizResultsPage() {
                             href={`/teacher/quizzes/${quizId}/mark/${row.attemptId}`}
                             className={
                               row.pendingMarking
-                                ? "ep-btn inline-flex rounded-lg px-3 py-1.5 text-xs"
-                                : "text-xs font-medium text-brand-strong hover:underline"
+                                ? "ep-btn inline-flex rounded-full px-3 py-1 text-xs font-medium"
+                                : "ep-btn-outline inline-flex rounded-full px-3 py-1 text-xs font-medium"
                             }
                           >
                             {row.pendingMarking ? "Mark now" : "Marked · view"}

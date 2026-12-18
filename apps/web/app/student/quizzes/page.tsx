@@ -331,7 +331,7 @@ export default function StudentQuizzesPage() {
                     onClick={() =>
                       router.push(`/student/quiz/${quiz.id}`)
                     }
-                    className="shrink-0 rounded-md ep-btn px-4 py-2 text-sm"
+                    className="shrink-0 ep-btn rounded-lg px-4 py-2 text-sm"
                   >
                     Start Quiz
                   </button>
@@ -444,7 +444,7 @@ export default function StudentQuizzesPage() {
                           : "/student/results",
                       );
                     }}
-                    className="shrink-0 rounded-md border px-4 py-2 text-sm"
+                    className="shrink-0 ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm"
                   >
                     Review Quiz
                   </button>

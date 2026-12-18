@@ -13,6 +13,8 @@ model School {
   email     String?
   phone     String?
   address   String?
+  /// Student IDs are this prefix plus a number, e.g. SSA001.
+  studentIdPrefix String? @unique
   isActive  Boolean   @default(true)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt

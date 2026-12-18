@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { rowLink } from "@/lib/row-link";
+import { ArrowRight } from "lucide-react";
 
 import {
   getStudentMocks,
@@ -225,6 +228,7 @@ function ProjectedAggregateCard() {
 }
 
 export default function StudentBecePulsePage() {
+  const router = useRouter();
   const [mocks, setMocks] = useState<StudentMockListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -310,7 +314,8 @@ export default function StudentBecePulsePage() {
             return (
               <div
                 key={mock.mockId}
-                className="flex flex-wrap items-center justify-between gap-4 ep-card p-5"
+                {...(mock.finalized ? rowLink(() => router.push(`/student/bece-pulse/mocks/${mock.mockId}`)) : {})}
+                className={`group flex flex-wrap items-center justify-between gap-4 ep-card p-5 ${mock.finalized ? "ep-card-link ep-row-link" : ""}`}
               >
 
                 <div>
@@ -345,17 +350,8 @@ export default function StudentBecePulsePage() {
                   )}
                 </div>
 
-                {mock.finalized ? (
-                  <Link
-                    href={`/student/bece-pulse/mocks/${mock.mockId}`}
-                    className="shrink-0 rounded-md border px-4 py-2 text-sm hover:bg-muted"
-                  >
-                    View Results
-                  </Link>
-                ) : (
-                  <span className="shrink-0 text-sm text-muted-foreground">
-                    —
-                  </span>
+                {mock.finalized && (
+                  <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-primary" />
                 )}
 
               </div>

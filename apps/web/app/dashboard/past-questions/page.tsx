@@ -266,7 +266,7 @@ export default function PastQuestionsPage() {
             />
           </label>
 
-          <button onClick={downloadTemplate} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">
+          <button onClick={downloadTemplate} className="ep-btn-outline mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium">
             <Download className="h-4 w-4" /> Download CSV template
           </button>
 

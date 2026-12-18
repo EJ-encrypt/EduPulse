@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { getQuizReview } from "@/services/students.service";
 import { PageLoader } from "@/components/ui/page-loader";
@@ -130,11 +131,8 @@ export default function QuizReviewPage() {
           {error || "This review could not be found."}
         </p>
 
-        <Link
-          href="/student/results"
-          className="mt-4 inline-block text-sm text-muted-foreground hover:underline"
-        >
-          ← Back to Results
+        <Link href="/student/results" className="mt-4 ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to results
         </Link>
       </div>
     );
@@ -150,12 +148,9 @@ export default function QuizReviewPage() {
   return (
     <div className="mx-auto max-w-3xl">
 
-      <Link
-        href="/student/results"
-        className="text-sm text-muted-foreground hover:underline"
-      >
-        ← Back to Results
-      </Link>
+      <Link href="/student/results" className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to results
+        </Link>
 
       {/* Header */}
       <div className="mt-4 ep-card p-6">
@@ -258,18 +253,12 @@ export default function QuizReviewPage() {
       </div>
 
       <div className="mt-6 flex gap-4">
-        <Link
-          href="/student/results"
-          className="rounded-md border px-4 py-2 text-sm"
-        >
-          ← Back to Results
+        <Link href="/student/results" className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to results
         </Link>
 
-        <Link
-          href="/student/quizzes"
-          className="rounded-md border px-4 py-2 text-sm"
-        >
-          Back to Quizzes
+        <Link href="/student/quizzes" className="ep-back">
+          <ArrowLeft className="h-4 w-4" /> Back to quizzes
         </Link>
       </div>
 

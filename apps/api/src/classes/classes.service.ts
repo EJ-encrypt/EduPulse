@@ -2,6 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClassDto } from './dto/create-class.dto';
 
+/** Register order: surname, then first name, A to Z. */
+const REGISTER_ORDER = [{ lastName: 'asc' as const }, { firstName: 'asc' as const }];
+
 @Injectable()
 export class ClassesService {
 
@@ -21,17 +24,32 @@ export class ClassesService {
     });
   }
 
+  /**
+   * The school's classes, each with its number on roll and the first name
+   * on its register (surname first, alphabetical, like a school register).
+   */
   async getClasses(
     schoolId: string,
   ) {
-    return this.prisma.class.findMany({
-      where: {
-        schoolId,
-      },
-      orderBy: {
-        level: 'asc',
+    const classes = await this.prisma.class.findMany({
+      where: { schoolId },
+      orderBy: { level: 'asc' },
+      include: {
+        students: {
+          where: { role: 'STUDENT', isActive: true },
+          select: { firstName: true, lastName: true },
+          orderBy: REGISTER_ORDER,
+        },
+        _count: { select: { subjects: true } },
       },
     });
+
+    return classes.map(({ students, _count, ...cls }) => ({
+      ...cls,
+      studentCount: students.length,
+      subjectCount: _count.subjects,
+      firstStudent: students[0] ? `${students[0].lastName} ${students[0].firstName}` : null,
+    }));
   }
 
   async getClassDetails(
@@ -48,12 +66,15 @@ export class ClassesService {
 
       include: {
         students: {
+          where: { role: 'STUDENT' },
           select: {
             id: true,
             studentId: true,
             firstName: true,
             lastName: true,
+            isActive: true,
           },
+          orderBy: REGISTER_ORDER,
         },
 
         subjects: {

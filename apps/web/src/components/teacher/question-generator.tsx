@@ -211,7 +211,7 @@ export function QuestionGenerator({
         {error && <p className="px-5 pb-2 text-sm text-destructive">{error}</p>}
 
         <div className="flex justify-end gap-2 border-t p-4">
-          <button onClick={onClose} className="rounded-lg border px-4 py-2 text-sm hover:bg-muted">
+          <button onClick={onClose} className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm">
             Cancel
           </button>
           <button

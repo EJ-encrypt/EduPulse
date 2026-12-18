@@ -25,3 +25,9 @@ export async function assignSubjectToClass(
 
   return response.data;
 }
+
+/** Stops a class offering a subject (refused once it has quizzes or mock results). */
+export async function removeSubjectFromClass(classId: string, subjectId: string) {
+  const response = await api.delete(`/class-subjects/${classId}/${subjectId}`);
+  return response.data;
+}

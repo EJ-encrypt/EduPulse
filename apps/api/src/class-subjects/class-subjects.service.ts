@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -95,6 +96,42 @@ export class ClassSubjectsService {
         subject: true,
       },
     });
+  }
+
+  /**
+   * Stops a class offering a subject. Refused once quizzes or mock results
+   * exist for it, so no class history is lost. The subject's teaching
+   * assignments and BECE setting for the class are removed with it.
+   */
+  async removeSubject(
+    schoolId: string,
+    classId: string,
+    subjectId: string,
+  ) {
+    const link = await this.prisma.classSubject.findFirst({
+      where: { classId, subjectId, class: { schoolId } },
+      select: { id: true },
+    });
+    if (!link) {
+      throw new NotFoundException('This class does not offer that subject.');
+    }
+
+    const [quizzes, results] = await Promise.all([
+      this.prisma.quiz.count({ where: { classId, subjectId } }),
+      this.prisma.mockResult.count({ where: { classId, subjectId } }),
+    ]);
+    if (quizzes || results) {
+      throw new ConflictException(
+        'This subject already has quizzes or mock results in this class, so it cannot be removed.',
+      );
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.teachingAssignment.deleteMany({ where: { classId, subjectId } }),
+      this.prisma.beceSubjectConfig.deleteMany({ where: { classId, subjectId } }),
+      this.prisma.classSubject.delete({ where: { id: link.id } }),
+    ]);
+    return { removed: true };
   }
 
 }

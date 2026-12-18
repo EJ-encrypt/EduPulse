@@ -150,3 +150,18 @@ export async function getTeacherPractice(classId: string, subjectId: string): Pr
 export async function getAdminReports(): Promise<AdminReports> {
   return (await api.get("/insights/admin/reports")).data;
 }
+
+export interface AdminHighlights {
+  topStudents: Array<{ name: string; className: string; aggregate: number; mockName: string; joint: boolean }>;
+  needsAttention:
+    | {
+        basis: "dropped";
+        students: Array<{ name: string; className: string; aggregate: number; previousAggregate: number; change: number }>;
+      }
+    | { basis: "weakest"; students: Array<{ name: string; className: string; aggregate: number }> };
+}
+
+export async function getAdminHighlights(): Promise<AdminHighlights> {
+  const response = await api.get("/insights/admin/highlights");
+  return response.data;
+}

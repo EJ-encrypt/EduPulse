@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
@@ -16,7 +16,6 @@ export const DEFAULT_PREFERENCES = {
 export type Preferences = typeof DEFAULT_PREFERENCES;
 
 const BCRYPT_ROUNDS = 12;
-const STUDENT_PASSWORD = /^\d{5}$/;
 const STAFF_MIN_LENGTH = 8;
 
 @Injectable()
@@ -66,11 +65,11 @@ export class AccountService {
   }
 
   async changePassword(userId: string, role: Role, dto: ChangePasswordDto) {
+    // Only the school admin changes student passwords (Classes → Reset password).
     if (role === Role.STUDENT) {
-      if (!STUDENT_PASSWORD.test(dto.newPassword)) {
-        throw new BadRequestException('Student passwords must be exactly 5 digits.');
-      }
-    } else if (dto.newPassword.length < STAFF_MIN_LENGTH) {
+      throw new ForbiddenException('Ask your school administrator to change your password.');
+    }
+    if (dto.newPassword.length < STAFF_MIN_LENGTH) {
       throw new BadRequestException(`Your new password must be at least ${STAFF_MIN_LENGTH} characters.`);
     }
     if (dto.newPassword === dto.currentPassword) {

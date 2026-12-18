@@ -29,12 +29,10 @@ export interface PracticeSession {
   questions: PracticeQuestion[];
 }
 
+/** A saved answer. Marks are only revealed once the session is submitted. */
 export interface PracticeFeedback {
   questionId: string;
   selected: number;
-  correct: boolean;
-  correctAnswer: number;
-  explanation: string | null;
 }
 
 export interface PracticeReviewQuestion extends PracticeQuestion {

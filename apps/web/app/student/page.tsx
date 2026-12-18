@@ -131,7 +131,7 @@ export default function StudentDashboardPage() {
       href: "/student/practice",
       icon: Target,
       title: "Practise past questions",
-      text: "BECE questions with instant feedback.",
+      text: "BECE questions, marked when you submit.",
       badge: "New",
     },
     {

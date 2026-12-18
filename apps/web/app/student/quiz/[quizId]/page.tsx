@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import {
   startQuiz,
@@ -221,9 +222,8 @@ export default function TakeQuizPage() {
 
           <Link
             href="/student/quizzes"
-            className="mt-5 inline-block rounded-md ep-btn px-4 py-2 text-sm"
-          >
-            Back to Quizzes
+            className="mt-5 ep-back">
+            <ArrowLeft className="h-4 w-4" /> Back to quizzes
           </Link>
         </div>
       </main>
@@ -244,9 +244,8 @@ export default function TakeQuizPage() {
 
           <Link
             href="/student/quizzes"
-            className="mt-5 inline-block rounded-md ep-btn px-4 py-2 text-sm"
-          >
-            Back to Quizzes
+            className="mt-5 ep-back">
+            <ArrowLeft className="h-4 w-4" /> Back to quizzes
           </Link>
         </div>
       </main>
@@ -439,7 +438,7 @@ export default function TakeQuizPage() {
               setCurrentIndex((prev) => Math.max(0, prev - 1))
             }
             disabled={currentIndex === 0 || isReadOnly}
-            className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+            className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm disabled:opacity-50"
           >
             Previous
           </button>
@@ -448,7 +447,7 @@ export default function TakeQuizPage() {
             <button
               onClick={() => setShowConfirm(true)}
               disabled={isReadOnly}
-              className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+              className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
             >
               Submit Quiz
             </button>
@@ -460,7 +459,7 @@ export default function TakeQuizPage() {
                 )
               }
               disabled={isReadOnly}
-              className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+              className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
             >
               Next
             </button>
@@ -496,14 +495,14 @@ export default function TakeQuizPage() {
             <div className="mt-5 flex gap-3">
               <button
                 onClick={() => performSubmit(false)}
-                className="rounded-md ep-btn px-4 py-2 text-sm"
+                className="ep-btn rounded-lg px-5 py-2 font-medium text-sm"
               >
                 Submit Quiz
               </button>
 
               <button
                 onClick={() => setShowConfirm(false)}
-                className="rounded-md border px-4 py-2 text-sm"
+                className="ep-btn-outline rounded-lg px-4 py-2 font-medium text-sm"
               >
                 Cancel
               </button>

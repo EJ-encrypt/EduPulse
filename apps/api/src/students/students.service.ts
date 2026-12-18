@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -12,7 +13,16 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PerformanceService } from '../performance/performance.service';
 
+import { randomInt } from 'crypto';
+
 import { CreateStudentDto } from './dto/create-student.dto';
+import { CreateStudentsDto } from './dto/create-students.dto';
+import { nextStudentIds } from './student-id.util';
+
+/** Student passwords are 5-digit numbers, easy for young students to type. */
+export function generateStudentPassword(): string {
+  return String(randomInt(10000, 100000));
+}
 
 
 @Injectable()
@@ -25,81 +35,122 @@ export class StudentsService {
   ) {}
 
   
-  async createStudent(
-  schoolId: string,
-  dto: CreateStudentDto,
-) {
-  const school = await this.prisma.school.findUnique({
-    where: {
-      id: schoolId,
-    },
-  });
-
-  if (!school) {
-    throw new NotFoundException(
-      'School not found',
-    );
-  }
-
-  const selectedClass =
-    await this.prisma.class.findFirst({
-      where: {
-        id: dto.classId,
-        schoolId,
-      },
-    });
-
-  if (!selectedClass) {
-    throw new NotFoundException(
-      'Class not found',
-    );
-  }
-
-  const studentId =
-  await this.generateStudentId(schoolId);
-
-  const generatedPassword =
-  Math.floor(
-    10000 + Math.random() * 90000,
-  ).toString();
-
-  const passwordHash =
-    await bcrypt.hash(
-      generatedPassword,
-      12,
-    );
-
-
-  const student =
-    await this.prisma.user.create({
-      data: {
-        studentId,
-        passwordHash,
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        role: Role.STUDENT,
-        isActive: true,
-        emailVerified: false,
-        schoolId,
+  /** Adds one student to a class and returns their one-time credentials. */
+  async createStudent(schoolId: string, dto: CreateStudentDto) {
+    const [created] = await this.createStudents(schoolId, dto.classId, [
+      { firstName: dto.firstName, lastName: dto.lastName },
+    ]);
+    return {
+      message: 'Student created successfully',
+      student: {
+        id: created.id,
+        studentId: created.studentId,
+        firstName: created.firstName,
+        lastName: created.lastName,
         classId: dto.classId,
       },
-    });
+      credentials: { studentId: created.studentId, password: created.password },
+    };
+  }
 
-  return {
-    message: 'Student created successfully',
-    student: {
+  /**
+   * Adds several students to a class at once. Each gets the next student ID
+   * and a random 5-digit password, returned only this once.
+   */
+  async createStudentsInClass(schoolId: string, dto: CreateStudentsDto) {
+    const students = await this.createStudents(schoolId, dto.classId, dto.students);
+    return { students };
+  }
+
+  private async createStudents(
+    schoolId: string,
+    classId: string,
+    people: Array<{ firstName: string; lastName: string }>,
+  ) {
+    const cleaned = people.map((p) => ({
+      firstName: p.firstName.trim(),
+      lastName: p.lastName.trim(),
+    }));
+    if (cleaned.some((p) => !p.firstName || !p.lastName)) {
+      throw new BadRequestException('Every student needs a first name and a last name.');
+    }
+
+    const selectedClass = await this.prisma.class.findFirst({
+      where: { id: classId, schoolId },
+      select: { id: true },
+    });
+    if (!selectedClass) {
+      throw new NotFoundException('Class not found');
+    }
+
+    // Hash outside the transaction; bcrypt is slow.
+    const withPasswords = await Promise.all(
+      cleaned.map(async (p) => {
+        const password = generateStudentPassword();
+        return { ...p, password, passwordHash: await bcrypt.hash(password, 12) };
+      }),
+    );
+
+    return this.prisma.$transaction(async (tx) => {
+      const ids = await nextStudentIds(tx, schoolId, withPasswords.length);
+      const created: Array<{
+        id: string;
+        studentId: string;
+        firstName: string;
+        lastName: string;
+        password: string;
+      }> = [];
+      for (const [i, p] of withPasswords.entries()) {
+        const student = await tx.user.create({
+          data: {
+            studentId: ids[i],
+            passwordHash: p.passwordHash,
+            firstName: p.firstName,
+            lastName: p.lastName,
+            role: Role.STUDENT,
+            isActive: true,
+            emailVerified: false,
+            schoolId,
+            classId,
+          },
+        });
+        created.push({
+          id: student.id,
+          studentId: ids[i],
+          firstName: student.firstName,
+          lastName: student.lastName,
+          password: p.password,
+        });
+      }
+      return created;
+    });
+  }
+
+  /**
+   * Gives a student a new random 5-digit password. Only the school admin can
+   * change student passwords; students cannot change their own.
+   */
+  async resetStudentPassword(schoolId: string, id: string) {
+    const student = await this.prisma.user.findFirst({
+      where: { id, schoolId, role: Role.STUDENT },
+      select: { id: true, studentId: true, firstName: true, lastName: true },
+    });
+    if (!student) {
+      throw new NotFoundException('Student not found');
+    }
+    const password = generateStudentPassword();
+    await this.prisma.user.update({
+      where: { id },
+      data: { passwordHash: await bcrypt.hash(password, 12) },
+    });
+    return {
       id: student.id,
       studentId: student.studentId,
       firstName: student.firstName,
       lastName: student.lastName,
-      classId: student.classId,
-    },
-    credentials: {
-      studentId,
-      password: generatedPassword,
-    },
-  };
-}
+      password,
+    };
+  }
 
 
   async updateStudentStatus(
@@ -1170,20 +1221,5 @@ lowestScore:
 
     }
 
-
-    private async generateStudentId(
-  schoolId: string,
-): Promise<string> {
-  const studentCount = await this.prisma.user.count({
-    where: {
-      schoolId,
-      role: Role.STUDENT,
-    },
-  });
-
-  const nextNumber = studentCount + 1;
-
-  return `STU-${String(nextNumber).padStart(3, '0')}`;
-  }
 
 }

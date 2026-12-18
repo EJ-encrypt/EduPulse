@@ -8,7 +8,6 @@ import {
   Settings,
   BookOpen,
   ClipboardCheck,
-  GraduationCap,
   LayoutDashboard,
   School,
   TrendingUp,
@@ -21,7 +20,6 @@ import type { SidebarNavItem } from "./sidebar";
 
 const ADMIN_NAV: SidebarNavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Students", href: "/dashboard/students", icon: GraduationCap },
   { label: "Teachers", href: "/dashboard/teachers", icon: Users },
   { label: "Classes", href: "/dashboard/classes", icon: School },
   { label: "Subjects", href: "/dashboard/subjects", icon: BookOpen },

@@ -82,7 +82,7 @@ describe('PracticeService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('scores an answer once; repeating it does not change the score', async () => {
+  it('saves answers without revealing marks, and lets the student change them', async () => {
     const attempt = {
       id: 'att-1',
       studentId: 'stu-1',
@@ -94,16 +94,18 @@ describe('PracticeService', () => {
     prisma.pastQuestion.findUnique.mockResolvedValue(question('q1', 2));
 
     const first = await service.answer('stu-1', 'att-1', { questionId: 'q1', selectedAnswer: 2 });
-    expect(first).toMatchObject({ correct: true, correctAnswer: 2 });
+    expect(first).toEqual({ questionId: 'q1', selected: 2 });
     expect(prisma.practiceAttempt.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ score: 1 }) }),
     );
 
     attempt.answers = [{ questionId: 'q1', selected: 2, correct: true }];
     prisma.practiceAttempt.update.mockClear();
-    const again = await service.answer('stu-1', 'att-1', { questionId: 'q1', selectedAnswer: 3 });
-    expect(again.selected).toBe(2);
-    expect(prisma.practiceAttempt.update).not.toHaveBeenCalled();
+    const changed = await service.answer('stu-1', 'att-1', { questionId: 'q1', selectedAnswer: 3 });
+    expect(changed.selected).toBe(3);
+    expect(prisma.practiceAttempt.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ score: 0 }) }),
+    );
   });
 
   it('rejects questions from outside the session and other students’ sessions', async () => {
@@ -122,25 +124,31 @@ describe('PracticeService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('hides answers to unanswered questions until the session is finished', async () => {
-    prisma.practiceAttempt.findUnique.mockResolvedValue({
+  it('hides marks, answers and explanations until the session is submitted', async () => {
+    const attempt = {
       id: 'att-1',
       studentId: 'stu-1',
       subjectId: 'sub-maths',
       topic: null,
       questionIds: ['q1', 'q2'],
-      answers: [{ questionId: 'q1', selected: 1, correct: false }],
-      score: 0,
+      answers: [{ questionId: 'q1', selected: 2, correct: true }],
+      score: 1,
       totalQuestions: 2,
       startedAt: new Date(),
-      submittedAt: null,
-    });
+      submittedAt: null as Date | null,
+    };
+    prisma.practiceAttempt.findUnique.mockResolvedValue(attempt);
     prisma.pastQuestion.findMany.mockResolvedValue([question('q1'), question('q2')]);
 
-    const review = await service.review('stu-1', 'att-1');
+    const during = await service.review('stu-1', 'att-1');
+    expect(during.score).toBe(0);
+    expect(during.questions[0]).toMatchObject({ selected: 2, correct: null, correctAnswer: null, explanation: null });
+    expect(during.questions[1].correctAnswer).toBeNull();
 
-    expect(review.questions[0].correctAnswer).toBe(2);
-    expect(review.questions[1].correctAnswer).toBeNull();
-    expect(review.questions[1].explanation).toBeNull();
+    attempt.submittedAt = new Date();
+    const after = await service.review('stu-1', 'att-1');
+    expect(after.score).toBe(1);
+    expect(after.questions[0]).toMatchObject({ correct: true, correctAnswer: 2 });
+    expect(after.questions[1]).toMatchObject({ selected: null, correctAnswer: 2 });
   });
 });

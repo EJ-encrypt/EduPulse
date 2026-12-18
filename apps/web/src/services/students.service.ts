@@ -197,3 +197,25 @@ export async function getStudentPerformanceIntelligence(): Promise<StudentPerfor
 
   return response.data;
 }
+export interface NewStudentCredentials {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+}
+
+/** Adds several students to one class; returns each one's login once. */
+export async function createStudentsInClass(
+  classId: string,
+  students: Array<{ firstName: string; lastName: string }>,
+): Promise<{ students: NewStudentCredentials[] }> {
+  const response = await api.post("/students/bulk", { classId, students });
+  return response.data;
+}
+
+/** Admin only: gives a student a new random 5-digit password. */
+export async function resetStudentPassword(id: string): Promise<NewStudentCredentials> {
+  const response = await api.patch(`/students/${id}/reset-password`);
+  return response.data;
+}

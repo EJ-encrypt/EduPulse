@@ -6,12 +6,9 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   Flag,
-  Lightbulb,
   Loader2,
   RotateCcw,
-  XCircle,
 } from "lucide-react";
 
 import {
@@ -43,6 +40,7 @@ export default function PracticeSessionPage() {
   const [answering, setAnswering] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -63,33 +61,30 @@ export default function PracticeSessionPage() {
 
   const question = session?.questions[index];
   const answeredCount = session?.questions.filter((q) => q.selected !== null).length ?? 0;
-  const correctCount = session?.questions.filter((q) => q.correct).length ?? 0;
+  const unanswered = (session?.questions.length ?? 0) - answeredCount;
   const isLast = session ? index === session.questions.length - 1 : false;
 
+  // Answers can be changed freely until the session is submitted.
   const choose = useCallback(
     async (option: number) => {
-      if (!session || !question || question.selected !== null || answering) return;
-      setAnswering(true);
-      try {
-        const feedback = await answerPractice(session.attemptId, question.id, option);
+      if (!session || !question || answering || session.submittedAt) return;
+      const previous = question.selected;
+      if (previous === option) return;
+      // Show the choice straight away; undo it if saving fails.
+      const setSelected = (value: number | null) =>
         setSession((prev) =>
           prev && {
             ...prev,
-            score: prev.score + (feedback.correct ? 1 : 0),
-            questions: prev.questions.map((q) =>
-              q.id === question.id
-                ? {
-                    ...q,
-                    selected: feedback.selected,
-                    correct: feedback.correct,
-                    correctAnswer: feedback.correctAnswer,
-                    explanation: feedback.explanation,
-                  }
-                : q,
-            ),
+            questions: prev.questions.map((q) => (q.id === question.id ? { ...q, selected: value } : q)),
           },
         );
+      setSelected(option);
+      setAnswering(true);
+      setError("");
+      try {
+        await answerPractice(session.attemptId, question.id, option);
       } catch (err: any) {
+        setSelected(previous);
         setError(err.response?.data?.message || "Could not save your answer.");
       } finally {
         setAnswering(false);
@@ -98,42 +93,52 @@ export default function PracticeSessionPage() {
     [session, question, answering],
   );
 
-  const finish = useCallback(async () => {
+  const submit = useCallback(async () => {
     if (!session) return;
+    setConfirmSubmit(false);
     setFinishing(true);
     try {
       setSession(await finishPractice(session.attemptId));
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: any) {
-      setError(err.response?.data?.message || "Could not finish the session.");
+      setError(err.response?.data?.message || "Could not submit the session.");
     } finally {
       setFinishing(false);
     }
   }, [session]);
 
+  /** Submit, checking first if any questions are still unanswered. */
+  const requestSubmit = useCallback(() => {
+    if (unanswered > 0) setConfirmSubmit(true);
+    else submit();
+  }, [unanswered, submit]);
+
   const next = useCallback(() => {
     if (!session) return;
-    if (isLast) finish();
+    if (isLast) requestSubmit();
     else setIndex((i) => i + 1);
-  }, [session, isLast, finish]);
+  }, [session, isLast, requestSubmit]);
 
-  // Keyboard: A–D or 1–4 to answer, Enter or → for the next question.
+  // Keyboard: A–D or 1–4 to answer, Enter or → for the next question, ← to go back.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (!question || session?.submittedAt) return;
+      if (!question || session?.submittedAt || confirmSubmit) return;
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
       const key = e.key.toUpperCase();
       const pick = LETTERS.indexOf(key) !== -1 ? LETTERS.indexOf(key) + 1 : Number(key);
-      if (question.selected === null && pick >= 1 && pick <= 4) {
+      if (pick >= 1 && pick <= 4) {
         e.preventDefault();
         choose(pick);
       } else if (question.selected !== null && (e.key === "Enter" || e.key === "ArrowRight")) {
         e.preventDefault();
         next();
+      } else if (e.key === "ArrowLeft") {
+        setIndex((i) => Math.max(0, i - 1));
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [question, session?.submittedAt, choose, next]);
+  }, [question, session?.submittedAt, confirmSubmit, choose, next]);
 
   async function practiseAgain() {
     if (!session?.subject) return;
@@ -192,7 +197,7 @@ export default function PracticeSessionPage() {
                 </button>
                 <Link
                   href="/student/practice"
-                  className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                  className="ep-btn-outline inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Choose another topic
                 </Link>
@@ -213,18 +218,18 @@ export default function PracticeSessionPage() {
 
   // ── Question view ──────────────────────────────────────────────────────
   const answered = question.selected !== null;
-  const progress = ((index + (answered ? 1 : 0)) / session.questions.length) * 100;
+  const progress = (answeredCount / session.questions.length) * 100;
 
   return (
     <div className="mx-auto max-w-3xl">
       <div className="flex items-center justify-between">
         <BackLink />
         <p className="text-sm text-muted-foreground">
-          <span className="font-semibold text-brand">{correctCount}</span> correct of {answeredCount} answered
+          <span className="font-semibold text-primary">{answeredCount}</span> of {session.questions.length} answered
         </p>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-5">
         <div className="flex items-center justify-between text-sm">
           <p className="font-medium">
             {session.subject?.name} · {session.topic ?? "All topics"}
@@ -239,18 +244,16 @@ export default function PracticeSessionPage() {
             style={{ width: `${progress}%` }}
           />
         </div>
-        {/* Dots: green = right, red = wrong, outline = current */}
+        {/* Dots: filled = answered, outline ring = current. Tap to jump. */}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {session.questions.map((q, i) => (
             <button
               key={q.id}
               onClick={() => setIndex(i)}
-              aria-label={`Question ${i + 1}`}
+              aria-label={`Question ${i + 1}${q.selected !== null ? ", answered" : ""}`}
               className={cn(
                 "h-2.5 w-2.5 rounded-full transition-all",
-                q.correct === true && "bg-primary",
-                q.correct === false && "bg-destructive",
-                q.selected === null && "bg-muted-foreground/25",
+                q.selected !== null ? "bg-primary" : "bg-muted-foreground/25",
                 i === index && "ring-2 ring-primary ring-offset-2 ring-offset-background",
               )}
             />
@@ -276,31 +279,26 @@ export default function PracticeSessionPage() {
         <div className="mt-6 grid gap-3">
           {question.options.map((option, i) => {
             const value = i + 1;
-            const isCorrect = answered && question.correctAnswer === value;
-            const isWrongPick = answered && question.selected === value && !question.correct;
+            const picked = question.selected === value;
             return (
               <button
                 key={value}
                 onClick={() => choose(value)}
-                disabled={answered || answering}
+                aria-pressed={picked}
                 className={cn(
                   "group flex items-center gap-4 rounded-xl border-2 p-4 text-left transition-all duration-200",
-                  !answered && "hover:-translate-y-0.5 hover:border-primary/50 hover:bg-brand-soft/40 hover:shadow-sm",
-                  isCorrect && "border-primary bg-brand-soft",
-                  isWrongPick && "border-destructive bg-destructive/5",
-                  answered && !isCorrect && !isWrongPick && "opacity-60",
+                  picked
+                    ? "border-primary bg-brand-soft shadow-sm"
+                    : "hover:-translate-y-0.5 hover:border-primary/50 hover:bg-brand-soft/40 hover:shadow-sm",
                 )}
-                style={isWrongPick ? { animation: "ep-shake 0.45s both" } : undefined}
               >
                 <span
                   className={cn(
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm font-semibold transition-colors",
-                    !answered && "group-hover:border-primary group-hover:text-brand",
-                    isCorrect && "border-primary bg-primary text-primary-foreground",
-                    isWrongPick && "border-destructive bg-destructive text-white",
+                    picked ? "border-primary bg-primary text-primary-foreground" : "group-hover:border-primary group-hover:text-brand",
                   )}
                 >
-                  {isCorrect ? <CheckCircle2 className="h-5 w-5" /> : isWrongPick ? <XCircle className="h-5 w-5" /> : LETTERS[i]}
+                  {LETTERS[i]}
                 </span>
                 <span className="flex-1">{option}</span>
               </button>
@@ -308,24 +306,11 @@ export default function PracticeSessionPage() {
           })}
         </div>
 
-        {answered && (
-          <div
-            className={cn(
-              "ep-fade-up mt-6 rounded-xl border p-4",
-              question.correct ? "border-primary/30 bg-brand-soft/60" : "border-amber-500/40 bg-amber-500/10",
-            )}
-          >
-            <p className={cn("font-semibold", question.correct ? "text-brand-strong" : "text-amber-700 dark:text-amber-300")}>
-              {question.correct ? "Correct!" : `Not quite. The answer is ${LETTERS[(question.correctAnswer ?? 1) - 1]}.`}
-            </p>
-            {question.explanation && (
-              <p className="mt-1.5 flex gap-2 text-sm text-foreground/80">
-                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                {question.explanation}
-              </p>
-            )}
-          </div>
-        )}
+        <p className="mt-4 text-xs text-muted-foreground">
+          {answered
+            ? "Saved. You can change your answer until you submit."
+            : "Your answers are marked when you submit the whole session."}
+        </p>
 
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
 
@@ -333,45 +318,86 @@ export default function PracticeSessionPage() {
           <button
             onClick={() => setIndex((i) => Math.max(0, i - 1))}
             disabled={index === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:invisible"
+            className="ep-btn-outline inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium disabled:invisible"
           >
             <ArrowLeft className="h-4 w-4" /> Previous
           </button>
 
           <span className="hidden text-xs text-muted-foreground sm:block">
-            {preferences.showTips && (answered ? "Press Enter to continue" : "Tip: press A, B, C or D to answer")}
+            {preferences.showTips && "Tip: press A, B, C or D to answer"}
           </span>
 
-          {answered ? (
+          {isLast ? (
             <button
-              onClick={next}
+              onClick={requestSubmit}
               disabled={finishing}
-              className="ep-btn group inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+              className="ep-btn inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium"
             >
-              {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : isLast ? <Flag className="h-4 w-4" /> : null}
-              {isLast ? "See my score" : "Next question"}
-              {!isLast && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
+              {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
+              Submit practice
             </button>
           ) : (
             <button
-              onClick={() => (isLast ? finish() : setIndex((i) => i + 1))}
-              className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              onClick={next}
+              className={cn(
+                "group inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium",
+                answered ? "ep-btn" : "ep-btn-outline",
+              )}
             >
-              {isLast ? "Finish now" : "Skip"}
+              {answered ? "Next question" : "Skip for now"}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           )}
         </div>
       </div>
+
+      {!isLast && answeredCount > 0 && (
+        <div className="mt-4 flex justify-end">
+          <button
+            onClick={requestSubmit}
+            disabled={finishing}
+            className="ep-btn-outline inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium"
+          >
+            <Flag className="h-4 w-4" /> Submit now
+          </button>
+        </div>
+      )}
+
+      {confirmSubmit && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setConfirmSubmit(false)}
+        >
+          <div className="ep-fade-up w-full max-w-sm rounded-2xl bg-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold">Submit with {unanswered} unanswered?</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Unanswered questions are marked wrong. You can go back and answer them first.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button onClick={submit} className="ep-btn rounded-lg px-4 py-2 text-sm font-medium">
+                Submit anyway
+              </button>
+              <button
+                onClick={() => {
+                  setConfirmSubmit(false);
+                  const first = session.questions.findIndex((q) => q.selected === null);
+                  if (first !== -1) setIndex(first);
+                }}
+                className="ep-btn-outline rounded-lg px-4 py-2 text-sm font-medium"
+              >
+                Answer them
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 function BackLink() {
   return (
-    <Link
-      href="/student/practice"
-      className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-    >
+    <Link href="/student/practice" className="ep-back">
       <ArrowLeft className="h-4 w-4" /> Practice
     </Link>
   );

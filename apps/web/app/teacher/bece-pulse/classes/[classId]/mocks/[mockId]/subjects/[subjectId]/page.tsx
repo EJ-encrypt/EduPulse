@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { getProfile } from "@/services/auth.service";
 import {
@@ -315,14 +316,11 @@ export default function TeacherMockScoreEntryPage() {
   return (
     <div>
 
-      <Link
-        href={`/teacher/bece-pulse/classes/${classId}`}
-        className="text-sm text-muted-foreground hover:underline"
-      >
-        ← Back to Mock
+      <Link href={`/teacher/bece-pulse/classes/${classId}`} className="ep-back">
+        <ArrowLeft className="h-4 w-4" /> Back to mocks
       </Link>
 
-      <div className="mt-2">
+      <div className="mt-4">
         <h1 className="text-3xl font-bold">
           BECE Pulse
         </h1>
@@ -501,7 +499,7 @@ export default function TeacherMockScoreEntryPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-md ep-btn px-4 py-2 text-sm disabled:opacity-50"
+                className="ep-btn rounded-lg px-5 py-2 font-medium text-sm disabled:opacity-50"
               >
                 {submitting ? "Saving..." : "Save Scores"}
               </button>

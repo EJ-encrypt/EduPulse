@@ -415,6 +415,79 @@ export class InsightsService {
 
   // ── Admin ──────────────────────────────────────────────────────────────
 
+  /**
+   * Two dashboard cards for the admin, from each class's latest Mock:
+   * the top student(s) in every class, and the students whose aggregate
+   * worsened most since the previous Mock (or, with only one Mock, the
+   * students with the weakest aggregates).
+   */
+  async getAdminHighlights(schoolId: string) {
+    const classes = await this.prisma.class.findMany({
+      where: { schoolId },
+      select: { id: true, level: true },
+      orderBy: { level: 'asc' },
+    });
+
+    const topStudents: Array<{
+      name: string;
+      className: string;
+      aggregate: number;
+      mockName: string;
+      joint: boolean;
+    }> = [];
+    const dropped: Array<{
+      name: string;
+      className: string;
+      aggregate: number;
+      previousAggregate: number;
+      change: number;
+    }> = [];
+    const weakest: Array<{ name: string; className: string; aggregate: number }> = [];
+
+    for (const cls of classes) {
+      const standings = await getClassMockStandings(this.prisma, cls.id);
+      const latest = standings.at(-1);
+      if (!latest) continue;
+      const previous = standings.length > 1 ? standings[standings.length - 2] : null;
+
+      const leaders = latest.students.filter((s) => s.position === 1);
+      for (const s of leaders.slice(0, 3)) {
+        topStudents.push({
+          name: s.name,
+          className: cls.level,
+          aggregate: s.aggregate,
+          mockName: latest.name,
+          joint: leaders.length > 1,
+        });
+      }
+
+      const before = new Map(previous?.students.map((s) => [s.studentId, s.aggregate]) ?? []);
+      for (const s of latest.students) {
+        const prior = before.get(s.studentId);
+        if (prior !== undefined && s.aggregate > prior) {
+          dropped.push({
+            name: s.name,
+            className: cls.level,
+            aggregate: s.aggregate,
+            previousAggregate: prior,
+            change: s.aggregate - prior,
+          });
+        }
+        weakest.push({ name: s.name, className: cls.level, aggregate: s.aggregate });
+      }
+    }
+
+    dropped.sort((a, b) => b.change - a.change || b.aggregate - a.aggregate);
+    weakest.sort((a, b) => b.aggregate - a.aggregate);
+
+    return {
+      topStudents,
+      needsAttention: dropped.length
+        ? { basis: 'dropped' as const, students: dropped.slice(0, 5) }
+        : { basis: 'weakest' as const, students: weakest.slice(0, 5) },
+    };
+  }
+
   /** How each class is doing, for the admin Reports page. */
   async getAdminReports(schoolId: string) {
     const classes = await this.prisma.class.findMany({

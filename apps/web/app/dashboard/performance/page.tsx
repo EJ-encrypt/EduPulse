@@ -19,6 +19,8 @@ import type {
   PerformanceTrend,
 } from "@/services/students.service";
 import { PageLoader } from "@/components/ui/page-loader";
+import { rowLink } from "@/lib/row-link";
+import { ChevronDown } from "lucide-react";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
   STRONG: "Strong",
@@ -478,16 +480,13 @@ export default function AdminPerformancePage() {
 
                       return (
                         <Fragment key={schoolClass.classId}>
-                          <tr className="ep-row border-b last:border-b-0">
-                            <td className="px-4 py-3 text-sm">
-                              <button
-                                type="button"
-                                onClick={() => setExpandedClassId(isExpanded ? null : schoolClass.classId)}
-                                aria-expanded={isExpanded}
-                                className="font-medium text-left hover:underline"
-                              >
-                                {schoolClass.className}
-                              </button>
+                          <tr
+                            {...rowLink(() => setExpandedClassId(isExpanded ? null : schoolClass.classId))}
+                            aria-expanded={isExpanded}
+                            className={`ep-row ep-row-link border-b last:border-b-0 ${isExpanded ? "bg-brand-soft/50" : ""}`}
+                          >
+                            <td className="px-4 py-3 text-sm font-medium">
+                              {schoolClass.className}
                             </td>
                             <td className="px-4 py-3 text-sm">{schoolClass.totalStudents}</td>
                             <td className="px-4 py-3 text-sm">{schoolClass.assessedTopicCount}</td>
@@ -602,7 +601,7 @@ export default function AdminPerformancePage() {
                           type="button"
                           onClick={() => setExpandedStudentId(isExpanded ? null : student.studentId)}
                           aria-expanded={isExpanded}
-                          className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left text-sm hover:bg-muted"
+                          className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-brand-soft/60"
                         >
                           <span>
                             <span className="font-medium">{student.studentName}</span>
@@ -622,7 +621,7 @@ export default function AdminPerformancePage() {
                             <span className="text-xs text-muted-foreground">
                               {student.weakTopicCount} weak · {student.developingTopicCount} developing
                             </span>
-                            <span className="text-xs text-muted-foreground">{isExpanded ? "Hide" : "View"} detail</span>
+                            <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isExpanded ? "rotate-180 text-primary" : ""}`} />
                           </span>
                         </button>
                         {isExpanded && <StudentDetailPanel studentId={student.studentId} />}

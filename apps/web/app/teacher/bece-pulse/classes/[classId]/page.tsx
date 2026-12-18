@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import {
   getTeacherClassMocks,
@@ -115,19 +116,16 @@ export default function TeacherClassMocksPage() {
   return (
     <div>
 
-      <Link
-        href="/teacher/bece-pulse"
-        className="text-sm text-muted-foreground hover:underline"
-      >
-        ← Back to BECE Pulse
+      <Link href="/teacher/bece-pulse" className="ep-back">
+        <ArrowLeft className="h-4 w-4" /> BECE Pulse
       </Link>
 
-      <h1 className="mt-2 text-3xl font-bold">
+      <h1 className="mt-4 text-3xl font-bold">
         BECE Pulse · {className}
       </h1>
 
       <p className="mt-1 text-muted-foreground">
-        Select a Mock to enter or review scores.
+        Tap a subject to enter its scores, or open the class results.
       </p>
 
       {mocks.length === 0 ? (
@@ -170,7 +168,7 @@ export default function TeacherClassMocksPage() {
 
                 <div className="mt-4">
                   <h3 className="text-sm font-semibold">
-                    My Subjects
+                    Enter scores
                   </h3>
 
                   {mock.mySubjects.length === 0 ? (
@@ -183,7 +181,7 @@ export default function TeacherClassMocksPage() {
                         <li key={subject.subjectId}>
                           <Link
                             href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/subjects/${subject.subjectId}`}
-                            className="rounded-md border px-3 py-1 text-sm hover:bg-muted"
+                            className="ep-btn-outline inline-flex rounded-full px-4 py-1.5 text-sm font-medium"
                           >
                             {subject.subjectName}
                           </Link>
@@ -194,21 +192,24 @@ export default function TeacherClassMocksPage() {
                 </div>
 
                 <div className="mt-4 border-t pt-4">
-                  <h3 className="text-sm font-semibold">
-                    Results
-                  </h3>
-
                   {mock.finalized ? (
                     <Link
                       href={`/teacher/bece-pulse/classes/${classId}/mocks/${mock.mockId}/results`}
-                      className="mt-2 inline-block rounded-md border px-3 py-1 text-sm hover:bg-muted"
+                      className="group -mx-3 flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-brand-soft/60"
                     >
-                      View Results
+                      <span>
+                        <span className="block text-sm font-semibold">Class results</span>
+                        <span className="block text-sm text-muted-foreground">Aggregates and positions for every student</span>
+                      </span>
+                      <ArrowRight className="h-5 w-5 text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-primary" />
                     </Link>
                   ) : (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Results not available — this Mock is still Pending for this class.
-                    </p>
+                    <>
+                      <h3 className="text-sm font-semibold">Class results</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Available once every subject&apos;s scores are in for this class.
+                      </p>
+                    </>
                   )}
                 </div>
 

@@ -3,6 +3,9 @@ import {
   Controller,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Put,
   Post,
   Req,
   UseGuards,
@@ -12,6 +15,7 @@ import { Role } from '@prisma/client';
 
 import { TeachingAssignmentsService } from './teaching-assignments.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
+import { SetAssignmentsDto } from './dto/set-assignments.dto';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -41,6 +45,21 @@ export class TeachingAssignmentsController {
       dto,
     );
 
+  }
+
+  /** Replaces a teacher's class-subject assignments. */
+  @Put('teachers/:teacherId')
+  @Roles(Role.SCHOOL_ADMIN)
+  setTeacherAssignments(
+    @Req() req: any,
+    @Param('teacherId', ParseUUIDPipe) teacherId: string,
+    @Body() dto: SetAssignmentsDto,
+  ) {
+    return this.teachingAssignmentsService.setTeacherAssignments(
+      req.user.schoolId,
+      teacherId,
+      dto,
+    );
   }
 
 }
