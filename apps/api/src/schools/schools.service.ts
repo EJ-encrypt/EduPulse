@@ -251,49 +251,4 @@ export class SchoolsService {
       })),
     }));
   }
-
-  async getSchoolStudents(schoolId: string) {
-    const students = await this.prisma.user.findMany({
-      where: {
-        schoolId,
-
-        role: Role.STUDENT,
-      },
-
-      select: {
-        id: true,
-
-        studentId: true,
-
-        firstName: true,
-
-        lastName: true,
-
-        isActive: true,
-
-        class: {
-          select: {
-            level: true,
-          },
-        },
-      },
-
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
-
-    return students.map((student) => ({
-      id: student.id,
-
-      studentId: student.studentId,
-
-      name: `${student.firstName}
-        ${student.lastName}`,
-
-      class: student.class?.level ?? null,
-
-      isActive: student.isActive,
-    }));
-  }
 }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Req,
   UseGuards,
@@ -35,9 +36,20 @@ export class SchoolsController {
   @SkipThrottle({ [THROTTLE_PER_ACCOUNT]: true })
   @Throttle({ [THROTTLE_PER_IP]: { limit: 5, ttl: 60 * MINUTE_MS } })
   registerSchool(@Body() dto: RegisterSchoolDto) {
+    // Anyone could otherwise create a school and an admin account. Sign-up is
+    // closed unless the server owner switches it on to add a school.
+    if (process.env.SCHOOL_SIGNUP_ENABLED !== 'true') {
+      throw new ForbiddenException(
+        'New school sign-up is closed. Contact EduPulse to add your school.',
+      );
+    }
     return this.schoolsService.registerSchool(dto);
   }
 
+  /**
+   * Public on purpose: the student login page needs the list to pick a
+   * school. It returns only each active school's id and name.
+   */
   @Get()
   getActiveSchools() {
     return this.schoolsService.getActiveSchools();
@@ -48,13 +60,6 @@ export class SchoolsController {
   @Roles(Role.SCHOOL_ADMIN)
   getSchoolDashboard(@Req() req: AuthenticatedRequest) {
     return this.schoolsService.getSchoolDashboard(req.user.schoolId);
-  }
-
-  @Get('students')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SCHOOL_ADMIN)
-  getSchoolStudents(@Req() req: AuthenticatedRequest) {
-    return this.schoolsService.getSchoolStudents(req.user.schoolId);
   }
 
   @Get(':id/teachers')

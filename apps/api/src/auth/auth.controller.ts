@@ -10,14 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { CookieOptions, Request, Response } from 'express';
-import { Role } from '@prisma/client';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { RolesGuard } from './guards/roles.guard';
-import { Roles } from './decorators/roles.decorator';
 import { THROTTLE_PER_ACCOUNT } from '../security/rate-limit';
 
 import type { AuthenticatedRequest } from './authenticated-request';
@@ -101,20 +98,6 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   getProfile(@Req() req: AuthenticatedRequest) {
     return req.user;
-  }
-
-  /**
-   * Demo protected route.
-   * Only School Administrators can access.
-   */
-  @Get('school-admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SCHOOL_ADMIN)
-  schoolAdmin(@Req() req: AuthenticatedRequest) {
-    return {
-      message: 'Access granted.',
-      user: req.user,
-    };
   }
 
   private cookieOptions(): CookieOptions {

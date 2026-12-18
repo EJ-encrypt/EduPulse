@@ -712,7 +712,9 @@ export class QuizService {
         class: quiz.class.level,
       },
 
-      results: quiz.attempts.map((attempt) => ({
+      // Practice quizzes can be retaken: show each student's latest
+      // submission once, matching the "Took it" count.
+      results: latestPerStudent(quiz.attempts).map((attempt) => ({
         attemptId: attempt.id,
 
         pendingMarking: attempt.pendingMarking,
@@ -723,9 +725,10 @@ export class QuizService {
 
         totalMarks: attempt.totalMarks,
 
-        percentage: Math.round(
-          ((attempt.score ?? 0) / (attempt.totalMarks ?? 0)) * 100,
-        ),
+        percentage:
+          attempt.totalMarks > 0
+            ? Math.round(((attempt.score ?? 0) / attempt.totalMarks) * 100)
+            : 0,
 
         submittedAt: attempt.submittedAt,
       })),
@@ -857,4 +860,25 @@ export class QuizService {
       };
     });
   }
+}
+
+/**
+ * Keeps each student's most recent submitted attempt, preserving the order
+ * of the input (already sorted by score).
+ */
+function latestPerStudent<
+  T extends { studentId: string; submittedAt: Date | null },
+>(attempts: T[]): T[] {
+  const latest = new Map<string, T>();
+  for (const a of attempts) {
+    const seen = latest.get(a.studentId);
+    if (
+      !seen ||
+      (a.submittedAt?.getTime() ?? 0) > (seen.submittedAt?.getTime() ?? 0)
+    ) {
+      latest.set(a.studentId, a);
+    }
+  }
+  const keep = new Set(latest.values());
+  return attempts.filter((a) => keep.has(a));
 }

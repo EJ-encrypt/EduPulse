@@ -53,6 +53,11 @@ export function validateEnv(
     errors.push('RATE_LIMIT_PER_IP must be a positive whole number.');
   }
 
+  const signup = config.SCHOOL_SIGNUP_ENABLED;
+  if (signup !== undefined && !['true', 'false'].includes(text(signup))) {
+    errors.push('SCHOOL_SIGNUP_ENABLED must be true or false.');
+  }
+
   if (errors.length) {
     throw new Error(
       `Invalid environment configuration:\n- ${errors.join('\n- ')}`,

@@ -1,5 +1,5 @@
 "use client";
-import { errorStatus } from "@/lib/errors";
+import { errorMessage, errorStatus } from "@/lib/errors";
 import { useIsClient } from "@/lib/use-is-client";
 
 import { useEffect, useRef, useState } from "react";
@@ -141,9 +141,13 @@ export default function LoginPage() {
       router.push(ROLE_DASHBOARDS[response.user.role] ?? "/dashboard");
     } catch (err) {
       const status = errorStatus(err);
+      const serverMessage = errorMessage(err, "");
       showError(
         status === 429
-          ? "Too many attempts. Please wait a few minutes and try again."
+          ? // The server explains account locks; fall back to the general limit.
+            serverMessage || "Too many attempts. Please wait a few minutes and try again."
+          : status === 401 && /disabled/i.test(serverMessage)
+            ? "This account has been switched off. Ask your school administrator."
           : status === undefined
             ? "Can't reach EduPulse. Check the connection and try again."
             : mode === "student"

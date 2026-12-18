@@ -68,6 +68,11 @@ of other branches ask visitors to log in to Vercel by default.
 
 API (`apps/api/.env.example` lists them all): `DATABASE_URL`, `JWT_SECRET` (32+ chars,
 required), `JWT_EXPIRATION`, `REFRESH_TOKEN_EXPIRATION`, `BCRYPT_SALT_ROUNDS`,
-`CORS_ORIGINS`, `TRUST_PROXY`, `REFRESH_COOKIE_PATH`, `COOKIE_SAME_SITE`, `PORT`.
+`CORS_ORIGINS`, `TRUST_PROXY`, `REFRESH_COOKIE_PATH`, `COOKIE_SAME_SITE`, `PORT`,
+`SCHOOL_SIGNUP_ENABLED`.
+
+**Adding a new school:** public school sign-up (`/register`) is closed by default. To add a
+school, set `SCHOOL_SIGNUP_ENABLED=true` on the API, register the school at `/register`,
+then remove the variable (or set it to `false`) again.
 
 Web: `NEXT_PUBLIC_API_URL`, `API_PROXY_TARGET`.

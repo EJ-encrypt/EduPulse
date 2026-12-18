@@ -19,6 +19,27 @@ const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
 const standalone = process.env.NEXT_OUTPUT === "standalone";
 
 const nextConfig: NextConfig = {
+  // Don't advertise the framework in every response.
+  poweredByHeader: false,
+
+  // Basic browser protections for every page: no framing by other sites
+  // (clickjacking), no MIME sniffing, a strict referrer, and no access to
+  // camera, microphone or location.
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
+
   ...(standalone && {
     output: "standalone" as const,
     outputFileTracingRoot: path.join(__dirname, "../.."),

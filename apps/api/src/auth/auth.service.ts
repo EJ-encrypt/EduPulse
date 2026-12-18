@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -6,6 +11,17 @@ import { createHash, randomBytes } from 'crypto';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import {
+  clearLoginFailures,
+  isLoginLocked,
+  recordLoginFailure,
+} from '../security/login-lockout';
+
+/** A bcrypt hash of a random value, compared against for unknown accounts. */
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
+  randomBytes(16).toString('hex'),
+  12,
+);
 
 const DURATION_UNIT_MS: Record<string, number> = {
   ms: 1,
@@ -51,7 +67,11 @@ export class AuthService {
       where: { email: dto.identifier },
     });
 
-    if (!user) {
+    // Only a Student ID (not an email) is looked up within a school. Asking
+    // for a school only when the identifier is not an email means the reply
+    // never reveals whether an email address has an account.
+    const looksLikeEmail = dto.identifier.includes('@');
+    if (!user && !looksLikeEmail) {
       if (!dto.schoolId) {
         throw new UnauthorizedException(
           'School context is required to log in with a Student ID',
@@ -68,13 +88,18 @@ export class AuthService {
       });
     }
 
-    // Prevent email enumeration
+    // Prevent account enumeration: unknown accounts take as long as known
+    // ones (a bcrypt compare either way) and get the same message.
     if (!user) {
+      await bcrypt.compare(dto.password, DUMMY_PASSWORD_HASH);
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    if (!user.isActive) {
-      throw new UnauthorizedException('Account is disabled');
+    if (isLoginLocked(user.id)) {
+      throw new HttpException(
+        'Too many wrong passwords. This account is locked for an hour, or ask your school to reset the password.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     const isPasswordValid = await bcrypt.compare(
@@ -83,7 +108,15 @@ export class AuthService {
     );
 
     if (!isPasswordValid) {
+      recordLoginFailure(user.id);
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    clearLoginFailures(user.id);
+
+    // Only reveal that an account is disabled to someone who knows its password.
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is disabled');
     }
 
     await this.prisma.user.update({

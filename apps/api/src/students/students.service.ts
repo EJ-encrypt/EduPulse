@@ -7,6 +7,8 @@ import {
 
 import * as bcrypt from 'bcrypt';
 
+import { clearLoginFailures } from '../security/login-lockout';
+
 import { Role } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -144,6 +146,8 @@ export class StudentsService {
       throw new NotFoundException('Student not found');
     }
     const password = generateStudentPassword();
+    // A new password also lifts any lock from wrong guesses.
+    clearLoginFailures(id);
     await this.prisma.user.update({
       where: { id },
       data: { passwordHash: await bcrypt.hash(password, 12) },
