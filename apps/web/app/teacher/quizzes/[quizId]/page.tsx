@@ -19,6 +19,7 @@ interface QuizAnalytics {
   subjectName: string;
   totalStudents: number;
   attempted: number;
+  notTaken: { name: string; studentCode: string | null }[];
   averageScore: {
     marks: string;
     percentage: number;
@@ -149,11 +150,16 @@ export default function TeacherQuizResultsPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="ep-card p-5">
           <p className="text-sm text-muted-foreground">
-            Attempts
+            Took it
           </p>
           <p className="mt-1 text-2xl font-bold">
-            {analytics.attempted} / {analytics.totalStudents}
+            {analytics.attempted} of {analytics.totalStudents}
           </p>
+          {analytics.notTaken.length > 0 && (
+            <p className="text-sm text-destructive">
+              {analytics.notTaken.length} still to take it
+            </p>
+          )}
         </div>
 
         <div className="ep-card p-5">
@@ -296,6 +302,34 @@ export default function TeacherQuizResultsPage() {
           </div>
         )}
       </div>
+
+      {/* Who has not taken it yet */}
+      {analytics.notTaken.length > 0 && (
+        <div className="mt-8">
+          <h2 className="text-xl font-semibold">
+            Not taken yet{" "}
+            <span className="text-base font-normal text-muted-foreground">
+              ({analytics.notTaken.length} of {analytics.totalStudents})
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Students in {analytics.className} who have not submitted this quiz.
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {analytics.notTaken.map((st) => (
+              <li
+                key={st.studentCode ?? st.name}
+                className="rounded-full border bg-card px-3 py-1.5 text-sm"
+              >
+                {st.name}
+                {st.studentCode && (
+                  <span className="ml-2 text-xs text-muted-foreground">{st.studentCode}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

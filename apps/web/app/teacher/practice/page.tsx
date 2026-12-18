@@ -1,10 +1,11 @@
 "use client";
 
+import { TOPIC_LEVEL, levelOf } from "@/lib/topic-level";
 import { useEffect, useState } from "react";
 import { BookOpenCheck, Users } from "lucide-react";
 
 import api from "@/lib/axios";
-import { getTeacherPractice, type TeacherPractice, type TopicStatus } from "@/services/insights.service";
+import { getTeacherPractice, type TeacherPractice } from "@/services/insights.service";
 import { PageLoader, Skeleton } from "@/components/ui/page-loader";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { cn } from "@/lib/utils";
@@ -16,12 +17,6 @@ interface TeacherClass {
   subjects: { id: string; name: string }[];
 }
 
-const BAR: Record<TopicStatus, string> = {
-  weak: "bg-destructive",
-  developing: "bg-amber-500",
-  strong: "bg-primary",
-  not_enough_data: "bg-muted-foreground/40",
-};
 
 function timeAgo(iso: string) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -166,7 +161,7 @@ export default function TeacherPracticePage() {
                       <span className="font-semibold">{t.accuracy}%</span>
                     </div>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
-                      <div className={cn("h-full rounded-full transition-[width] duration-700", BAR[t.status])} style={{ width: `${Math.max(2, t.accuracy)}%` }} />
+                      <div className={cn("h-full rounded-full transition-[width] duration-700", TOPIC_LEVEL[levelOf(t.status)].bar)} style={{ width: `${Math.max(2, t.accuracy)}%` }} />
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {t.answered} answers from {t.students} student{t.students === 1 ? "" : "s"}

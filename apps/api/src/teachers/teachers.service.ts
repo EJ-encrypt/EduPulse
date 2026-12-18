@@ -305,29 +305,36 @@ export class TeachersService {
       throw new ForbiddenException('You cannot view this quiz analytics');
     }
 
-    const attempts = await this.prisma.quizAttempt.findMany({
-      where: {
-        quizId,
+    const [submitted, classStudents] = await Promise.all([
+      this.prisma.quizAttempt.findMany({
+        where: { quizId, submittedAt: { not: null } },
+        select: { studentId: true, score: true, totalMarks: true },
+        orderBy: { submittedAt: 'asc' },
+      }),
+      this.prisma.user.findMany({
+        where: { classId: quiz.classId, role: 'STUDENT', isActive: true },
+        select: { id: true, firstName: true, lastName: true, studentId: true },
+        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      }),
+    ]);
 
-        submittedAt: {
-          not: null,
-        },
-      },
+    // Practice quizzes can be retaken: count each student once, using their
+    // latest submission.
+    const latestByStudent = new Map<string, (typeof submitted)[number]>();
+    for (const a of submitted) latestByStudent.set(a.studentId, a);
+    const attempts = [...latestByStudent.values()];
 
-      select: {
-        score: true,
-
-        totalMarks: true,
-      },
-    });
-
-    const totalStudents = await this.prisma.user.count({
-      where: {
-        classId: quiz.classId,
-
-        role: 'STUDENT',
-      },
-    });
+    // Students who have since left the class still count if they took it.
+    const inClass = new Set(classStudents.map((st) => st.id));
+    const totalStudents =
+      classStudents.length +
+      attempts.filter((a) => !inClass.has(a.studentId)).length;
+    const notTaken = classStudents
+      .filter((st) => !latestByStudent.has(st.id))
+      .map((st) => ({
+        name: `${st.firstName} ${st.lastName}`,
+        studentCode: st.studentId,
+      }));
 
     let totalPercentage = 0;
 
@@ -385,6 +392,8 @@ export class TeachersService {
       totalStudents,
 
       attempted: attempts.length,
+
+      notTaken,
 
       averageScore: {
         marks: `${averageMarks}/${quiz.totalMarks}`,

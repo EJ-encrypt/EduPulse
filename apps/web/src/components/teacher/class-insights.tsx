@@ -1,22 +1,17 @@
 "use client";
 
+import { TOPIC_LEVEL, levelOf } from "@/lib/topic-level";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Award, BookOpenCheck, ClipboardList, Target, Users } from "lucide-react";
 
-import { getTeacherClassSubject, type TeacherClassSubject, type TopicStatus } from "@/services/insights.service";
+import { getTeacherClassSubject, type TeacherClassSubject } from "@/services/insights.service";
 import { Skeleton } from "@/components/ui/page-loader";
 import { ScoreRing } from "@/components/ui/score-ring";
 import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/errors";
 
-const BAR: Record<TopicStatus, string> = {
-  weak: "bg-destructive",
-  developing: "bg-amber-500",
-  strong: "bg-primary",
-  not_enough_data: "bg-muted-foreground/40",
-};
 
 /** Real figures for one class + subject on the teacher dashboard. */
 export function ClassInsights({ classId, subjectId }: { classId: string; subjectId: string }) {
@@ -110,7 +105,7 @@ export function ClassInsights({ classId, subjectId }: { classId: string; subject
                     <span className="font-semibold">{t.accuracy}%</span>
                   </div>
                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
-                    <div className={cn("h-full rounded-full transition-[width] duration-700", BAR[t.status])} style={{ width: `${Math.max(2, t.accuracy)}%` }} />
+                    <div className={cn("h-full rounded-full transition-[width] duration-700", TOPIC_LEVEL[levelOf(t.status)].bar)} style={{ width: `${Math.max(2, t.accuracy)}%` }} />
                   </div>
                 </li>
               ))}

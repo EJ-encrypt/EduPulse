@@ -1,4 +1,5 @@
 import { TOPIC_PERFORMANCE_CONFIG } from './topic-performance.constants';
+import { bandForPercentage } from './topic-mastery';
 
 export type TopicClassification =
   'INSUFFICIENT_DATA' | 'WEAK' | 'DEVELOPING' | 'PROFICIENT' | 'STRONG';
@@ -107,19 +108,7 @@ export function meetsEvidenceFloor(
 }
 
 export function classifyPercentage(percentage: number): TopicClassification {
-  if (percentage >= TOPIC_PERFORMANCE_CONFIG.STRONG_MIN_PERCENTAGE) {
-    return 'STRONG';
-  }
-
-  if (percentage >= TOPIC_PERFORMANCE_CONFIG.PROFICIENT_MIN_PERCENTAGE) {
-    return 'PROFICIENT';
-  }
-
-  if (percentage >= TOPIC_PERFORMANCE_CONFIG.DEVELOPING_MIN_PERCENTAGE) {
-    return 'DEVELOPING';
-  }
-
-  return 'WEAK';
+  return bandForPercentage(percentage);
 }
 
 /**

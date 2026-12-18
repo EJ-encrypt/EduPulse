@@ -9,8 +9,6 @@ import {
   BookOpen,
   ClipboardList,
   ClipboardCheck,
-  TrendingUp,
-  User,
   Settings,
   Target,
   Trophy,
@@ -30,9 +28,7 @@ const TEACHER_NAV: SidebarNavItem[] = [
   { label: "Quizzes", href: "/teacher/quizzes", icon: ClipboardList },
   { label: "Practice", href: "/teacher/practice", icon: Target },
   { label: "BECE Pulse", href: "/teacher/bece-pulse", icon: ClipboardCheck },
-  { label: "Performance", href: "/teacher/performance", icon: TrendingUp },
   { label: "Leaderboard", href: "/teacher/leaderboard", icon: Trophy },
-  { label: "Profile", href: "/teacher/profile", icon: User },
   { label: "Settings", href: "/teacher/settings", icon: Settings },
 ];
 

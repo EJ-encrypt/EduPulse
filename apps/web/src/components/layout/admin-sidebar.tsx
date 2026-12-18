@@ -10,7 +10,6 @@ import {
   ClipboardCheck,
   LayoutDashboard,
   School,
-  TrendingUp,
   Users,
 } from "lucide-react";
 
@@ -24,7 +23,6 @@ const ADMIN_NAV: SidebarNavItem[] = [
   { label: "Classes", href: "/dashboard/classes", icon: School },
   { label: "Subjects", href: "/dashboard/subjects", icon: BookOpen },
   { label: "BECE Pulse", href: "/dashboard/bece-pulse", icon: ClipboardCheck },
-  { label: "Performance", href: "/dashboard/performance", icon: TrendingUp },
   { label: "Reports", href: "/dashboard/reports", icon: BarChart3 },
   { label: "Past Questions", href: "/dashboard/past-questions", icon: Library },
   { label: "Settings", href: "/dashboard/settings", icon: Settings },

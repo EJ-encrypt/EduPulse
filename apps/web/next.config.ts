@@ -30,10 +30,13 @@ const nextConfig: NextConfig = {
     return [
       moved("/student/subjects", "/student/progress?tab=subjects"),
       moved("/student/performance", "/student/progress?tab=topics"),
-      moved("/student/weak-areas", "/student/progress?tab=weak-areas"),
+      moved("/student/weak-areas", "/student/progress?tab=topics"),
       moved("/student/profile", "/student/leaderboard"),
       moved("/dashboard/students", "/dashboard/classes"),
       moved("/dashboard/bece-pulse", "/dashboard/bece-pulse/mocks"),
+      moved("/dashboard/performance", "/dashboard/reports?tab=topics"),
+      moved("/teacher/performance", "/teacher/classes?tab=results"),
+      moved("/teacher/profile", "/teacher/settings"),
     ];
   },
 

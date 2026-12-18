@@ -1,5 +1,6 @@
 "use client";
 
+import { TOPIC_LEVEL } from "@/lib/topic-level";
 import { useEffect, useState } from "react";
 
 import {
@@ -25,19 +26,19 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { errorMessage } from "@/lib/errors";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
-  STRONG: "Strong",
-  PROFICIENT: "Proficient",
-  DEVELOPING: "Developing",
-  WEAK: "Weak",
-  INSUFFICIENT_DATA: "Not enough evidence",
+  STRONG: TOPIC_LEVEL.STRONG.label,
+  PROFICIENT: TOPIC_LEVEL.PROFICIENT.label,
+  DEVELOPING: TOPIC_LEVEL.DEVELOPING.label,
+  WEAK: TOPIC_LEVEL.WEAK.label,
+  INSUFFICIENT_DATA: TOPIC_LEVEL.INSUFFICIENT_DATA.label,
 };
 
 const CLASSIFICATION_TONE: Record<PerformanceClassification, string> = {
-  STRONG: "bg-brand-soft text-brand-strong",
-  PROFICIENT: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  DEVELOPING: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  WEAK: "bg-destructive/10 text-destructive",
-  INSUFFICIENT_DATA: "bg-muted text-muted-foreground",
+  STRONG: TOPIC_LEVEL.STRONG.badge,
+  PROFICIENT: TOPIC_LEVEL.PROFICIENT.badge,
+  DEVELOPING: TOPIC_LEVEL.DEVELOPING.badge,
+  WEAK: TOPIC_LEVEL.WEAK.badge,
+  INSUFFICIENT_DATA: TOPIC_LEVEL.INSUFFICIENT_DATA.badge,
 };
 
 function ClassificationBadge({ classification }: { classification: PerformanceClassification }) {
@@ -73,7 +74,7 @@ function trendLabel(trend: PerformanceTrend) {
 }
 
 function performanceLabel(performance: number | null) {
-  return performance === null ? "Not enough evidence" : `${performance}%`;
+  return performance === null ? "—" : `${performance}%`;
 }
 
 function ClassTopicRow({ topic }: { topic: ClassPerformanceTopic }) {
@@ -333,7 +334,7 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
               <p className="mt-1 text-xl font-bold">{intelligence.overview.developingCount}</p>
             </div>
             <div className="ep-card p-4">
-              <p className="text-xs text-muted-foreground">Weak</p>
+              <p className="text-xs text-muted-foreground">{TOPIC_LEVEL.WEAK.label}</p>
               <p className="mt-1 text-xl font-bold">{intelligence.overview.weakCount}</p>
             </div>
           </div>
@@ -425,7 +426,7 @@ function ClassIntelligenceSection({ classId }: { classId: string }) {
                             </span>
 
                             <span className="text-xs text-muted-foreground">
-                              {student.weakTopicCount} weak · {student.developingTopicCount} developing
+                              {student.weakTopicCount} need work · {student.developingTopicCount} developing
                             </span>
 
                             <span className="text-xs text-muted-foreground">{isExpanded ? "Hide" : "View"} detail</span>
@@ -518,7 +519,8 @@ interface TeacherQuiz {
   subjectId: string;
 }
 
-export default function TeacherPerformancePage() {
+/** Quiz results and topic strengths for one class and subject (Classes → Quiz results & topics). */
+export function ClassPerformanceView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -564,6 +566,13 @@ export default function TeacherPerformancePage() {
 
         setClasses(classesData.classes);
         setAllQuizzes(quizzesData);
+
+        // Open on the first class and subject, like the Overview tab.
+        const firstClass = classesData.classes[0];
+        if (firstClass) {
+          setSelectedClassId(firstClass.id);
+          setSelectedSubjectId(firstClass.subjects[0]?.id ?? null);
+        }
 
       } catch (err) {
 
@@ -683,16 +692,9 @@ export default function TeacherPerformancePage() {
   return (
     <div>
 
-      <div>
-        <h1 className="text-3xl font-bold">
-          Performance
-        </h1>
-
-        <p className="mt-1 text-muted-foreground">
-          Select a class, subject, and quiz to see how each
-          student performed.
-        </p>
-      </div>
+      <p className="text-muted-foreground">
+        Topic strengths for the class, and how each student did on a quiz you choose.
+      </p>
 
       {classes.length === 0 ? (
         <p className="mt-6 text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
+import { bandForPercentage, TOPIC_MASTERY } from '../performance/topic-mastery';
 import type { PracticeAnswer } from '../practice/practice.service';
 import {
   AGGREGATE_BANDS,
@@ -15,11 +16,12 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Fewer answered questions than this and a topic is not classified. */
-export const MIN_TOPIC_ANSWERS = 3;
+export const MIN_TOPIC_ANSWERS = TOPIC_MASTERY.MIN_QUESTIONS;
 /** Average below this (percent) marks a student as needing support. */
 export const SUPPORT_THRESHOLD = 50;
 
-type TopicStatus = 'weak' | 'developing' | 'strong' | 'not_enough_data';
+type TopicStatus =
+  'weak' | 'developing' | 'proficient' | 'strong' | 'not_enough_data';
 
 function pct(part: number, whole: number) {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
@@ -33,8 +35,10 @@ function avg(values: number[]) {
 
 function topicStatus(correct: number, answered: number): TopicStatus {
   if (answered < MIN_TOPIC_ANSWERS) return 'not_enough_data';
-  const p = pct(correct, answered);
-  return p < 50 ? 'weak' : p < 70 ? 'developing' : 'strong';
+  // Unrounded, so 69.6% is not pushed over the 70% line.
+  return bandForPercentage(
+    (correct / answered) * 100,
+  ).toLowerCase() as TopicStatus;
 }
 
 function attemptPercent(a: { score: number | null; totalMarks: number }) {
@@ -214,8 +218,9 @@ export class InsightsService {
     const order: Record<TopicStatus, number> = {
       weak: 0,
       developing: 1,
-      strong: 2,
-      not_enough_data: 3,
+      proficient: 2,
+      strong: 3,
+      not_enough_data: 4,
     };
     topics.sort(
       (a, b) => order[a.status] - order[b.status] || a.accuracy - b.accuracy,
@@ -226,6 +231,7 @@ export class InsightsService {
       summary: {
         weak: topics.filter((t) => t.status === 'weak').length,
         developing: topics.filter((t) => t.status === 'developing').length,
+        proficient: topics.filter((t) => t.status === 'proficient').length,
         strong: topics.filter((t) => t.status === 'strong').length,
       },
       topics,

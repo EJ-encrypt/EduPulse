@@ -177,7 +177,7 @@ export default function TeacherDashboardPage() {
       <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-3">
         {[
           { href: "/teacher/quizzes/new", title: "Create a quiz", text: "Set questions for a class.", icon: FilePenLine },
-          { href: "/teacher/performance", title: "Class performance", text: "See strengths and weak topics.", icon: TrendingUp },
+          { href: "/teacher/classes?tab=results", title: "Class performance", text: "See strengths and weak topics.", icon: TrendingUp },
           { href: "/teacher/bece-pulse", title: "BECE Pulse", text: "Enter and review mock results.", icon: ClipboardCheck },
         ].map((action) => (
           <Link key={action.href} href={action.href} className="ep-card ep-card-link group flex items-center gap-4 p-5">

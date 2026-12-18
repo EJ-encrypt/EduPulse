@@ -1,4 +1,5 @@
 "use client";
+import { TOPIC_LEVEL } from "@/lib/topic-level";
 import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useState } from "react";
@@ -16,27 +17,27 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { cn } from "@/lib/utils";
 
 const CLASSIFICATION_LABEL: Record<PerformanceClassification, string> = {
-  STRONG: "Strong",
-  PROFICIENT: "Proficient",
-  DEVELOPING: "Developing",
-  WEAK: "Weak",
-  INSUFFICIENT_DATA: "Not enough evidence",
+  STRONG: TOPIC_LEVEL.STRONG.label,
+  PROFICIENT: TOPIC_LEVEL.PROFICIENT.label,
+  DEVELOPING: TOPIC_LEVEL.DEVELOPING.label,
+  WEAK: TOPIC_LEVEL.WEAK.label,
+  INSUFFICIENT_DATA: TOPIC_LEVEL.INSUFFICIENT_DATA.label,
 };
 
 const CLASSIFICATION_TONE: Record<PerformanceClassification, string> = {
-  STRONG: "bg-brand-soft text-brand-strong",
-  PROFICIENT: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  DEVELOPING: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  WEAK: "bg-destructive/10 text-destructive",
-  INSUFFICIENT_DATA: "bg-muted text-muted-foreground",
+  STRONG: TOPIC_LEVEL.STRONG.badge,
+  PROFICIENT: TOPIC_LEVEL.PROFICIENT.badge,
+  DEVELOPING: TOPIC_LEVEL.DEVELOPING.badge,
+  WEAK: TOPIC_LEVEL.WEAK.badge,
+  INSUFFICIENT_DATA: TOPIC_LEVEL.INSUFFICIENT_DATA.badge,
 };
 
 // Bar colours follow the same four levels, best first.
 const LEVELS: { key: "strongCount" | "proficientCount" | "developingCount" | "weakCount"; label: string; bar: string }[] = [
-  { key: "strongCount", label: "Strong", bar: "bg-brand" },
-  { key: "proficientCount", label: "Proficient", bar: "bg-sky-500" },
-  { key: "developingCount", label: "Developing", bar: "bg-amber-500" },
-  { key: "weakCount", label: "Weak", bar: "bg-destructive" },
+  { key: "strongCount", label: TOPIC_LEVEL.STRONG.label, bar: TOPIC_LEVEL.STRONG.bar },
+  { key: "proficientCount", label: TOPIC_LEVEL.PROFICIENT.label, bar: TOPIC_LEVEL.PROFICIENT.bar },
+  { key: "developingCount", label: TOPIC_LEVEL.DEVELOPING.label, bar: TOPIC_LEVEL.DEVELOPING.bar },
+  { key: "weakCount", label: TOPIC_LEVEL.WEAK.label, bar: TOPIC_LEVEL.WEAK.bar },
 ];
 
 function Badge({ classification }: { classification: PerformanceClassification }) {
@@ -165,7 +166,8 @@ function StudentDetail({ studentId }: { studentId: string }) {
   );
 }
 
-export default function AdminPerformancePage() {
+/** Topic strengths across the school (Reports → Topic performance). */
+export function SchoolPerformanceView() {
   const [data, setData] = useState<AdminSchoolPerformanceIntelligence | null>(null);
   const [error, setError] = useState("");
   const [openStudent, setOpenStudent] = useState<string | null>(null);
@@ -176,16 +178,15 @@ export default function AdminPerformancePage() {
       .catch((err) => setError(errorMessage(err, "Failed to load performance.")));
   }, []);
 
-  if (error) return <div className="p-4 text-destructive sm:p-6 lg:p-8">{error}</div>;
+  if (error) return <p className="text-destructive">{error}</p>;
   if (!data) return <PageLoader label="Loading performance…" />;
 
   const o = data.overview;
   const assessed = LEVELS.reduce((n, l) => n + o[l.key], 0);
 
   return (
-    <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold tracking-tight">Performance</h1>
-      <p className="mt-1 text-muted-foreground">How students are doing topic by topic, from quiz results across {data.school.schoolName}.</p>
+    <div>
+      <p className="text-muted-foreground">How students are doing topic by topic, from quiz results across {data.school.schoolName}.</p>
 
       {data.subjects.length === 0 ? (
         <p className="ep-card mt-6 p-6 text-sm text-muted-foreground">
@@ -302,7 +303,7 @@ export default function AdminPerformancePage() {
                           </span>
                         </span>
                         <span className="hidden text-xs text-muted-foreground sm:block">
-                          {st.weakTopicCount} weak · {st.developingTopicCount} developing
+                          {st.weakTopicCount} need work · {st.developingTopicCount} developing
                         </span>
                         <span className="flex items-center gap-2">
                           <span

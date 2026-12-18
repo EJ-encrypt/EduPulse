@@ -19,6 +19,7 @@ interface QuizListItem {
   class: { level: string };
   subject: { name: string };
   questions: unknown[];
+  participation: { took: number; classSize: number };
 }
 
 export default function TeacherQuizzesPage() {
@@ -112,6 +113,9 @@ export default function TeacherQuizzesPage() {
                   Status
                 </th>
                 <th className="px-4 py-3 text-left text-sm font-medium">
+                  Took it
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium">
                   Created
                 </th>
 
@@ -159,6 +163,22 @@ export default function TeacherQuizzesPage() {
                     >
                       {quiz.isPublished ? "Published" : "Draft"}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm tabular-nums">
+                    {quiz.isPublished ? (
+                      <span
+                        className={
+                          quiz.participation.took < quiz.participation.classSize
+                            ? "font-medium text-destructive"
+                            : "font-medium text-brand-strong"
+                        }
+                        title={`${quiz.participation.classSize - quiz.participation.took} still to take it`}
+                      >
+                        {quiz.participation.took} of {quiz.participation.classSize}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-sm text-muted-foreground">
                     {new Date(quiz.createdAt).toLocaleDateString()}

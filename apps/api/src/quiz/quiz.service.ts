@@ -192,7 +192,7 @@ export class QuizService {
   }
 
   async getTeacherQuizzes(teacherId: string) {
-    return this.prisma.quiz.findMany({
+    const quizzes = await this.prisma.quiz.findMany({
       where: {
         teacherId,
       },
@@ -208,6 +208,33 @@ export class QuizService {
       orderBy: {
         createdAt: 'desc',
       },
+    });
+
+    // How many students took each quiz, out of the class (active students,
+    // plus anyone who took it before leaving). Each student counts once.
+    const quizIds = quizzes.map((q) => q.id);
+    const classIds = [...new Set(quizzes.map((q) => q.classId))];
+    const [takers, students] = await Promise.all([
+      this.prisma.quizAttempt.groupBy({
+        by: ['quizId', 'studentId'],
+        where: { quizId: { in: quizIds }, submittedAt: { not: null } },
+      }),
+      this.prisma.user.findMany({
+        where: { classId: { in: classIds }, role: 'STUDENT', isActive: true },
+        select: { id: true, classId: true },
+      }),
+    ]);
+
+    return quizzes.map((quiz) => {
+      const active = new Set(
+        students.filter((st) => st.classId === quiz.classId).map((st) => st.id),
+      );
+      const took = takers.filter((t) => t.quizId === quiz.id);
+      const left = took.filter((t) => !active.has(t.studentId)).length;
+      return {
+        ...quiz,
+        participation: { took: took.length, classSize: active.size + left },
+      };
     });
   }
 

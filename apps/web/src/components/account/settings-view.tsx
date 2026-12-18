@@ -4,6 +4,7 @@ import { errorMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import {
   Bell,
+  BookOpen,
   Eye,
   EyeOff,
   KeyRound,
@@ -146,6 +147,26 @@ export function SettingsView() {
           )}
         </Section>
 
+        {account.teachingAssignments.length > 0 && (
+          <Section icon={BookOpen} title="What you teach">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {teachingByClass(account.teachingAssignments).map((c) => (
+                <div key={c.level} className="rounded-xl border p-4">
+                  <p className="font-semibold">{c.level}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {c.subjects.map((s) => (
+                      <span key={s} className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-xs text-muted-foreground">Your classes and subjects are set by your school administrator.</p>
+          </Section>
+        )}
+
         {isAdmin && account.school && (
           <Section icon={School} title="School">
             <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
@@ -158,6 +179,17 @@ export function SettingsView() {
       </div>
     </div>
   );
+}
+
+/** Group a teacher's assignments by class, classes sorted by level. */
+function teachingByClass(assignments: Account["teachingAssignments"]) {
+  const byClass = new Map<string, { level: string; subjects: string[] }>();
+  for (const a of assignments) {
+    const entry = byClass.get(a.class.id) ?? { level: a.class.level, subjects: [] };
+    entry.subjects.push(a.subject.name);
+    byClass.set(a.class.id, entry);
+  }
+  return [...byClass.values()].sort((a, b) => a.level.localeCompare(b.level));
 }
 
 function Section({

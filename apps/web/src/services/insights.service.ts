@@ -1,6 +1,6 @@
 import api from "@/lib/axios";
 
-export type TopicStatus = "weak" | "developing" | "strong" | "not_enough_data";
+export type TopicStatus = "weak" | "developing" | "proficient" | "strong" | "not_enough_data";
 
 export interface MockStanding {
   mockId: string;
@@ -38,7 +38,7 @@ export interface WeakAreaTopic {
 
 export interface WeakAreas {
   minAnswers: number;
-  summary: { weak: number; developing: number; strong: number };
+  summary: { weak: number; developing: number; proficient: number; strong: number };
   topics: WeakAreaTopic[];
 }
 

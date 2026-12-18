@@ -3,20 +3,15 @@ import { errorMessage } from "@/lib/errors";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, CircleDashed, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleDashed, Gauge, TrendingUp } from "lucide-react";
 
-import { getWeakAreas, type TopicStatus, type WeakAreas } from "@/services/insights.service";
+import { getWeakAreas, type WeakAreas } from "@/services/insights.service";
 import { getPracticeCatalog, type PracticeSubject } from "@/services/practice.service";
 import { PageLoader } from "@/components/ui/page-loader";
 import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/utils";
+import { TOPIC_LEVEL, levelOf } from "@/lib/topic-level";
 
-const STATUS: Record<TopicStatus, { label: string; tone: string; bar: string }> = {
-  weak: { label: "Needs work", tone: "bg-destructive/10 text-destructive", bar: "bg-destructive" },
-  developing: { label: "Getting there", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300", bar: "bg-amber-500" },
-  strong: { label: "Strong", tone: "bg-brand-soft text-brand-strong", bar: "bg-primary" },
-  not_enough_data: { label: "Not enough answers yet", tone: "bg-muted text-muted-foreground", bar: "bg-muted-foreground/40" },
-};
 
 export function WeakAreasView() {
   const [data, setData] = useState<WeakAreas | null>(null);
@@ -52,10 +47,11 @@ export function WeakAreasView() {
         Topics ranked by how often you answer correctly, from your quizzes and practice together.
       </p>
 
-      <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-3">
-        <Summary icon={AlertTriangle} tone="text-destructive" label="Need work" value={data.summary.weak} />
-        <Summary icon={TrendingUp} tone="text-amber-500" label="Getting there" value={data.summary.developing} />
-        <Summary icon={CheckCircle2} tone="text-brand" label="Strong" value={data.summary.strong} />
+      <div className="ep-stagger mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Summary icon={AlertTriangle} tone="text-destructive" label={TOPIC_LEVEL.WEAK.label} value={data.summary.weak} />
+        <Summary icon={TrendingUp} tone="text-amber-500" label={TOPIC_LEVEL.DEVELOPING.label} value={data.summary.developing} />
+        <Summary icon={Gauge} tone="text-brand" label={TOPIC_LEVEL.PROFICIENT.label} value={data.summary.proficient} />
+        <Summary icon={CheckCircle2} tone="text-primary" label={TOPIC_LEVEL.STRONG.label} value={data.summary.strong} />
       </div>
 
       {data.topics.length === 0 ? (
@@ -88,7 +84,7 @@ export function WeakAreasView() {
 
           <ul className="ep-stagger mt-5 space-y-3">
             {topics.map((t) => {
-              const status = STATUS[t.status];
+              const status = TOPIC_LEVEL[levelOf(t.status)];
               return (
                 <li key={`${t.subjectId}:${t.topic}`} className="rounded-xl border p-4 transition-colors hover:border-primary/30">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -101,7 +97,7 @@ export function WeakAreasView() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", status.tone)}>{status.label}</span>
+                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", status.badge)}>{status.label}</span>
                       <span className="w-12 text-right text-lg font-bold">{t.accuracy}%</span>
                     </div>
                   </div>

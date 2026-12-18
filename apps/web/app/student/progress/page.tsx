@@ -1,21 +1,21 @@
 import { PageTabs, pickTab, type PageTab } from "@/components/ui/page-tabs";
 import { SubjectsView } from "@/components/student/subjects-view";
-import { TopicsView } from "@/components/student/topics-view";
 import { WeakAreasView } from "@/components/student/weak-areas-view";
 
 const TABS: PageTab[] = [
   { key: "subjects", label: "Subjects" },
   { key: "topics", label: "Topics" },
-  { key: "weak-areas", label: "Weak areas" },
 ];
 
-/** My progress: subjects, topic by topic, and weak areas in one place. */
+/** My progress: how each subject is going, and every topic from weakest to strongest. */
 export default async function StudentProgressPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const tab = pickTab(TABS, (await searchParams).tab);
+  const requested = (await searchParams).tab;
+  // Old links used ?tab=weak-areas for what is now the Topics tab.
+  const tab = pickTab(TABS, requested === "weak-areas" ? "topics" : requested);
 
   return (
     <div>
@@ -29,8 +29,7 @@ export default async function StudentProgressPage({
 
       <div className="mt-6">
         {tab === "subjects" && <SubjectsView />}
-        {tab === "topics" && <TopicsView />}
-        {tab === "weak-areas" && <WeakAreasView />}
+        {tab === "topics" && <WeakAreasView />}
       </div>
     </div>
   );
